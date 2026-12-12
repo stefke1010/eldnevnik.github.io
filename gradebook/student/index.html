@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ученик - elDnevnik</title>
+    <link rel="icon" href="/login/favicon.ico">
+    <link rel="stylesheet" href="/home/style.css">
+    <script src="../api.js"></script>
+    <script src="../common.js"></script>
+    <script src="../layout.js"></script>
+    <script src="../gradebook/student-indicators.js"></script>
+<style>
+    /* Оцене: кец (1) црвено, све веће од кеца зелено */
+    .grade-pill.grade-fail { background: #fee2e2 !important; color: #b91c1c !important; border-color: #fca5a5 !important; }
+    .grade-pill.grade-fail:hover { background: #fecaca !important; }
+    .grade-pill.grade-pass { background: #dcfce7 !important; color: #166534 !important; border-color: #86efac !important; }
+    .grade-pill.grade-pass:hover { background: #bbf7d0 !important; }
+    /* Правоугаоник са просеком свих оцена — тегет */
+    .month-summary-col { background: #082b66 !important; color: #ffffff !important; gap: 2px; }
+    .month-summary-label { font-size: .72rem; font-weight: 600; opacity: .85; letter-spacing: .5px; }
+    .month-summary-value { font-size: 1.05rem; font-weight: 700; }
+</style>
+</head>
+<body>
+    <div class="loader-overlay active" id="page-loader"><div class="loader"></div></div>
+
+    <header class="topbar">
+        <div class="group-item logo-group">
+            <h3 class="logo"><a href="/home">elDnevnik</a></h3>
+        </div>
+
+        <div class="mobile-controls">
+            <button type="button" class="mobile-filters-btn" id="mobile-filters-toggle" aria-expanded="false" aria-controls="filters-panel">
+                Избор података
+            </button>
+        </div>
+
+        <div class="filters-wrapper" id="filters-panel">
+            <div class="group-item">
+                <label for="school">Школа</label>
+                <div class="custom-dropdown" data-for="school">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="school" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="year">Година</label>
+                <div class="custom-dropdown" data-for="year">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="year" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="class">Одељење</label>
+                <div class="custom-dropdown" data-for="class">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="class" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="subject">Предмет</label>
+                <div class="custom-dropdown" data-for="subject">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="subject" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+        </div>
+
+        <div class="user-profile">
+            <div class="user-info">
+                <span class="user-role" id="user-role">НАСТАВНИК</span>
+                <span class="user-name" id="user-fullname">Име Презиме</span>
+            </div>
+            <div class="profile-circle" id="profile-trigger" title="Профил"></div>
+            <div class="profile-dropdown" id="profile-menu">
+                <div class="dropdown-header">
+                    <div class="dropdown-avatar" id="dropdown-avatar"></div>
+                    <div class="dropdown-user-details">
+                        <span class="dropdown-name" id="dropdown-fullname">Име Презиме</span>
+                        <span class="dropdown-role" id="dropdown-role">Наставник</span>
+                    </div>
+                </div>
+                <a href="/profile" class="dropdown-item">Мој профил</a>
+                <a href="/support" class="dropdown-item">Подршка</a>
+                <a href="/logout" class="dropdown-item logout">Одјави се</a>
+            </div>
+        </div>
+    </header>
+
+    <nav class="subnav" aria-label="Главна навигација">
+        <div class="subnav-inner">
+            <a href="/home" class="subnav-link">Почетна</a>
+            <a href="/workbook" class="subnav-link">Дневник</a>
+            <a href="/gradebook" class="subnav-link active">Именик</a>
+            <a href="/settings" class="subnav-link">Подешавања</a>
+        </div>
+    </nav>
+
+    <main class="main-container">
+        <div class="student-profile-layout">
+            <aside class="student-sidebar">
+                <div class="student-avatar-lg" id="student-avatar">
+                    <svg viewBox="0 0 24 24" width="76" height="76" fill="currentColor">
+                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2h20v-2c0-3.33-6.67-5-10-5z"/>
+                    </svg>
+                </div>
+
+                <div class="student-avatar-admin" id="student-avatar-admin" style="display:none">
+                    <button type="button" id="student-avatar-change-btn">Промени слику</button>
+                    <button type="button" id="student-avatar-remove-btn" style="display:none">Уклони</button>
+                    <input type="file" id="student-avatar-input" accept="image/jpeg,image/png,image/webp" hidden>
+                </div>
+
+                <div class="student-sidebar-name" id="student-full-name">Ученик</div>
+                <div class="student-sidebar-meta" id="student-subtitle">Основно образовање</div>
+                <div class="student-chip" id="student-chip-name">Ученик</div>
+
+                <div class="student-nav-arrows">
+                    <button type="button" class="nav-arrow-btn" id="prev-student-btn" title="Претходни ученик">&laquo;</button>
+                    <button type="button" class="nav-arrow-btn" id="step-prev-btn" title="Назад">&lsaquo;</button>
+                    <button type="button" class="nav-arrow-btn" id="random-student-btn" title="Насумични ученик">&#8644;</button>
+                    <button type="button" class="nav-arrow-btn" id="step-next-btn" title="Даље">&rsaquo;</button>
+                    <button type="button" class="nav-arrow-btn" id="next-student-btn" title="Следећи ученик">&raquo;</button>
+                </div>
+
+                <div class="student-actions-stack" id="default-actions-stack">
+                    <button type="button" class="profile-action-btn btn-grade-add" id="open-add-grade-btn">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Додај оцену
+                    </button>
+                    <button type="button" class="profile-action-btn btn-soft-action" id="open-activity-btn">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Додај активност
+                    </button>
+                    <button type="button" class="profile-action-btn btn-soft-action" id="open-conclude-btn" style="display: none;">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 10L12 5 2 10l10 5 10-5z"></path>
+                            <path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"></path>
+                        </svg>
+                        Закључи оцене
+                    </button>
+
+                </div>
+
+                <div class="student-actions-stack" id="vladanje-actions-stack" style="display: none;">
+                    <button type="button" class="profile-action-btn btn-grade-add" id="sidebar-add-vladanje-btn" style="display: none;">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Додај владање
+                    </button>
+                    <button type="button" class="profile-action-btn btn-soft-action" id="sidebar-add-meru-btn" style="display: none;">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Додај меру
+                    </button>
+                    <button type="button" class="profile-action-btn btn-soft-action" id="sidebar-add-napomenu-btn">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Додај напомену
+                    </button>
+                </div>
+            </aside>
+
+            <section class="student-main-panel">
+                <div class="student-tabs-bar" id="student-tabs-bar">
+                    <button type="button" class="student-tab-btn active" data-tab="grades">Оцене</button>
+                    <button type="button" class="student-tab-btn" data-tab="absences">
+                        Изостанци <span class="tab-badge" id="absences-count-badge">0</span>
+                    </button>
+                    <button type="button" class="student-tab-btn" data-tab="behavior">Владање</button>
+                    <button type="button" class="student-tab-btn" data-tab="contacts">Контакти</button>
+                    <button type="button" class="student-tab-btn" data-tab="subjects">Предмети</button>
+                    <button type="button" class="student-tab-btn" data-tab="success">Успех</button>
+                </div>
+
+                <div id="tab-content-grades">
+                    <div class="months-grid" id="months-grid"></div>
+
+                    <div class="averages-row">
+                        <div class="avg-bar">
+                            <span>Средња оцена (I Полугодиште)</span>
+                            <strong id="avg-sem1">0</strong>
+                        </div>
+                        <div class="avg-bar">
+                            <span>Средња оцена (II Полугодиште)</span>
+                            <strong id="avg-sem2">0</strong>
+                        </div>
+                    </div>
+
+                    <div class="zakljucne-heading">Закључне оцене</div>
+                    <div class="zakljucne-grid">
+                        <div class="zakljucna-card">
+                            <div class="zakljucna-title">Први класификациони период (КП 1)</div>
+                            <div class="zakljucna-val" id="kp1-val">-</div>
+                            <div class="zakljucna-note" id="kp1-note"></div>
+                            <div class="zakljucna-actions" id="kp1-actions"></div>
+                        </div>
+                        <div class="zakljucna-card">
+                            <div class="zakljucna-title">Други класификациони период (КП 2)</div>
+                            <div class="zakljucna-val" id="kp2-val">-</div>
+                            <div class="zakljucna-note" id="kp2-note"></div>
+                            <div class="zakljucna-actions" id="kp2-actions"></div>
+                        </div>
+                        <div class="zakljucna-card">
+                            <div class="zakljucna-title">I Полугодиште</div>
+                            <div class="zakljucna-val" id="sem1-final-val">-</div>
+                            <div class="zakljucna-note" id="sem1-note"></div>
+                            <div class="zakljucna-actions" id="sem1-actions"></div>
+                        </div>
+                        <div class="zakljucna-card">
+                            <div class="zakljucna-title">II Полугодиште</div>
+                            <div class="zakljucna-val" id="sem2-final-val">-</div>
+                            <div class="zakljucna-note" id="sem2-note"></div>
+                            <div class="zakljucna-actions" id="sem2-actions"></div>
+                        </div>
+                    </div>
+
+                    <div class="zakljucne-heading">Активности</div>
+                    <table class="ref-table" id="activities-table">
+                        <thead>
+                            <tr>
+                                <th>Датум</th>
+                                <th>Активност</th>
+                                <th>Белешка</th>
+                                <th>Акција</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activities-tbody">
+                            <tr><td colspan="4">Нема унетих активности.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="tab-content-secondary" class="secondary-tab-box" style="display: none;"></div>
+            </section>
+        </div>
+
+        <footer class="system-footer">
+            <span>Школска 2026/2027. година • I полугодиште</span>
+        </footer>
+    </main>
+
+    <!-- 1. MODAL: ДОДАЈ / ИЗМЕНИ ОЦЕНУ -->
+    <div class="ref-modal-backdrop" id="grade-modal">
+        <div class="ref-modal-card">
+            <div class="ref-modal-banner">
+                <button type="button" class="ref-modal-close" data-close-modal="grade-modal">&times;</button>
+                <div class="ref-modal-avatar" data-modal-avatar>
+                    <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor">
+                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2h20v-2c0-3.33-6.67-5-10-5z"/>
+                    </svg>
+                </div>
+                <div class="ref-modal-student-name" data-modal-student-name>Ученик</div>
+            </div>
+
+            <div class="ref-modal-body">
+                <div class="ref-field-group">
+                    <label class="ref-label">Изаберите оцену<span class="ref-req">*</span></label>
+                    <div class="grade-buttons-row" id="grade-choice-buttons">
+                        <button type="button" class="grade-choice-btn" data-grade="1">1</button>
+                        <button type="button" class="grade-choice-btn" data-grade="2">2</button>
+                        <button type="button" class="grade-choice-btn" data-grade="3">3</button>
+                        <button type="button" class="grade-choice-btn" data-grade="4">4</button>
+                        <button type="button" class="grade-choice-btn" data-grade="5">5</button>
+                    </div>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="grade-date-input">Датум<span class="ref-req">*</span></label>
+                    <div class="css-date-wrapper">
+                        <input type="date" id="grade-date-input" class="css-date-input">
+                        <span class="css-date-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="grade-type-select">Врста<span class="ref-req">*</span></label>
+                    <select id="grade-type-select" class="ref-select">
+                        <option value="активност на часу">активност на часу</option>
+                        <option value="усмени одговор">усмени одговор</option>
+                        <option value="писмени задатак">писмени задатак</option>
+                        <option value="контролни рад">контролни рад</option>
+                    </select>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="grade-note-input">Белешка</label>
+                    <textarea id="grade-note-input" class="ref-textarea" placeholder="Унесите белешку..."></textarea>
+                </div>
+            </div>
+
+            <div class="ref-modal-footer">
+                <button type="button" class="ref-cancel-btn" id="delete-grade-modal-btn" style="display:none;color:#dc2626;">Обриши</button>
+                <button type="button" class="ref-cancel-btn" data-close-modal="grade-modal">Одустани</button>
+                <button type="button" class="ref-save-btn" id="save-grade-modal">Сачувај</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. MODAL: ДОДАЈ / ИЗМЕНИ АКТИВНОСТ (SVG IKONE) -->
+    <div class="ref-modal-backdrop" id="activity-modal">
+        <div class="ref-modal-card">
+            <div class="ref-modal-banner">
+                <button type="button" class="ref-modal-close" data-close-modal="activity-modal">&times;</button>
+                <div class="ref-modal-avatar" data-modal-avatar>
+                    <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor">
+                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2h20v-2c0-3.33-6.67-5-10-5z"/>
+                    </svg>
+                </div>
+                <div class="ref-modal-student-name" data-modal-student-name>Ученик</div>
+            </div>
+
+            <div class="ref-modal-body">
+                <div class="ref-field-group">
+                    <label class="ref-label">Изабери активност<span class="ref-req">*</span></label>
+                    <div class="mood-buttons-row" id="mood-choice-buttons">
+                        <button type="button" class="mood-choice-btn" data-mood="позитивна" title="Позитивна активност" aria-label="Позитивна активност">
+                            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="9"></circle>
+                                <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                                <line x1="9" y1="9" x2="9.01" y2="9" stroke-width="2.8"></line>
+                                <line x1="15" y1="9" x2="15.01" y2="9" stroke-width="2.8"></line>
+                            </svg>
+                        </button>
+                        <button type="button" class="mood-choice-btn" data-mood="негативна" title="Негативна активност" aria-label="Негативна активност">
+                            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="9"></circle>
+                                <path d="M16 16s-1.5-2-4-2-4 2-4 2"></path>
+                                <line x1="9" y1="9" x2="9.01" y2="9" stroke-width="2.8"></line>
+                                <line x1="15" y1="9" x2="15.01" y2="9" stroke-width="2.8"></line>
+                            </svg>
+                        </button>
+                        <button type="button" class="mood-choice-btn" data-mood="неутрална" title="Неутрална активност" aria-label="Неутрална активност">
+                            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#475569" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="9"></circle>
+                                <line x1="8.5" y1="15" x2="15.5" y2="15"></line>
+                                <line x1="9" y1="9" x2="9.01" y2="9" stroke-width="2.8"></line>
+                                <line x1="15" y1="9" x2="15.01" y2="9" stroke-width="2.8"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="activity-date-input">Датум<span class="ref-req">*</span></label>
+                    <div class="css-date-wrapper">
+                        <input type="date" id="activity-date-input" class="css-date-input">
+                        <span class="css-date-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="activity-note-input">Белешка<span class="ref-req">*</span></label>
+                    <textarea id="activity-note-input" class="ref-textarea" placeholder="Опис активности..."></textarea>
+                </div>
+            </div>
+
+            <div class="ref-modal-footer">
+                <button type="button" class="ref-cancel-btn" data-close-modal="activity-modal">Одустани</button>
+                <button type="button" class="ref-save-btn" id="save-activity-modal">Сачувај</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. MODAL: ЗАКЉУЧИ ОЦЕНЕ -->
+    <div class="ref-modal-backdrop" id="conclude-modal">
+        <div class="ref-modal-card">
+            <div class="ref-modal-banner">
+                <button type="button" class="ref-modal-close" data-close-modal="conclude-modal">&times;</button>
+                <div class="ref-modal-avatar" data-modal-avatar>
+                    <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor">
+                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2h20v-2c0-3.33-6.67-5-10-5z"/>
+                    </svg>
+                </div>
+                <div class="ref-modal-student-name" data-modal-student-name>Ученик</div>
+            </div>
+
+            <div class="ref-modal-body">
+                <div class="ref-field-group">
+                    <label class="ref-label">Изаберите закључну оцену<span class="ref-req">*</span></label>
+                    <div class="grade-buttons-row" id="conclude-grade-buttons">
+                        <button type="button" class="grade-choice-btn" data-cgrade="1">1</button>
+                        <button type="button" class="grade-choice-btn" data-cgrade="2">2</button>
+                        <button type="button" class="grade-choice-btn" data-cgrade="3">3</button>
+                        <button type="button" class="grade-choice-btn" data-cgrade="4">4</button>
+                        <button type="button" class="grade-choice-btn" data-cgrade="5">5</button>
+                    </div>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="conclude-period-select">Период<span class="ref-req">*</span></label>
+                    <select id="conclude-period-select" class="ref-select">
+                        <option value="kp1">Први класификациони период</option>
+                        <option value="kp2">Други класификациони период</option>
+                        <option value="sem1">Прво полугодиште</option>
+                        <option value="sem2">Друго полугодиште</option>
+                    </select>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="conclude-date-input">Датум<span class="ref-req">*</span></label>
+                    <div class="css-date-wrapper">
+                        <input type="date" id="conclude-date-input" class="css-date-input">
+                        <span class="css-date-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="conclude-note-input">Белешка (опционо)</label>
+                    <textarea id="conclude-note-input" class="ref-textarea" placeholder="Опционална белешка уз закључну оцену..."></textarea>
+                </div>
+            </div>
+
+            <div class="ref-modal-footer">
+                <button type="button" class="ref-cancel-btn" data-close-modal="conclude-modal">Одустани</button>
+                <button type="button" class="ref-save-btn" id="save-conclude-modal">Сачувај</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. MODAL: НАПОМЕНА / БЕЛЕШКА О ВЛАДАЊУ -->
+    <div class="ref-modal-backdrop" id="behavior-note-modal">
+        <div class="ref-modal-card">
+            <div class="ref-modal-banner">
+                <button type="button" class="ref-modal-close" data-close-modal="behavior-note-modal">&times;</button>
+                <div class="ref-modal-avatar" data-modal-avatar>
+                    <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor">
+                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2h20v-2c0-3.33-6.67-5-10-5z"/>
+                    </svg>
+                </div>
+                <div class="ref-modal-student-name" data-modal-student-name>Ученик</div>
+            </div>
+
+            <div class="ref-modal-body">
+                <div class="ref-field-group">
+                    <label class="ref-label">Изабери једно од понуђених</label>
+                    <div class="preset-behavior-list" id="behavior-preset-list">
+                        <div class="preset-behavior-item" data-bpreset="Омета час">Омета час</div>
+                        <div class="preset-behavior-item" data-bpreset="Нема прибор">Нема прибор</div>
+                        <div class="preset-behavior-item" data-bpreset="Каснио 5 минута">Каснио 5 минута</div>
+                        <div class="preset-behavior-item link-style" data-bpreset="Вредан и примерен на часу">Вредан и примерен на часу</div>
+                    </div>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="behavior-note-date-input">Датум<span class="ref-req">*</span></label>
+                    <div class="css-date-wrapper">
+                        <input type="date" id="behavior-note-date-input" class="css-date-input">
+                        <span class="css-date-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="behavior-note-text-input">Напомена / Белешка о владању<span class="ref-req">*</span></label>
+                    <textarea id="behavior-note-text-input" class="ref-textarea" placeholder="Изаберите понуђену белешку или упишите своју..."></textarea>
+                </div>
+            </div>
+
+            <div class="ref-modal-footer">
+                <button type="button" class="ref-cancel-btn" data-close-modal="behavior-note-modal">Одустани</button>
+                <button type="button" class="ref-save-btn" id="save-behavior-note-modal">Сачувај</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. MODAL: ВАСПИТНА МЕРА -->
+    <div class="ref-modal-backdrop" id="measure-modal">
+        <div class="ref-modal-card">
+            <div class="ref-modal-banner">
+                <button type="button" class="ref-modal-close" data-close-modal="measure-modal">&times;</button>
+                <div class="ref-modal-avatar" data-modal-avatar>
+                    <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor">
+                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2h20v-2c0-3.33-6.67-5-10-5z"/>
+                    </svg>
+                </div>
+                <div class="ref-modal-student-name" data-modal-student-name>Ученик</div>
+            </div>
+
+            <div class="ref-modal-body">
+                <div class="ref-field-group">
+                    <label class="ref-label" for="measure-type-select">Васпитна мера<span class="ref-req">*</span></label>
+                    <select id="measure-type-select" class="ref-select">
+                        <option value="Опомена">Опомена</option>
+                        <option value="Укор одељењског старешине">Укор одељењског старешине</option>
+                        <option value="Укор одељењског већа">Укор одељењског већа</option>
+                        <option value="Укор директора">Укор директора</option>
+                        <option value="Укор наставничког већа">Укор наставничког већа</option>
+                    </select>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="measure-consequence-select">Последица<span class="ref-req">*</span></label>
+                    <select id="measure-consequence-select" class="ref-select">
+                        <option value="нема последице">нема последице</option>
+                        <option value="друштвено-користан рад">друштвено-користан рад</option>
+                        <option value="остале последице">остале последице</option>
+                        <option value="теже повреде радних обавеза">теже повреде радних обавеза</option>
+                        <option value="лакше повреде радних обавеза">лакше повреде радних обавеза</option>
+                    </select>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="measure-date-input">Датум<span class="ref-req">*</span></label>
+                    <div class="css-date-wrapper">
+                        <input type="date" id="measure-date-input" class="css-date-input">
+                        <span class="css-date-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="measure-note-input">Белешка<span class="ref-req">*</span></label>
+                    <textarea id="measure-note-input" class="ref-textarea" placeholder="Обавезна белешка уз васпитну меру..."></textarea>
+                </div>
+            </div>
+
+            <div class="ref-modal-footer">
+                <button type="button" class="ref-cancel-btn" data-close-modal="measure-modal">Одустани</button>
+                <button type="button" class="ref-save-btn" id="save-measure-modal">Сачувај</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. MODAL: ДОДАЈ / ИЗМЕНИ ВЛАДАЊЕ -->
+    <div class="ref-modal-backdrop" id="behavior-grade-modal">
+        <div class="ref-modal-card">
+            <div class="ref-modal-banner">
+                <button type="button" class="ref-modal-close" data-close-modal="behavior-grade-modal">&times;</button>
+                <div class="ref-modal-avatar" data-modal-avatar>
+                    <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor">
+                        <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2h20v-2c0-3.33-6.67-5-10-5z"/>
+                    </svg>
+                </div>
+                <div class="ref-modal-student-name" data-modal-student-name>Ученик</div>
+            </div>
+
+            <div class="ref-modal-body">
+                <div class="ref-field-group">
+                    <label class="ref-label">Изаберите оцену из владања<span class="ref-req">*</span></label>
+                    <div class="grade-buttons-row" id="bgrade-choice-buttons">
+                        <button type="button" class="grade-choice-btn" data-bgrade="1">1</button>
+                        <button type="button" class="grade-choice-btn" data-bgrade="2">2</button>
+                        <button type="button" class="grade-choice-btn" data-bgrade="3">3</button>
+                        <button type="button" class="grade-choice-btn" data-bgrade="4">4</button>
+                        <button type="button" class="grade-choice-btn" data-bgrade="5">5</button>
+                    </div>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="bgrade-date-input">Датум<span class="ref-req">*</span></label>
+                    <div class="css-date-wrapper">
+                        <input type="date" id="bgrade-date-input" class="css-date-input">
+                        <span class="css-date-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="bgrade-reason-select">Разлог (опционо)</label>
+                    <select id="bgrade-reason-select" class="ref-select">
+                        <option value="">-- Без разлога --</option>
+                        <option value="Примерено понашање током полугодишта">Примерено понашање током полугодишта</option>
+                        <option value="Похвалан однос према раду и ученицима">Похвалан однос према раду и ученицима</option>
+                        <option value="Изостанци и дисциплинске опомене">Изостанци и дисциплинске опомене</option>
+                        <option value="Васпитна мера">Васпитна мера</option>
+                    </select>
+                </div>
+
+                <div class="ref-field-group">
+                    <label class="ref-label" for="bgrade-note-input">Белешка (опционо)</label>
+                    <textarea id="bgrade-note-input" class="ref-textarea" placeholder="Опционална белешка..."></textarea>
+                </div>
+            </div>
+
+            <div class="ref-modal-footer">
+                <button type="button" class="ref-cancel-btn" data-close-modal="behavior-grade-modal">Одустани</button>
+                <button type="button" class="ref-save-btn" id="save-bgrade-modal">Сачувај</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const MONTHS = [
+            { key: 'IX', label: 'IX', sem: 1, monthNum: 9 },
+            { key: 'X', label: 'X', sem: 1, monthNum: 10 },
+            { key: 'XI', label: 'XI', sem: 1, monthNum: 11 },
+            { key: 'XII', label: 'XII', sem: 1, monthNum: 12 },
+            { key: 'I', label: 'I', sem: 1, monthNum: 1 },
+            { key: 'II', label: 'II', sem: 2, monthNum: 2 },
+            { key: 'III', label: 'III', sem: 2, monthNum: 3 },
+            { key: 'IV', label: 'IV', sem: 2, monthNum: 4 },
+            { key: 'V', label: 'V', sem: 2, monthNum: 5 },
+            { key: 'VI', label: 'VI', sem: 2, monthNum: 6 },
+            { key: 'VII', label: 'VII', sem: 2, monthNum: 7 }
+        ];
+
+        const BEHAVIOR_GRADE_LABELS = {
+            5: 'примерно',
+            4: 'врло добро',
+            3: 'добро',
+            2: 'довољно',
+            1: 'недовољно'
+        };
+
+        const params = new URLSearchParams(window.location.search);
+        const pathParts = window.location.pathname.split('/').filter(Boolean);
+        const rawLast = pathParts[pathParts.length - 1] || '';
+        const studentId = params.get('id') || (rawLast && rawLast !== 'student' ? rawLast : '');
+
+        const storageKey = window.elDnevnikStudentUI?.getStudentStorageKey
+            ? window.elDnevnikStudentUI.getStudentStorageKey(studentId)
+            : `eldnevnik_student_${studentId || 'default'}`;
+
+        let allStudents = [];
+        let selectedGradeValue = null;
+        let selectedConcludeGrade = null;
+        let selectedBehaviorGrade = null;
+        let selectedMoodValue = null;
+        let editingGradeRef = null;
+        let editingActivityIndex = null;
+        let editingNoteIndex = null;
+        let editingMeasureIndex = null;
+        let editingBehaviorGradeIndex = null;
+        let currentStudentName = 'Ученик';
+        let currentStudentAvatarUrl = '';
+        let activeTab = 'grades';
+        let isHomeroomStaresina = false;
+        let defaultUserRole = '';
+
+        let state = {
+            gradesByMonth: {},
+            gradesBySubject: {},
+            activities: [],
+            behaviorNotes: [],
+            measures: [],
+            behaviorGrades: [],
+            absences: [],
+            concluded: {
+                kp1: { grade: '-', note: '', date: '' },
+                kp2: { grade: '-', note: '', date: '' },
+                sem1: { grade: '-', note: '', date: '' },
+                sem2: { grade: '-', note: '', date: '' }
+            }
+        };
+
+        function loadLocalFallbackState() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+                if (saved && typeof saved === 'object') {
+                    const migratedBehaviorGrades = Array.isArray(saved.behaviorGrades)
+                        ? saved.behaviorGrades
+                        : (saved.behaviorGrade ? [saved.behaviorGrade] : []);
+
+                    state = {
+                        ...state,
+                        ...saved,
+                        behaviorGrades: migratedBehaviorGrades,
+                        concluded: { ...state.concluded, ...(saved.concluded || {}) }
+                    };
+                }
+            } catch (_) {}
+        }
+
+        loadLocalFallbackState();
+
+        const gradesTabPanel = document.getElementById('tab-content-grades');
+        const secondaryTabPanel = document.getElementById('tab-content-secondary');
+
+        function normalizeAbsenceRecord(a) {
+            return {
+                id: a.id || a.absence_id || '',
+                date: a.absence_date || a.date || '',
+                subject: a.subject_name || a.subject || 'Предмет',
+                lessonNumber: a.lesson_number ?? a.lessonNumber ?? '',
+                topic: a.lesson_topic || a.topic || '',
+                teacher: a.teacher_name || a.teacher || '',
+                status: a.status || 'нерегулисан',
+                note: a.note || ''
+            };
+        }
+
+        async function fetchStudentDossierAbsences(prefetched) {
+            if (!studentId || typeof ELDNEVNIK_API.getStudentDossier !== 'function') return;
+            try {
+                const dossier = await (prefetched || ELDNEVNIK_API.getStudentDossier(studentId));
+                if (Array.isArray(dossier?.absences)) {
+                    state.absences = dossier.absences.map(normalizeAbsenceRecord);
+                    try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {}
+                    const badge = document.getElementById('absences-count-badge');
+                    if (badge) badge.textContent = String(state.absences.length);
+                }
+            } catch (err) {
+                console.warn('Изостанци ученика нису учитани:', err?.message || err);
+            }
+        }
+
+        let currentStudentClassId = '';
+        let persistTimer = null;
+        let persistWarned = false;
+
+        async function fetchServerStudentState() {
+            if (!studentId) return;
+            try {
+                const data = await ELDNEVNIK_API.getStudentState(studentId);
+                const payload = data?.state;
+                if (payload && typeof payload === 'object') {
+                    const migratedBehaviorGrades = Array.isArray(payload.behaviorGrades)
+                        ? payload.behaviorGrades
+                        : (payload.behaviorGrade ? [payload.behaviorGrade] : state.behaviorGrades);
+
+                    state = {
+                        ...state,
+                        ...payload,
+                        behaviorGrades: migratedBehaviorGrades,
+                        concluded: { ...state.concluded, ...(payload.concluded || {}) }
+                    };
+                    try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {}
+                }
+            } catch (err) {
+                // 404 = још нема сачуваног стања; остало = ради се са локалном копијом
+                if (err?.status && err.status !== 404) console.warn('Стање ученика није учитано са сервера:', err.message);
+            }
+        }
+
+        function persistServerStudentState() {
+            if (!studentId) return;
+            clearTimeout(persistTimer);
+            persistTimer = setTimeout(async () => {
+                try {
+                    await ELDNEVNIK_API.saveStudentState(studentId, state);
+                } catch (err) {
+                    if (!persistWarned) {
+                        persistWarned = true;
+                        console.warn('Стање није сачувано на серверу (чува се само локално):', err.message);
+                    }
+                }
+            }, 500);
+        }
+
+                function renderActivityTypeSvg(mood) {
+            if (mood === 'позитивна') {
+                return `
+                    <span class="activity-badge-svg pos">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                            <line x1="9" y1="9" x2="9.01" y2="9" stroke-width="2.8"></line>
+                            <line x1="15" y1="9" x2="15.01" y2="9" stroke-width="2.8"></line>
+                        </svg>
+                        позитивна
+                    </span>`;
+            }
+            if (mood === 'негативна') {
+                return `
+                    <span class="activity-badge-svg neg">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M16 16s-1.5-2-4-2-4 2-4 2"></path>
+                            <line x1="9" y1="9" x2="9.01" y2="9" stroke-width="2.8"></line>
+                            <line x1="15" y1="9" x2="15.01" y2="9" stroke-width="2.8"></line>
+                        </svg>
+                        негативна
+                    </span>`;
+            }
+            return `
+                <span class="activity-badge-svg neu">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <line x1="8.5" y1="15" x2="15.5" y2="15"></line>
+                        <line x1="9" y1="9" x2="9.01" y2="9" stroke-width="2.8"></line>
+                        <line x1="15" y1="9" x2="15.01" y2="9" stroke-width="2.8"></line>
+                    </svg>
+                    неутрална
+                </span>`;
+        }
+
+        function syncSubjectOnesSnapshot() {
+            const subjSel = document.getElementById('subject');
+            const subjKey = subjSel?.value || subjSel?.options?.[subjSel.selectedIndex]?.textContent?.trim() || 'default_subject';
+            const allGrades = [];
+            Object.values(state.gradesByMonth || {}).forEach(arr => {
+                if (Array.isArray(arr)) {
+                    arr.forEach(g => allGrades.push(Number(g?.value ?? g)));
+                }
+            });
+            if (!state.gradesBySubject || typeof state.gradesBySubject !== 'object') {
+                state.gradesBySubject = {};
+            }
+            state.gradesBySubject[subjKey] = allGrades;
+        }
+
+        function saveState() {
+            syncSubjectOnesSnapshot();
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(state));
+            } catch (_) {}
+            persistServerStudentState();
+        }
+
+        function showPageLoader() {
+            const loader = document.getElementById('page-loader');
+            if (!loader) return;
+            loader.classList.remove('fade-out');
+            loader.classList.add('action-loading');
+        }
+
+        function hidePageLoader() {
+            const loader = document.getElementById('page-loader');
+            if (!loader) return;
+            loader.classList.remove('action-loading');
+        }
+
+        async function runWithPageLoader(actionFn, delayMs = 450) {
+            showPageLoader();
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            try {
+                await new Promise(resolve => setTimeout(resolve, delayMs));
+                if (typeof actionFn === 'function') {
+                    await actionFn();
+                }
+            } finally {
+                hidePageLoader();
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function todayIsoDate() {
+            const d = new Date();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${d.getFullYear()}-${m}-${day}`;
+        }
+
+        function formatDisplayDate(iso) {
+            if (!iso) return '';
+            const parts = String(iso).split('-');
+            if (parts.length !== 3) return iso;
+            return `${Number(parts[2])}. ${Number(parts[1])}. ${parts[0]}.`;
+        }
+
+        function monthKeyFromIsoDate(isoDate) {
+            const parts = String(isoDate || '').split('-');
+            if (parts.length < 2) return 'XII';
+            const found = MONTHS.find(m => m.monthNum === Number(parts[1]));
+            return found ? found.key : 'XII';
+        }
+
+        function getSelectedSubjectLabel() {
+            const sel = document.getElementById('subject');
+            if (sel && sel.value) {
+                return sel.options[sel.selectedIndex]?.textContent?.trim() || 'Предмет';
+            }
+            return 'Предмет';
+        }
+
+        function getLastLessonNumberForSubject() {
+            const subjSelect = document.getElementById('subject');
+            const subjId = subjSelect?.value || '';
+            const subjName = getSelectedSubjectLabel();
+            let maxNum = 0;
+
+            try {
+                const raw = localStorage.getItem('eldnevnik_lessons_fallback_v1');
+                const list = raw ? JSON.parse(raw) : [];
+                if (Array.isArray(list)) {
+                    list.forEach(item => {
+                        const matchSubj = (!subjId && !item.subjectId) ||
+                            (subjId && item.subjectId === subjId) ||
+                            item.subject === subjName;
+                        if (matchSubj) {
+                            const n = Number(item.number || item.lesson_number || 0);
+                            if (n > maxNum) maxNum = n;
+                        }
+                    });
+                }
+            } catch (_) {}
+
+            return maxNum > 0 ? String(maxNum) : '1';
+        }
+
+        function updateRolePermissionsUI() {
+            const concludeBtn = document.getElementById('open-conclude-btn');
+            const addVladanjeBtn = document.getElementById('sidebar-add-vladanje-btn');
+            const addMeruBtn = document.getElementById('sidebar-add-meru-btn');
+
+            if (concludeBtn) {
+                concludeBtn.style.display = isHomeroomStaresina ? 'inline-flex' : 'none';
+            }
+            if (addVladanjeBtn) {
+                addVladanjeBtn.style.display = isHomeroomStaresina ? 'inline-flex' : 'none';
+            }
+            if (addMeruBtn) {
+                addMeruBtn.style.display = isHomeroomStaresina ? 'inline-flex' : 'none';
+            }
+        }
+
+        function updateSidebarButtonsVisibility() {
+            const defaultStack = document.getElementById('default-actions-stack');
+            const vladanjeStack = document.getElementById('vladanje-actions-stack');
+            if (activeTab === 'behavior') {
+                if (defaultStack) defaultStack.style.display = 'none';
+                if (vladanjeStack) vladanjeStack.style.display = 'flex';
+            } else {
+                if (defaultStack) defaultStack.style.display = 'flex';
+                if (vladanjeStack) vladanjeStack.style.display = 'none';
+            }
+            updateRolePermissionsUI();
+        }
+
+        async function syncHomeroomRole() {
+            const roleEl = document.getElementById('user-role');
+            const ddRoleEl = document.getElementById('dropdown-role');
+            if (!defaultUserRole && roleEl) {
+                defaultUserRole = roleEl.textContent.trim() || 'НАСТАВНИК';
+            }
+
+            const classId = currentStudentClassId || (typeof window.getSelectedClassId === 'function' ? window.getSelectedClassId() : '');
+            let staresina = false;
+
+            if (classId) {
+                try {
+                    const data = await ELDNEVNIK_API.getClassRole(classId);
+                    staresina = Boolean(data?.isHomeroomStaresina ?? data?.staresina);
+                } catch (_) {
+                    staresina = false;
+                }
+            }
+
+            isHomeroomStaresina = staresina;
+            const showStaresinaLabel = staresina && !ELDNEVNIK_API.isAdminOrDirector();
+
+            if (roleEl) {
+                roleEl.textContent = showStaresinaLabel ? 'ОДЕЉЕЊСКИ СТАРЕШИНА' : defaultUserRole;
+            }
+            if (ddRoleEl) {
+                ddRoleEl.textContent = showStaresinaLabel ? 'Одељењски старешина' : (defaultUserRole ? defaultUserRole.charAt(0) + defaultUserRole.slice(1).toLowerCase() : 'Наставник');
+            }
+
+            updateRolePermissionsUI();
+            renderMonthsAndAverages();
+            if (activeTab !== 'grades') {
+                renderSecondaryTab(activeTab);
+            }
+        }
+
+        function syncModalStudentHeader() {
+            document.querySelectorAll('[data-modal-student-name]').forEach(el => {
+                el.textContent = currentStudentName;
+            });
+            document.querySelectorAll('[data-modal-avatar]').forEach(el => {
+                if (currentStudentAvatarUrl) {
+                    el.style.backgroundImage = `url("${currentStudentAvatarUrl}")`;
+                }
+            });
+        }
+
+        function openModal(modalId) {
+            syncModalStudentHeader();
+            const today = todayIsoDate();
+            document.querySelectorAll(`#${modalId} .css-date-input`).forEach(inp => {
+                if (!inp.value) inp.value = today;
+            });
+            document.getElementById(modalId)?.classList.add('open');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId)?.classList.remove('open');
+        }
+
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+            btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+        });
+
+        document.querySelectorAll('.ref-modal-backdrop').forEach(backdrop => {
+            backdrop.addEventListener('click', (e) => {
+                if (e.target === backdrop) backdrop.classList.remove('open');
+            });
+        });
+
+        function renderActivitiesTable() {
+            const tbody = document.getElementById('activities-tbody');
+            if (!tbody) return;
+
+            const list = state.activities || [];
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="4">Нема унетих активности.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = list.map((act, idx) => `
+                <tr>
+                    <td>${escapeHtml(formatDisplayDate(act.date))}</td>
+                    <td>${renderActivityTypeSvg(act.mood)}</td>
+                    <td>${escapeHtml(act.note)}</td>
+                    <td>
+                        <div class="row-btn-group">
+                            <button type="button" class="mini-icon-btn" data-edit-act="${idx}">Измени</button>
+                            <button type="button" class="mini-icon-btn danger" data-del-act="${idx}">Обриши</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+
+            tbody.querySelectorAll('[data-edit-act]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.editAct);
+                    const act = state.activities[idx];
+                    if (!act) return;
+                    editingActivityIndex = idx;
+                    selectedMoodValue = act.mood;
+                    document.querySelectorAll('#mood-choice-buttons .mood-choice-btn').forEach(b => {
+                        b.classList.toggle('active', b.dataset.mood === selectedMoodValue);
+                    });
+                    document.getElementById('activity-date-input').value = act.date || todayIsoDate();
+                    document.getElementById('activity-note-input').value = act.note || '';
+                    openModal('activity-modal');
+                });
+            });
+
+            tbody.querySelectorAll('[data-del-act]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.delAct);
+                    runWithPageLoader(() => {
+                        state.activities.splice(idx, 1);
+                        saveState();
+                        renderActivitiesTable();
+                    });
+                });
+            });
+        }
+
+        function renderMonthsAndAverages() {
+            const grid = document.getElementById('months-grid');
+            if (!grid) return;
+
+            let sem1Sum = 0, sem1Count = 0, sem2Sum = 0, sem2Count = 0;
+
+            const monthCards = MONTHS.map(m => {
+                const items = Array.isArray(state.gradesByMonth[m.key]) ? state.gradesByMonth[m.key] : [];
+                items.forEach(g => {
+                    const val = Number(g.value);
+                    if (!Number.isNaN(val)) {
+                        if (m.sem === 1) {
+                            sem1Sum += val;
+                            sem1Count++;
+                        } else {
+                            sem2Sum += val;
+                            sem2Count++;
+                        }
+                    }
+                });
+
+                const pills = items.map((g, idx) =>
+                    `<span class="grade-pill ${Number(g.value) === 1 ? 'grade-fail' : (Number(g.value) > 1 ? 'grade-pass' : '')}" data-mkey="${m.key}" data-gidx="${idx}" title="${escapeHtml(`${g.date || ''} • ${g.type || ''} ${g.note || ''} (клик за измену/брисање)`)}">${escapeHtml(String(g.value))}</span>`
+                ).join('');
+
+                return `
+                    <div class="month-box">
+                        <div class="month-box-header">${m.label}</div>
+                        <div class="month-grades-list">${pills}</div>
+                    </div>
+                `;
+            }).join('');
+
+            const totalCount = sem1Count + sem2Count;
+            const totalAvg = totalCount ? ((sem1Sum + sem2Sum) / totalCount).toFixed(2) : '–';
+            grid.innerHTML = `${monthCards}<div class="month-summary-col" title="Просек свих оцена"><span class="month-summary-label">ПР.</span><span class="month-summary-value">${totalAvg}</span></div>`;
+
+            grid.querySelectorAll('.grade-pill[data-mkey]').forEach(pill => {
+                pill.addEventListener('click', () => {
+                    const mKey = pill.dataset.mkey;
+                    const idx = Number(pill.dataset.gidx);
+                    const g = state.gradesByMonth[mKey]?.[idx];
+                    if (!g) return;
+
+                    editingGradeRef = { monthKey: mKey, index: idx };
+                    selectedGradeValue = Number(g.value);
+                    document.querySelectorAll('#grade-choice-buttons .grade-choice-btn').forEach(b => {
+                        b.classList.toggle('active', Number(b.dataset.grade) === selectedGradeValue);
+                    });
+                    document.getElementById('grade-date-input').value = g.date || todayIsoDate();
+                    document.getElementById('grade-type-select').value = g.type || 'активност на часу';
+                    document.getElementById('grade-note-input').value = g.note || '';
+                    document.getElementById('delete-grade-modal-btn').style.display = 'inline-block';
+                    openModal('grade-modal');
+                });
+            });
+
+            document.getElementById('avg-sem1').textContent = sem1Count ? (sem1Sum / sem1Count).toFixed(2) : '0';
+            document.getElementById('avg-sem2').textContent = sem2Count ? (sem2Sum / sem2Count).toFixed(2) : '0';
+
+            const periods = [
+                { key: 'kp1', valId: 'kp1-val', noteId: 'kp1-note', actId: 'kp1-actions' },
+                { key: 'kp2', valId: 'kp2-val', noteId: 'kp2-note', actId: 'kp2-actions' },
+                { key: 'sem1', valId: 'sem1-final-val', noteId: 'sem1-note', actId: 'sem1-actions' },
+                { key: 'sem2', valId: 'sem2-final-val', noteId: 'sem2-note', actId: 'sem2-actions' }
+            ];
+
+            periods.forEach(p => {
+                const item = state.concluded[p.key] || { grade: '-', note: '', date: '' };
+                const hasGrade = item.grade && item.grade !== '-';
+                document.getElementById(p.valId).textContent = item.grade || '-';
+                document.getElementById(p.noteId).textContent = item.note ? `${item.note} (${item.date || ''})` : (item.date ? item.date : '');
+                const actEl = document.getElementById(p.actId);
+                if (actEl) {
+                    actEl.innerHTML = (hasGrade && isHomeroomStaresina)
+                        ? `<button type="button" class="mini-icon-btn danger" data-clear-concluded="${p.key}">Обриши</button>`
+                        : '';
+                }
+            });
+
+            document.querySelectorAll('[data-clear-concluded]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (!isHomeroomStaresina) return;
+                    const pKey = btn.dataset.clearConcluded;
+                    runWithPageLoader(() => {
+                        state.concluded[pKey] = { grade: '-', note: '', date: '' };
+                        saveState();
+                        renderMonthsAndAverages();
+                    });
+                });
+            });
+
+            const badgeEl = document.getElementById('absences-count-badge');
+            if (badgeEl) {
+                badgeEl.textContent = String((state.absences || []).length);
+            }
+
+            renderActivitiesTable();
+        }
+
+        function renderSecondaryTab(tab) {
+            const box = document.getElementById('tab-content-secondary');
+            if (!box) return;
+
+            if (tab === 'absences') {
+                const absences = Array.isArray(state.absences) ? state.absences : [];
+                const rows = absences.map((a, idx) => `
+                    <article class="absence-entry" data-absence-row="${idx}">
+                        <div class="absence-entry-main">
+                            <div class="absence-entry-heading">
+                                <span class="absence-lesson">${escapeHtml(a.lessonNumber || '—')}. час</span>
+                                <strong>${escapeHtml(a.subject || 'Предмет')}</strong>
+                                <span class="absence-status ${String(a.status).toLowerCase().includes('оправдан') ? 'is-justified' : 'is-pending'}">${escapeHtml(a.status || 'нерегулисан')}</span>
+                            </div>
+                            <div class="absence-entry-meta">
+                                <span><b>Наставна јединица:</b> ${escapeHtml(a.topic || '—')}</span>
+                                <span><b>Датум:</b> ${escapeHtml(formatDisplayDate(a.date) || '—')}</span>
+                                <span><b>Унео:</b> ${escapeHtml(a.teacher || '—')}</span>
+                                ${a.note ? `<span><b>Белешка:</b> ${escapeHtml(a.note)}</span>` : ''}
+                            </div>
+                        </div>
+                        ${isHomeroomStaresina ? `<div class="absence-entry-actions">
+                            <button type="button" class="absence-icon-btn" data-edit-absence="${idx}" title="Измени изостанак" aria-label="Измени изостанак">✎</button>
+                            <button type="button" class="absence-icon-btn" data-delete-absence="${idx}" title="Обриши изостанак" aria-label="Обриши изостанак">⌫</button>
+                        </div>` : ''}
+                    </article>
+                `).join('');
+
+                box.innerHTML = `
+                    <div class="absence-panel-head">
+                        <div><h3>Изостанци</h3><p>Евиденција часова на којима ученик није присуствовао.</p></div>
+                        <span class="absence-total">${absences.length} ${absences.length === 1 ? 'изостанак' : 'изостанака'}</span>
+                    </div>
+                    <div class="absence-list">${rows || '<div class="absence-empty">Нема евидентираних изостанака за овог ученика.</div>'}</div>
+                    <div class="absence-edit-modal" id="absence-edit-modal" hidden>
+                        <form class="absence-edit-card" id="absence-edit-form">
+                            <div class="absence-edit-title"><strong>Измени изостанак</strong><button type="button" class="absence-icon-btn" data-close-absence-edit aria-label="Затвори">×</button></div>
+                            <label>Број часа<input name="lessonNumber" type="number" min="1" max="15" required></label>
+                            <label>Предмет<input name="subject" type="text" required></label>
+                            <label>Наставна јединица<input name="topic" type="text"></label>
+                            <label>Датум<input name="date" type="date" required></label>
+                            <label>Статус<select name="status"><option value="нерегулисан">Нерегулисан</option><option value="оправдан">Оправдан</option><option value="неоправдан">Неоправдан</option></select></label>
+                            <label>Белешка<input name="note" type="text"></label>
+                            <div class="absence-edit-actions"><button type="button" class="absence-secondary-btn" data-close-absence-edit>Одустани</button><button type="submit" class="absence-primary-btn">Сачувај измене</button></div>
+                        </form>
+                    </div>
+                `;
+
+                const editModal = box.querySelector('#absence-edit-modal');
+                const editForm = box.querySelector('#absence-edit-form');
+                box.querySelectorAll('[data-edit-absence]').forEach(btn => btn.addEventListener('click', () => {
+                    const item = absences[Number(btn.dataset.editAbsence)];
+                    if (!item) return;
+                    editForm.elements.lessonNumber.value = item.lessonNumber || 1;
+                    editForm.elements.subject.value = item.subject || '';
+                    editForm.elements.topic.value = item.topic || '';
+                    editForm.elements.date.value = item.date || todayIsoDate();
+                    editForm.elements.status.value = item.status || 'нерегулисан';
+                    editForm.elements.note.value = item.note || '';
+                    editForm.dataset.index = btn.dataset.editAbsence;
+                    editModal.hidden = false;
+                }));
+                box.querySelectorAll('[data-close-absence-edit]').forEach(btn => btn.addEventListener('click', () => { editModal.hidden = true; }));
+                editForm.addEventListener('submit', async e => {
+                    e.preventDefault();
+                    const i = Number(editForm.dataset.index);
+                    const item = state.absences[i];
+                    if (!item) return;
+                    const values = Object.fromEntries(new FormData(editForm).entries());
+                    const updated = { ...item, lessonNumber: values.lessonNumber, subject: values.subject.trim(), topic: values.topic.trim(), date: values.date, status: values.status, note: values.note.trim() };
+                    try {
+                        if (item.id) await ELDNEVNIK_API.updateAbsence(item.id, { lesson_number: Number(updated.lessonNumber), subject_name: updated.subject, lesson_topic: updated.topic, absence_date: updated.date, status: updated.status, note: updated.note });
+                        state.absences[i] = updated;
+                        saveState();
+                        renderMonthsAndAverages();
+                        renderSecondaryTab('absences');
+                    } catch (err) { alert(err.message || 'Измена изостанка није успела.'); }
+                });
+                box.querySelectorAll('[data-delete-absence]').forEach(btn => btn.addEventListener('click', async () => {
+                    const i = Number(btn.dataset.deleteAbsence);
+                    const item = state.absences[i];
+                    if (!item || !confirm('Да ли сигурно желите да обришете овај изостанак?')) return;
+                    try {
+                        if (item.id) await ELDNEVNIK_API.deleteAbsence(item.id);
+                        state.absences.splice(i, 1);
+                        saveState();
+                        renderMonthsAndAverages();
+                        renderSecondaryTab('absences');
+                    } catch (err) { alert(err.message || 'Брисање изостанка није успело.'); }
+                }));
+                return;
+            }
+
+            if (tab === 'behavior') {
+                const bGradesList = Array.isArray(state.behaviorGrades) ? state.behaviorGrades : [];
+
+                const gradesHtml = bGradesList.length ? bGradesList.map((bg, idx) => {
+                    const gradeLabel = BEHAVIOR_GRADE_LABELS[Number(bg.grade)] || String(bg.grade);
+                    const staresinaControls = isHomeroomStaresina ? `
+                        <div class="row-btn-group">
+                            <button type="button" class="mini-icon-btn" data-edit-bgrade="${idx}" title="Измени">Измени</button>
+                            <button type="button" class="mini-icon-btn danger" data-del-bgrade="${idx}" title="Обриши">Обриши</button>
+                        </div>
+                    ` : '';
+                    return `
+                        <div class="vladanje-ploca-box">
+                            <div class="vladanje-ploca-date">${escapeHtml(formatDisplayDate(bg.date || todayIsoDate()))}</div>
+                            <div class="vladanje-ploca-body">
+                                <div class="vladanje-ploca-content">
+                                    <span class="vladanje-ploca-main">${escapeHtml(gradeLabel)} (${escapeHtml(String(bg.grade))})</span>
+                                    ${bg.reason || bg.note ? `<span class="vladanje-ploca-sub">${escapeHtml([bg.reason, bg.note].filter(Boolean).join(' • '))}</span>` : ''}
+                                </div>
+                                ${staresinaControls}
+                            </div>
+                        </div>
+                    `;
+                }).join('') : `<div class="vladanje-empty-msg">Нема уписаних оцена из владања за ученика</div>`;
+
+                const measuresHtml = (state.measures || []).length ? (state.measures || []).map((m, idx) => {
+                    const staresinaControls = isHomeroomStaresina ? `
+                        <div class="row-btn-group">
+                            <button type="button" class="mini-icon-btn" data-edit-measure="${idx}" title="Измени">Измени</button>
+                            <button type="button" class="mini-icon-btn danger" data-del-measure="${idx}" title="Обриши">Обриши</button>
+                        </div>
+                    ` : '';
+                    return `
+                        <div class="vladanje-ploca-box">
+                            <div class="vladanje-ploca-date">${escapeHtml(formatDisplayDate(m.date || todayIsoDate()))}</div>
+                            <div class="vladanje-ploca-body">
+                                <div class="vladanje-ploca-content">
+                                    <span class="vladanje-ploca-main">${escapeHtml(m.measure)} — ${escapeHtml(m.consequence)}</span>
+                                    <span class="vladanje-ploca-sub">${escapeHtml(m.note)}</span>
+                                </div>
+                                ${staresinaControls}
+                            </div>
+                        </div>
+                    `;
+                }).join('') : `<div class="vladanje-empty-msg">Нема уписаних белешки за ученика</div>`;
+
+                const notesHtml = (state.behaviorNotes || []).length ? (state.behaviorNotes || []).map((n, idx) => `
+                    <div class="vladanje-ploca-box">
+                        <div class="vladanje-ploca-date">${escapeHtml(formatDisplayDate(n.date || todayIsoDate()))}</div>
+                        <div class="vladanje-ploca-body">
+                            <div class="vladanje-ploca-content">
+                                <span class="vladanje-ploca-main">${escapeHtml(n.text)}</span>
+                                <span class="vladanje-ploca-sub">Предмет: ${escapeHtml(n.subject)} • Задњи р.бр. часа: ${escapeHtml(n.lastLessonNumber)} • Унети датум: ${escapeHtml(formatDisplayDate(n.enteredDate))}</span>
+                            </div>
+                            <div class="row-btn-group">
+                                <button type="button" class="mini-icon-btn" data-edit-bnote="${idx}" title="Измени">Измени</button>
+                                <button type="button" class="mini-icon-btn danger" data-del-bnote="${idx}" title="Обриши">Обриши</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('') : `<div class="vladanje-empty-msg">Нема уписаних белешки за ученика</div>`;
+
+                box.innerHTML = `
+                    <div class="vladanje-section">
+                        <div class="vladanje-section-title">Оцене</div>
+                        ${gradesHtml}
+                    </div>
+
+                    <div class="vladanje-section">
+                        <div class="vladanje-section-title">Похвале и мере</div>
+                        ${measuresHtml}
+                    </div>
+
+                    <div class="vladanje-section">
+                        <div class="vladanje-section-title">Евиденција о владању ученика</div>
+                        ${notesHtml}
+                    </div>
+                `;
+
+                box.querySelectorAll('[data-edit-bgrade]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        if (!isHomeroomStaresina) return;
+                        const idx = Number(btn.dataset.editBgrade);
+                        const bg = state.behaviorGrades[idx];
+                        if (!bg) return;
+                        editingBehaviorGradeIndex = idx;
+                        selectedBehaviorGrade = Number(bg.grade);
+                        document.querySelectorAll('#bgrade-choice-buttons .grade-choice-btn').forEach(b => {
+                            b.classList.toggle('active', Number(b.dataset.bgrade) === selectedBehaviorGrade);
+                        });
+                        document.getElementById('bgrade-date-input').value = bg.date || todayIsoDate();
+                        document.getElementById('bgrade-reason-select').value = bg.reason || '';
+                        document.getElementById('bgrade-note-input').value = bg.note || '';
+                        openModal('behavior-grade-modal');
+                    });
+                });
+
+                box.querySelectorAll('[data-del-bgrade]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        if (!isHomeroomStaresina) return;
+                        const idx = Number(btn.dataset.delBgrade);
+                        runWithPageLoader(() => {
+                            state.behaviorGrades.splice(idx, 1);
+                            saveState();
+                            renderSecondaryTab('behavior');
+                        });
+                    });
+                });
+
+                box.querySelectorAll('[data-edit-measure]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        if (!isHomeroomStaresina) return;
+                        const idx = Number(btn.dataset.editMeasure);
+                        const m = state.measures[idx];
+                        if (!m) return;
+                        editingMeasureIndex = idx;
+                        document.getElementById('measure-type-select').value = m.measure;
+                        document.getElementById('measure-consequence-select').value = m.consequence;
+                        document.getElementById('measure-date-input').value = m.date || todayIsoDate();
+                        document.getElementById('measure-note-input').value = m.note || '';
+                        openModal('measure-modal');
+                    });
+                });
+
+                box.querySelectorAll('[data-del-measure]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        if (!isHomeroomStaresina) return;
+                        const idx = Number(btn.dataset.delMeasure);
+                        runWithPageLoader(() => {
+                            state.measures.splice(idx, 1);
+                            saveState();
+                            renderSecondaryTab('behavior');
+                        });
+                    });
+                });
+
+                box.querySelectorAll('[data-edit-bnote]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const idx = Number(btn.dataset.editBnote);
+                        const n = state.behaviorNotes[idx];
+                        if (!n) return;
+                        editingNoteIndex = idx;
+                        document.getElementById('behavior-note-date-input').value = n.date || todayIsoDate();
+                        document.getElementById('behavior-note-text-input').value = n.text || '';
+                        openModal('behavior-note-modal');
+                    });
+                });
+
+                box.querySelectorAll('[data-del-bnote]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const idx = Number(btn.dataset.delBnote);
+                        runWithPageLoader(() => {
+                            state.behaviorNotes.splice(idx, 1);
+                            saveState();
+                            renderSecondaryTab('behavior');
+                        });
+                    });
+                });
+                return;
+            }
+
+            const labels = {
+                contacts: 'Контакти',
+                subjects: 'Предмети',
+                success: 'Успех'
+            };
+            box.innerHTML = `<strong>${escapeHtml(labels[tab] || tab)}</strong> — подаци за ученика ${escapeHtml(currentStudentName)}.`;
+        }
+
+        function applyStudentInfo(student) {
+            if (!student) return;
+            const rawName = student.fullName || student.full_name || student.name || 'Ученик';
+            const nameOrder = window.ELDNEVNIK_LAYOUT?.getPrefs?.().studentsNameOrder || 'first_last';
+            currentStudentName = window.ELDNEVNIK_LAYOUT?.formatNameByOrder?.(rawName, nameOrder) || rawName;
+            currentStudentAvatarUrl = student.avatarUrl || '';
+
+            document.title = `${currentStudentName} - elDnevnik`;
+            document.getElementById('student-full-name').textContent = currentStudentName;
+            document.getElementById('student-chip-name').textContent = currentStudentName;
+            document.getElementById('student-subtitle').textContent = student.subtitle || 'Основно образовање';
+
+            const avatarEl = document.getElementById('student-avatar');
+            if (currentStudentAvatarUrl && avatarEl) {
+                avatarEl.style.backgroundImage = `url("${currentStudentAvatarUrl}")`;
+                avatarEl.innerHTML = '';
+            }
+            syncModalStudentHeader();
+        }
+
+        async function loadStudentDetails() {
+            // Сви мрежни захтеви крећу ОДМАХ и истовремено (раније су ишли један за другим).
+            const statePromise = fetchServerStudentState();
+            const dossierPromise = studentId ? ELDNEVNIK_API.getStudentDossier(studentId).catch(() => null) : null;
+            const studentPromise = studentId ? ELDNEVNIK_API.getStudent(studentId) : null;
+            statePromise.catch(() => {});
+            if (studentPromise) studentPromise.catch(() => {});
+
+            if (typeof window.waitForFiltersReady === 'function') {
+                await window.waitForFiltersReady();
+            }
+
+            let current = null;
+            if (studentPromise) {
+                try {
+                    const rec = await studentPromise;
+                    const st = rec?.student;
+                    if (st) {
+                        currentStudentClassId = st.class_id ? String(st.class_id) : '';
+                        current = {
+                            id: st.id,
+                            fullName: st.full_name || st.fullName || st.name || 'Ученик',
+                            subtitle: st.note || 'Основно образовање',
+                            avatarUrl: st.avatar_url || ''
+                        };
+                    }
+                } catch (err) {
+                    console.error('Ученик није учитан:', err);
+                    current = { id: studentId, fullName: err?.status === 403 ? 'Немате приступ овом ученику' : 'Ученик није пронађен', subtitle: '' };
+                }
+            }
+
+            const classId = currentStudentClassId || (window.getSelectedClassId ? window.getSelectedClassId() : '');
+            const rolePromise = syncHomeroomRole();
+            const listPromise = classId
+                ? ELDNEVNIK_API.getClassStudents(classId).catch(() => null)
+                : Promise.resolve(null);
+
+            applyStudentInfo(current || { id: studentId, fullName: 'Ученик', subtitle: 'Основно образовање' });
+
+            await statePromise;
+            await fetchStudentDossierAbsences(dossierPromise);
+            await rolePromise;
+            const res = await listPromise;
+            allStudents = (Array.isArray(res?.students) ? res.students : []).map(s2 => ({
+                ...s2,
+                fullName: s2.full_name || s2.fullName || s2.name || 'Ученик'
+            }));
+            updateSidebarButtonsVisibility();
+            renderMonthsAndAverages();
+            setupAvatarAdmin();
+        }
+
+        // ---- Профилна слика ученика (само администратор) ----
+        function setupAvatarAdmin() {
+            const box = document.getElementById('student-avatar-admin');
+            if (!box || !ELDNEVNIK_API.isAdmin() || !studentId) return;
+            box.style.display = 'flex';
+            const input = document.getElementById('student-avatar-input');
+            const changeBtn = document.getElementById('student-avatar-change-btn');
+            const removeBtn = document.getElementById('student-avatar-remove-btn');
+            removeBtn.style.display = currentStudentAvatarUrl ? 'inline-flex' : 'none';
+            if (changeBtn.dataset.bound) return;
+            changeBtn.dataset.bound = '1';
+            changeBtn.addEventListener('click', () => input.click());
+            input.addEventListener('change', async () => {
+                const file = input.files[0];
+                input.value = '';
+                if (!file) return;
+                await saveAvatar({ file });
+            });
+            removeBtn.addEventListener('click', async () => {
+                if (confirm('Уклонити профилну слику ученика?')) await saveAvatar({ remove: true });
+            });
+        }
+
+        async function saveAvatar({ file = null, remove = false }) {
+            const changeBtn = document.getElementById('student-avatar-change-btn');
+            const removeBtn = document.getElementById('student-avatar-remove-btn');
+            const oldText = changeBtn.textContent;
+            changeBtn.disabled = true; changeBtn.textContent = 'Чување...';
+            try {
+                let result;
+                if (remove) {
+                    result = await ELDNEVNIK_API.setStudentAvatar(studentId, { remove: true, classId: currentStudentClassId });
+                } else {
+                    const image = await ELDNEVNIK_API.resizeImageFile(file);
+                    result = await ELDNEVNIK_API.setStudentAvatar(studentId, { image, classId: currentStudentClassId });
+                }
+                currentStudentAvatarUrl = result?.student?.avatar_url || '';
+                const avatarEl = document.getElementById('student-avatar');
+                if (currentStudentAvatarUrl) {
+                    avatarEl.style.backgroundImage = `url("${currentStudentAvatarUrl}")`;
+                    avatarEl.querySelector('svg')?.remove();
+                } else {
+                    avatarEl.style.backgroundImage = '';
+                    if (!avatarEl.querySelector('svg')) avatarEl.innerHTML = AVATAR_PLACEHOLDER_SVG;
+                }
+                removeBtn.style.display = currentStudentAvatarUrl ? 'inline-flex' : 'none';
+                syncModalStudentHeader();
+            } catch (err) {
+                alert(err.message || 'Слика није сачувана.');
+            } finally {
+                changeBtn.disabled = false; changeBtn.textContent = oldText;
+            }
+        }
+        const AVATAR_PLACEHOLDER_SVG = '<svg viewBox="0 0 24 24" width="76" height="76" fill="currentColor"><path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2h20v-2c0-3.33-6.67-5-10-5z"/></svg>';
+
+        function navigateToStudent(targetStudent) {
+            if (!targetStudent || !targetStudent.id) return;
+            if (window.elDnevnikStudentUI?.getStudentUrl) {
+                window.location.href = window.elDnevnikStudentUI.getStudentUrl(targetStudent.id);
+            } else {
+                window.location.href = `?id=${encodeURIComponent(targetStudent.id)}`;
+            }
+        }
+
+        function stepStudentBy(delta) {
+            if (!allStudents.length) return;
+            const idx = allStudents.findIndex(s => String(s.id) === String(studentId));
+            const baseIdx = idx >= 0 ? idx : 0;
+            const nextIdx = (baseIdx + delta + allStudents.length) % allStudents.length;
+            navigateToStudent(allStudents[nextIdx]);
+        }
+
+        document.getElementById('prev-student-btn')?.addEventListener('click', () => stepStudentBy(-1));
+        document.getElementById('step-prev-btn')?.addEventListener('click', () => stepStudentBy(-1));
+        document.getElementById('step-next-btn')?.addEventListener('click', () => stepStudentBy(1));
+        document.getElementById('next-student-btn')?.addEventListener('click', () => stepStudentBy(1));
+        document.getElementById('random-student-btn')?.addEventListener('click', () => {
+            if (!allStudents.length) return;
+            navigateToStudent(allStudents[Math.floor(Math.random() * allStudents.length)]);
+        });
+
+        // 1. Dodaj / izmeni ocenu
+        document.getElementById('open-add-grade-btn')?.addEventListener('click', () => {
+            editingGradeRef = null;
+            selectedGradeValue = null;
+            document.querySelectorAll('#grade-choice-buttons .grade-choice-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('grade-note-input').value = '';
+            document.getElementById('delete-grade-modal-btn').style.display = 'none';
+            openModal('grade-modal');
+        });
+
+        document.getElementById('grade-choice-buttons')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('.grade-choice-btn[data-grade]');
+            if (!btn) return;
+            selectedGradeValue = Number(btn.dataset.grade);
+            document.querySelectorAll('#grade-choice-buttons .grade-choice-btn').forEach(b => {
+                b.classList.toggle('active', Number(b.dataset.grade) === selectedGradeValue);
+            });
+        });
+
+        document.getElementById('delete-grade-modal-btn')?.addEventListener('click', () => {
+            if (!editingGradeRef) return;
+            const ref = { ...editingGradeRef };
+            closeModal('grade-modal');
+            runWithPageLoader(() => {
+                const arr = state.gradesByMonth[ref.monthKey];
+                if (Array.isArray(arr)) {
+                    arr.splice(ref.index, 1);
+                }
+                editingGradeRef = null;
+                saveState();
+                renderMonthsAndAverages();
+            });
+        });
+
+        document.getElementById('save-grade-modal')?.addEventListener('click', () => {
+            const dateVal = document.getElementById('grade-date-input').value || todayIsoDate();
+            const typeVal = document.getElementById('grade-type-select').value;
+            const noteVal = document.getElementById('grade-note-input').value.trim();
+
+            if (!selectedGradeValue) {
+                alert('Изаберите оцену (1–5).');
+                return;
+            }
+
+            const prevEdit = editingGradeRef ? { ...editingGradeRef } : null;
+            const gradeVal = selectedGradeValue;
+            closeModal('grade-modal');
+
+            runWithPageLoader(() => {
+                if (prevEdit) {
+                    const oldArr = state.gradesByMonth[prevEdit.monthKey];
+                    if (Array.isArray(oldArr)) {
+                        oldArr.splice(prevEdit.index, 1);
+                    }
+                    editingGradeRef = null;
+                }
+
+                const mKey = monthKeyFromIsoDate(dateVal);
+                if (!Array.isArray(state.gradesByMonth[mKey])) {
+                    state.gradesByMonth[mKey] = [];
+                }
+                state.gradesByMonth[mKey].push({
+                    value: gradeVal,
+                    date: dateVal,
+                    type: typeVal,
+                    note: noteVal
+                });
+                saveState();
+                renderMonthsAndAverages();
+            });
+        });
+
+        // 2. Dodaj / izmeni aktivnost
+        document.getElementById('open-activity-btn')?.addEventListener('click', () => {
+            editingActivityIndex = null;
+            selectedMoodValue = null;
+            document.querySelectorAll('#mood-choice-buttons .mood-choice-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('activity-note-input').value = '';
+            openModal('activity-modal');
+        });
+
+        document.getElementById('mood-choice-buttons')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('.mood-choice-btn[data-mood]');
+            if (!btn) return;
+            selectedMoodValue = btn.dataset.mood;
+            document.querySelectorAll('#mood-choice-buttons .mood-choice-btn').forEach(b => {
+                b.classList.toggle('active', b.dataset.mood === selectedMoodValue);
+            });
+        });
+
+        document.getElementById('save-activity-modal')?.addEventListener('click', () => {
+            const dateVal = document.getElementById('activity-date-input').value || todayIsoDate();
+            const noteVal = document.getElementById('activity-note-input').value.trim();
+
+            if (!selectedMoodValue) {
+                alert('Изаберите активност.');
+                return;
+            }
+            if (!noteVal) {
+                alert('Унесите белешку.');
+                return;
+            }
+
+            const item = { mood: selectedMoodValue, date: dateVal, note: noteVal };
+            const editIdx = editingActivityIndex;
+            closeModal('activity-modal');
+
+            runWithPageLoader(() => {
+                if (editIdx !== null && state.activities[editIdx]) {
+                    state.activities[editIdx] = item;
+                    editingActivityIndex = null;
+                } else {
+                    state.activities.push(item);
+                }
+                saveState();
+                renderActivitiesTable();
+            });
+        });
+
+        // 3. Zakljuci ocene (samo odeljenjski staresina)
+        document.getElementById('open-conclude-btn')?.addEventListener('click', () => {
+            if (!isHomeroomStaresina) return;
+            selectedConcludeGrade = null;
+            document.querySelectorAll('#conclude-grade-buttons .grade-choice-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('conclude-note-input').value = '';
+            openModal('conclude-modal');
+        });
+
+        document.getElementById('conclude-grade-buttons')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('.grade-choice-btn[data-cgrade]');
+            if (!btn) return;
+            selectedConcludeGrade = Number(btn.dataset.cgrade);
+            document.querySelectorAll('#conclude-grade-buttons .grade-choice-btn').forEach(b => {
+                b.classList.toggle('active', Number(b.dataset.cgrade) === selectedConcludeGrade);
+            });
+        });
+
+        document.getElementById('save-conclude-modal')?.addEventListener('click', () => {
+            if (!isHomeroomStaresina) return;
+            const periodKey = document.getElementById('conclude-period-select').value;
+            const dateVal = document.getElementById('conclude-date-input').value || todayIsoDate();
+            const noteVal = document.getElementById('conclude-note-input').value.trim();
+
+            if (!selectedConcludeGrade) {
+                alert('Изаберите закључну оцену (1–5).');
+                return;
+            }
+
+            const cGrade = String(selectedConcludeGrade);
+            closeModal('conclude-modal');
+
+            runWithPageLoader(() => {
+                state.concluded[periodKey] = {
+                    grade: cGrade,
+                    date: dateVal,
+                    note: noteVal
+                };
+                saveState();
+                renderMonthsAndAverages();
+            });
+        });
+
+        // Bočna dugmad u tabu Владање
+        document.getElementById('sidebar-add-vladanje-btn')?.addEventListener('click', () => {
+            if (!isHomeroomStaresina) return;
+            editingBehaviorGradeIndex = null;
+            selectedBehaviorGrade = null;
+            document.querySelectorAll('#bgrade-choice-buttons .grade-choice-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('bgrade-note-input').value = '';
+            openModal('behavior-grade-modal');
+        });
+
+        document.getElementById('sidebar-add-meru-btn')?.addEventListener('click', () => {
+            if (!isHomeroomStaresina) return;
+            editingMeasureIndex = null;
+            document.getElementById('measure-note-input').value = '';
+            openModal('measure-modal');
+        });
+
+        document.getElementById('sidebar-add-napomenu-btn')?.addEventListener('click', () => {
+            editingNoteIndex = null;
+            document.getElementById('behavior-note-text-input').value = '';
+            openModal('behavior-note-modal');
+        });
+
+        // 4. Napomena / Beleška o vladanju
+        document.getElementById('behavior-preset-list')?.addEventListener('click', (e) => {
+            const item = e.target.closest('.preset-behavior-item[data-bpreset]');
+            if (!item) return;
+            const inp = document.getElementById('behavior-note-text-input');
+            inp.value = inp.value ? `${inp.value}, ${item.dataset.bpreset}` : item.dataset.bpreset;
+        });
+
+        document.getElementById('save-behavior-note-modal')?.addEventListener('click', () => {
+            const dateVal = document.getElementById('behavior-note-date-input').value || todayIsoDate();
+            const textVal = document.getElementById('behavior-note-text-input').value.trim();
+
+            if (!textVal) {
+                alert('Изаберите или упишите напомену / белешку о владању.');
+                return;
+            }
+
+            const entry = {
+                date: dateVal,
+                subject: getSelectedSubjectLabel(),
+                lastLessonNumber: getLastLessonNumberForSubject(),
+                enteredDate: dateVal,
+                text: textVal
+            };
+            const editIdx = editingNoteIndex;
+            closeModal('behavior-note-modal');
+
+            runWithPageLoader(() => {
+                if (editIdx !== null && state.behaviorNotes[editIdx]) {
+                    state.behaviorNotes[editIdx] = entry;
+                    editingNoteIndex = null;
+                } else {
+                    state.behaviorNotes.push(entry);
+                }
+                saveState();
+                renderSecondaryTab('behavior');
+            });
+        });
+
+        // 5. Vaspitna mera (samo odeljenjski staresina)
+        document.getElementById('save-measure-modal')?.addEventListener('click', () => {
+            if (!isHomeroomStaresina) return;
+            const measureVal = document.getElementById('measure-type-select').value;
+            const consequenceVal = document.getElementById('measure-consequence-select').value;
+            const dateVal = document.getElementById('measure-date-input').value || todayIsoDate();
+            const noteVal = document.getElementById('measure-note-input').value.trim();
+
+            if (!noteVal) {
+                alert('Белешка је обавезна за васпитну меру.');
+                return;
+            }
+
+            const measureEntry = {
+                date: dateVal,
+                measure: measureVal,
+                consequence: consequenceVal,
+                note: noteVal
+            };
+            const editIdx = editingMeasureIndex;
+            closeModal('measure-modal');
+
+            runWithPageLoader(() => {
+                if (editIdx !== null && state.measures[editIdx]) {
+                    state.measures[editIdx] = measureEntry;
+                    editingMeasureIndex = null;
+                } else {
+                    state.measures.push(measureEntry);
+                }
+                saveState();
+                renderSecondaryTab('behavior');
+            });
+        });
+
+        // 6. Ocena iz vladanja (vise ocena, samo odeljenjski staresina)
+        document.getElementById('bgrade-choice-buttons')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('.grade-choice-btn[data-bgrade]');
+            if (!btn) return;
+            selectedBehaviorGrade = Number(btn.dataset.bgrade);
+            document.querySelectorAll('#bgrade-choice-buttons .grade-choice-btn').forEach(b => {
+                b.classList.toggle('active', Number(b.dataset.bgrade) === selectedBehaviorGrade);
+            });
+        });
+
+        document.getElementById('save-bgrade-modal')?.addEventListener('click', () => {
+            if (!isHomeroomStaresina) return;
+            const dateVal = document.getElementById('bgrade-date-input').value || todayIsoDate();
+            const reasonVal = document.getElementById('bgrade-reason-select').value;
+            const noteVal = document.getElementById('bgrade-note-input').value.trim();
+
+            if (!selectedBehaviorGrade) {
+                alert('Изаберите оцену из владања (1–5).');
+                return;
+            }
+
+            if (!Array.isArray(state.behaviorGrades)) {
+                state.behaviorGrades = [];
+            }
+
+            const bGradeObj = {
+                grade: selectedBehaviorGrade,
+                date: dateVal,
+                reason: reasonVal,
+                note: noteVal
+            };
+            const editIdx = editingBehaviorGradeIndex;
+            closeModal('behavior-grade-modal');
+
+            runWithPageLoader(() => {
+                if (editIdx !== null && state.behaviorGrades[editIdx]) {
+                    state.behaviorGrades[editIdx] = bGradeObj;
+                    editingBehaviorGradeIndex = null;
+                } else {
+                    state.behaviorGrades.push(bGradeObj);
+                }
+                saveState();
+                renderSecondaryTab('behavior');
+            });
+        });
+
+        document.getElementById('student-tabs-bar')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('.student-tab-btn[data-tab]');
+            if (!btn) return;
+
+            document.querySelectorAll('.student-tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            activeTab = btn.dataset.tab;
+            updateSidebarButtonsVisibility();
+
+            if (activeTab === 'grades') {
+                gradesTabPanel.hidden = false;
+                secondaryTabPanel.hidden = true;
+                gradesTabPanel.style.display = '';
+                secondaryTabPanel.style.display = 'none';
+            } else {
+                gradesTabPanel.hidden = true;
+                secondaryTabPanel.hidden = false;
+                gradesTabPanel.style.display = 'none';
+                secondaryTabPanel.style.display = 'block';
+                renderSecondaryTab(activeTab);
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', loadStudentDetails);
+        document.addEventListener('eldnevnik:filtersChanged', async (e) => {
+            // промена одељења/предмета у хедеру не мења ученика; само освежи приказ
+            if (e.detail?.changed === 'subject') renderMonthsAndAverages();
+        });
+    
+    </script>
+</body>
+</html>

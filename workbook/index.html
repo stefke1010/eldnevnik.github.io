@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Дневник - elDnevnik</title>
+    <link rel="icon" href="/login/favicon.ico">
+    <link rel="stylesheet" href="/home/style.css">
+    <script src="../api.js"></script>
+    <script src="../common.js"></script>
+    <script src="../layout.js"></script>
+    <style>
+        .absent-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.45rem; }
+        .copy-prev-absent-btn { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; border-radius: 5px; padding: 0.32rem 0.65rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+        .copy-prev-absent-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .prev-absent-hint { font-size: 0.78rem; color: #64748b; }
+        .duty-info-banner { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; border-radius: 6px; padding: 0.55rem 0.8rem; font-size: 0.84rem; margin-bottom: 0.85rem; }
+    </style>
+</head>
+<body>
+    <div class="loader-overlay active" id="page-loader"><div class="loader"></div></div>
+
+    <header class="topbar">
+        <div class="group-item logo-group">
+            <h3 class="logo"><a href="/home">elDnevnik</a></h3>
+        </div>
+
+        <div class="mobile-controls">
+            <button type="button" class="mobile-filters-btn" id="mobile-filters-toggle" aria-expanded="false" aria-controls="filters-panel">
+                Избор података
+            </button>
+        </div>
+
+        <div class="filters-wrapper" id="filters-panel">
+            <div class="group-item">
+                <label for="school">Школа</label>
+                <div class="custom-dropdown" data-for="school">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="school" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="year">Година</label>
+                <div class="custom-dropdown" data-for="year">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="year" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="class">Одељење</label>
+                <div class="custom-dropdown" data-for="class">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="class" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="subject">Предмет</label>
+                <div class="custom-dropdown" data-for="subject">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="subject" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+        </div>
+
+        <div class="user-profile">
+            <div class="user-info">
+                <span class="user-role" id="user-role">НАСТАВНИК</span>
+                <span class="user-name" id="user-fullname">Име Презиме</span>
+            </div>
+            <div class="profile-circle" id="profile-trigger" title="Профил"></div>
+            <div class="profile-dropdown" id="profile-menu">
+                <div class="dropdown-header">
+                    <div class="dropdown-avatar" id="dropdown-avatar"></div>
+                    <div class="dropdown-user-details">
+                        <span class="dropdown-name" id="dropdown-fullname">Име Презиме</span>
+                        <span class="dropdown-role" id="dropdown-role">Наставник</span>
+                    </div>
+                </div>
+                <a href="/profile" class="dropdown-item">Мој профил</a>
+                <a href="/support" class="dropdown-item">Подршка</a>
+                <a href="/logout" class="dropdown-item logout">Одјави се</a>
+            </div>
+        </div>
+    </header>
+
+    <nav class="subnav" aria-label="Главна навигација">
+        <div class="subnav-inner">
+            <a href="/home" class="subnav-link">Почетна</a>
+            <a href="/workbook" class="subnav-link active">Дневник</a>
+            <a href="/gradebook" class="subnav-link">Именик</a>
+            <a href="/settings" class="subnav-link">Подешавања</a>
+        </div>
+    </nav>
+
+    <main class="main-container">
+        <div class="workbook-split">
+            <section class="weeks-scroll-column" id="weeks-container"></section>
+            <section class="lessons-box-column">
+                <div class="lessons-box-header">
+                    <span id="selected-date-title">Изаберите дан са леве стране</span>
+                    <button type="button" class="action-btn primary" id="open-add-lesson-btn" style="display: none;">+ Додај час</button>
+                </div>
+                <div class="lessons-box-body" id="lessons-container">
+                    <div class="lessons-empty-state">Није изабран ниједан дан.</div>
+                </div>
+            </section>
+        </div>
+        <footer class="system-footer"><span>Школска 2026/2027. година • I полугодиште</span></footer>
+    </main>
+
+    <div class="modal-overlay" id="week-modal">
+        <div class="modal-box">
+            <div class="modal-header"><h3 id="week-modal-title">Подаци о радној недељи</h3><button type="button" class="modal-close" id="close-week-modal">&times;</button></div>
+            <form id="week-form" style="padding: 16px;">
+                <div class="form-group"><label for="week-shift-input">Смена</label><input type="text" id="week-shift-input" placeholder="нпр. преподневна / међусмена"></div>
+                <div class="form-group"><label for="week-monitors-input">Редари</label><input type="text" id="week-monitors-input" placeholder="нпр. Петар Петровић, Ана Анић"></div>
+                <div class="modal-footer"><button type="button" class="action-btn" id="cancel-week-modal">Откажи</button><button type="submit" class="action-btn primary">Сачувај</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="lesson-modal">
+        <div class="modal-box modal-box-wide">
+            <div class="modal-header"><h3 id="lesson-modal-title">Додај час</h3><button type="button" class="modal-close" id="close-lesson-modal">&times;</button></div>
+            <form id="lesson-form">
+                <div class="duty-info-banner" id="modal-duty-banner"><strong>Редари за ову радну недељу (макс. 2):</strong> Учитавање...</div>
+                <div class="lesson-form-grid">
+                    <div class="form-group"><label for="lesson-number">Редни број часа *</label><input type="number" id="lesson-number" min="1" max="15" required placeholder="нпр. 1"></div>
+                    <div class="form-group">
+                        <label>Врста часа *</label>
+                        <div class="multiselect-box" id="lesson-type-box" tabindex="0">
+                            <div class="multiselect-tags" id="lesson-type-tags"><span class="multiselect-placeholder">Изаберите врсту часа...</span></div>
+                            <span class="multiselect-arrow">&#9662;</span>
+                            <div class="multiselect-dropdown" id="lesson-type-dropdown">
+                                <div class="multiselect-option" data-value="Обрада новог градива">Обрада новог градива</div>
+                                <div class="multiselect-option" data-value="Утврђивање">Утврђивање</div>
+                                <div class="multiselect-option" data-value="Вежбање">Вежбање</div>
+                                <div class="multiselect-option" data-value="Систематизација">Систематизација</div>
+                                <div class="multiselect-option" data-value="Провера знања">Провера знања</div>
+                                <div class="multiselect-option" data-value="Писмени задатак">Писмени задатак</div>
+                                <div class="multiselect-option" data-value="Исправак писменог задатка">Исправак писменог задатка</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group"><label for="lesson-unit">Наставна јединица *</label><textarea id="lesson-unit" rows="3" required placeholder="Унесите назив наставне јединице..."></textarea></div>
+                <div class="form-group"><label for="lesson-note">Белешка за час (опционо)</label><textarea id="lesson-note" rows="2" placeholder="Додатна напомена о реализацији часа..."></textarea></div>
+                <div class="form-group">
+                    <div class="absent-toolbar">
+                        <label style="margin: 0;">Одсутни ученици (кликните за означавање)</label>
+                        <div>
+                            <button type="button" class="copy-prev-absent-btn" id="copy-prev-absent-btn">Копирај одсутне са последњег часа</button>
+                            <span class="prev-absent-hint" id="prev-absent-hint"></span>
+                        </div>
+                    </div>
+                    <div class="absent-students-grid" id="absent-students-grid"><div class="gradebook-empty">Учитавање ученика одељења...</div></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="action-btn" id="cancel-lesson-modal">Откажи</button><button type="submit" class="action-btn primary">Сачувај</button></div>
+            </form>
+        </div>
+    </div>
+
+    
+
+    <script>
+        const schoolSelect = document.getElementById('school'), yearSelect = document.getElementById('year'), classSelect = document.getElementById('class'), subjectSelect = document.getElementById('subject');
+        const weeksContainer = document.getElementById('weeks-container'), lessonsContainer = document.getElementById('lessons-container'), selectedDateTitle = document.getElementById('selected-date-title'), openAddLessonBtn = document.getElementById('open-add-lesson-btn');
+        const absentStudentsGrid = document.getElementById('absent-students-grid'), copyPrevAbsentBtn = document.getElementById('copy-prev-absent-btn'), prevAbsentHint = document.getElementById('prev-absent-hint'), modalDutyBanner = document.getElementById('modal-duty-banner'), pageLoader = document.getElementById('page-loader');
+        const weekModal = document.getElementById('week-modal'), weekModalTitle = document.getElementById('week-modal-title'), closeWeekModalBtn = document.getElementById('close-week-modal'), cancelWeekModalBtn = document.getElementById('cancel-week-modal'), weekForm = document.getElementById('week-form'), weekShiftInput = document.getElementById('week-shift-input'), weekMonitorsInput = document.getElementById('week-monitors-input');
+        const lessonModal = document.getElementById('lesson-modal'), lessonModalTitle = document.getElementById('lesson-modal-title'), closeLessonModalBtn = document.getElementById('close-lesson-modal'), cancelLessonModalBtn = document.getElementById('cancel-lesson-modal'), lessonForm = document.getElementById('lesson-form');
+        const lessonNumberInput = document.getElementById('lesson-number'), lessonUnitInput = document.getElementById('lesson-unit'), lessonNoteInput = document.getElementById('lesson-note');
+        const typeBox = document.getElementById('lesson-type-box'), typeTagsContainer = document.getElementById('lesson-type-tags'), typeDropdown = document.getElementById('lesson-type-dropdown');
+
+        const SHORT_DAYS = ['Нед', 'Пон', 'Уто', 'Сре', 'Чет', 'Пет', 'Суб'], FULL_DAYS = ['Недеља', 'Понедељак', 'Уторак', 'Среда', 'Четвртак', 'Петак', 'Субота'];
+        let selectedDateKey = null, editingLessonId = null, editingWeekKey = null, selectedTypes = [], selectedAbsentIds = new Set(), currentClassStudents = [], currentYearWeeks = [];
+        const lessonsByClassDate = {}, weekMetaByKey = {};
+
+        const hasSelectedClass = () => Boolean(window.getSelectedClassId());
+        const getCurrentClassKey = () => `${(yearSelect && yearSelect.value) || '2026/2027'}::${window.getSelectedClassId() || 'none'}`;
+        const getClassDateKey = (dateStr) => `${getCurrentClassKey()}::${dateStr}`;
+        const getStorageWorkbookKey = () => `eldnevnik_workbook_${getCurrentClassKey()}`;
+        const pad2 = (n) => String(n).padStart(2, '0');
+        const toIsoDate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+        const formatShortDate = (d) => `${pad2(d.getDate())}. ${pad2(d.getMonth() + 1)}.`;
+        const formatFullDate = (d) => `${pad2(d.getDate())}. ${pad2(d.getMonth() + 1)}. ${d.getFullYear()}.`;
+        const escapeHtml = ELDNEVNIK_LAYOUT.escapeHtml;
+
+        // Изостанци са часа иду у базу (табела absences) да би се видели у досијеу ученика.
+        const getSelectedYearLabel = () => (yearSelect && yearSelect.selectedIndex > 0 ? yearSelect.options[yearSelect.selectedIndex].text : '') || '2026/2027';
+        async function syncLessonAbsencesToServer(lesson, absentIds) {
+            if (!lesson || !lesson.classId) return;
+            await ELDNEVNIK_API.syncLessonAbsences({
+                class_id: lesson.classId,
+                lesson_id: lesson.id,
+                student_ids: absentIds === undefined ? (lesson.absentIds || []) : absentIds,
+                date: lesson.date,
+                school_year: lesson.yearLabel || getSelectedYearLabel(),
+                subject_name: lesson.subject,
+                lesson_number: lesson.number,
+                lesson_topic: lesson.unit
+            });
+        }
+
+        function saveLocalWorkbookCache() {
+            try {
+                const prefix = `${getCurrentClassKey()}::`, subset = {};
+                Object.entries(lessonsByClassDate).forEach(([k, v]) => { if (k.startsWith(prefix)) subset[k.slice(prefix.length)] = v; });
+                localStorage.setItem(getStorageWorkbookKey(), JSON.stringify(subset));
+            } catch (_) {}
+        }
+
+        function loadLocalWorkbookCache() {
+            try {
+                const raw = localStorage.getItem(getStorageWorkbookKey());
+                if (!raw) return;
+                const parsed = JSON.parse(raw), prefix = `${getCurrentClassKey()}::`;
+                Object.entries(parsed).forEach(([dateStr, list]) => { lessonsByClassDate[`${prefix}${dateStr}`] = Array.isArray(list) ? list : []; });
+            } catch (_) {}
+        }
+
+        function parseSchoolYear(yearStr) {
+            const m = String(yearStr || '').match(/(\d{4})\s*\/\s*(\d{4})/);
+            if (m) return { startYear: Number(m[1]), endYear: Number(m[2]) };
+            const now = new Date(), startYear = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+            return { startYear, endYear: startYear + 1 };
+        }
+
+        function getAutomaticMonitorsForWeekNumber(weekNumber) {
+            if (!hasSelectedClass() || !currentClassStudents.length) return 'Нису унети';
+            const idx = (Math.max(0, (Number(weekNumber) || 1) - 1) * 2) % currentClassStudents.length;
+            const first = currentClassStudents[idx];
+            if (currentClassStudents.length === 1) return first.fullName;
+            return `${first.fullName}, ${currentClassStudents[(idx + 1) % currentClassStudents.length].fullName}`;
+        }
+
+        function getMonitorsForWeek(weekObj) {
+            if (!weekObj) return 'Нису унети';
+            const custom = weekMetaByKey[weekObj.key]?.monitors;
+            if (custom && String(custom).trim() && String(custom).trim() !== 'Нису унети') return String(custom).trim();
+            return getAutomaticMonitorsForWeekNumber(weekObj.number);
+        }
+
+        const findWeekForDateIso = (dateIso) => !dateIso ? (currentYearWeeks[0] || null) : (currentYearWeeks.find(w => w.days.some(d => d.iso === dateIso)) || currentYearWeeks[0] || null);
+        function updateModalDutyBanner(dateIso) {
+            if (!modalDutyBanner) return;
+            const weekObj = findWeekForDateIso(dateIso || selectedDateKey);
+            modalDutyBanner.innerHTML = `<strong>Редари (${escapeHtml(weekObj ? `${weekObj.number}. радна недеља` : 'одабрана недеља')}, макс. 2):</strong> ${escapeHtml(getMonitorsForWeek(weekObj))}`;
+        }
+
+        function generateSchoolYearWeeks(yearStr) {
+            const { startYear, endYear } = parseSchoolYear(yearStr), schoolStart = new Date(startYear, 8, 1), schoolEnd = new Date(endYear, 7, 31);
+            const currentMonday = new Date(schoolStart), dayOfWeek = currentMonday.getDay();
+            currentMonday.setDate(currentMonday.getDate() + (dayOfWeek === 0 ? -6 : 1 - dayOfWeek));
+            const weeks = []; let weekIndex = 1;
+            while (currentMonday <= schoolEnd) {
+                const days = [];
+                for (let i = 0; i < 5; i++) {
+                    const d = new Date(currentMonday); d.setDate(currentMonday.getDate() + i);
+                    if (d >= schoolStart && d <= schoolEnd) days.push({ iso: toIsoDate(d), shortDay: SHORT_DAYS[d.getDay()], fullDay: FULL_DAYS[d.getDay()], shortDate: formatShortDate(d), fullDate: formatFullDate(d) });
+                }
+                const saturday = new Date(currentMonday); saturday.setDate(currentMonday.getDate() + 5);
+                if (days.length > 0) { weeks.push({ key: `${yearStr}-w${weekIndex}`, number: weekIndex, rangeLabel: `${formatFullDate(currentMonday)} - ${formatFullDate(saturday)}`, days }); weekIndex++; }
+                currentMonday.setDate(currentMonday.getDate() + 7);
+            }
+            return weeks;
+        }
+
+        function renderWeeksForSelectedYear() {
+            const yearLabel = yearSelect && yearSelect.selectedIndex > 0 ? yearSelect.options[yearSelect.selectedIndex].text : (yearSelect?.value || '2026/2027');
+            currentYearWeeks = generateSchoolYearWeeks(yearLabel);
+            const todayIso = toIsoDate(new Date());
+            let defaultDayIso = null;
+
+            weeksContainer.innerHTML = currentYearWeeks.map(w => {
+                const meta = weekMetaByKey[w.key] || { shift: 'преподневна' }, monitorsText = getMonitorsForWeek(w);
+                const daysHtml = w.days.map(day => {
+                    if (day.iso === todayIso) defaultDayIso = day.iso;
+                    return `<button type="button" class="week-day-btn" data-date="${day.iso}" data-fulldate="${day.fullDate}" data-fullday="${day.fullDay}"><span class="week-day-name">${day.shortDay}</span><span class="week-day-date">${day.shortDate}</span></button>`;
+                }).join('');
+                return `<div class="week-card" data-week-key="${w.key}"><div class="week-card-top"><div class="week-card-info"><div class="week-card-title">${w.number}. Радна недеља (${w.rangeLabel})</div><div class="week-card-sub">${escapeHtml(meta.shift)} — Редари: ${escapeHtml(monitorsText)}</div></div><button type="button" class="week-edit-btn" data-edit-week="${w.key}" data-week-number="${w.number}" data-week-title="${w.number}. Радна недеља (${w.rangeLabel})" title="Измени смену и редаре">✎</button></div><div class="week-days-row">${daysHtml}</div></div>`;
+            }).join('');
+
+            if (!hasSelectedClass()) {
+                selectedDateKey = null; openAddLessonBtn.style.display = 'none'; selectedDateTitle.textContent = 'Прво одаберите одељење';
+                lessonsContainer.innerHTML = '<div class="lessons-empty-state">Прво одаберите одељење да бисте приступили дневнику рада.</div>'; return;
+            }
+            if (!defaultDayIso && currentYearWeeks.length > 0) {
+                const pastOrToday = currentYearWeeks.flatMap(w => w.days).filter(d => d.iso <= todayIso);
+                defaultDayIso = pastOrToday.length > 0 ? pastOrToday[pastOrToday.length - 1].iso : currentYearWeeks[0].days[0].iso;
+            }
+            if (defaultDayIso) { const targetBtn = weeksContainer.querySelector(`.week-day-btn[data-date="${defaultDayIso}"]`); if (targetBtn) selectDayButton(targetBtn, true); }
+        }
+
+        function selectDayButton(btn, shouldScroll = false) {
+            if (!hasSelectedClass()) return;
+            weeksContainer.querySelectorAll('.week-day-btn.active').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedDateKey = btn.dataset.date;
+            selectedDateTitle.textContent = `${btn.dataset.fulldate} (${btn.dataset.fullday})`;
+            openAddLessonBtn.style.display = 'inline-block';
+            if (shouldScroll) btn.closest('.week-card')?.scrollIntoView({ block: 'center', behavior: 'auto' });
+            loadLessonsForSelectedDate();
+        }
+
+        const syncStudentTilesVisualState = () => absentStudentsGrid?.querySelectorAll('.student-tile').forEach(tile => tile.classList.toggle('absent', selectedAbsentIds.has(String(tile.dataset.studentId))));
+        function bindStudentTiles() {
+            absentStudentsGrid?.querySelectorAll('.student-tile').forEach(tile => tile.addEventListener('click', () => {
+                const id = String(tile.dataset.studentId);
+                selectedAbsentIds.has(id) ? selectedAbsentIds.delete(id) : selectedAbsentIds.add(id);
+                tile.classList.toggle('absent');
+            }));
+        }
+
+        function findPreviousLessonBeforeCurrent() {
+            const prefix = `${getCurrentClassKey()}::`, targetDate = selectedDateKey || '', currentNum = Number(lessonNumberInput?.value) || 999, candidates = [];
+            Object.entries(lessonsByClassDate).forEach(([fullKey, list]) => {
+                if (!fullKey.startsWith(prefix) || !Array.isArray(list)) return;
+                const lessonDate = fullKey.slice(prefix.length);
+                list.forEach(l => {
+                    if (editingLessonId && String(l.id) === String(editingLessonId)) return;
+                    const lNum = Number(l.number) || 0;
+                    if (lessonDate < targetDate || (lessonDate === targetDate && lNum < currentNum)) candidates.push({ date: lessonDate, number: lNum, absentIds: l.absentIds || [] });
+                });
+            });
+            candidates.sort((a, b) => a.date !== b.date ? b.date.localeCompare(a.date) : b.number - a.number);
+            return candidates[0] || null;
+        }
+
+        function updatePreviousAbsentButtonState() {
+            if (!copyPrevAbsentBtn || !prevAbsentHint) return;
+            const prev = findPreviousLessonBeforeCurrent();
+            if (!prev) { copyPrevAbsentBtn.disabled = true; prevAbsentHint.textContent = 'Нема претходног часа'; return; }
+            copyPrevAbsentBtn.disabled = false; prevAbsentHint.textContent = `Последњи час: ${prev.date} (${prev.number}. час) • Одсутних: ${prev.absentIds.length}`;
+        }
+
+        copyPrevAbsentBtn?.addEventListener('click', () => { const prev = findPreviousLessonBeforeCurrent(); if (!prev) return; selectedAbsentIds = new Set((prev.absentIds || []).map(String)); syncStudentTilesVisualState(); updatePreviousAbsentButtonState(); });
+        lessonNumberInput?.addEventListener('input', updatePreviousAbsentButtonState);
+
+        async function loadClassStudentsForLesson() {
+            if (!absentStudentsGrid) return;
+            if (!hasSelectedClass()) { currentClassStudents = []; absentStudentsGrid.innerHTML = '<div class="gradebook-empty">Прво одаберите одељење.</div>'; renderWeeksForSelectedYear(); return; }
+            absentStudentsGrid.innerHTML = '<div class="gradebook-empty">Учитавање ученика одељења...</div>';
+            try {
+                currentClassStudents = await window.fetchStudentsList();
+                if (!currentClassStudents.length) { absentStudentsGrid.innerHTML = '<div class="gradebook-empty">Нема ученика у изабраном одељењу.</div>'; renderWeeksForSelectedYear(); return; }
+                absentStudentsGrid.innerHTML = currentClassStudents.map(st => `<div class="student-tile ${selectedAbsentIds.has(String(st.id)) ? 'absent' : ''}" data-student-id="${escapeHtml(String(st.id))}"><div class="student-tile-avatar"></div><span class="student-tile-name">${escapeHtml(st.fullName)}</span></div>`).join('');
+                bindStudentTiles(); renderWeeksForSelectedYear();
+            } catch (_) { currentClassStudents = []; absentStudentsGrid.innerHTML = '<div class="gradebook-empty">Грешка при учитавању ученика.</div>'; }
+        }
+
+        function renderSelectedTypes() {
+            typeTagsContainer.innerHTML = !selectedTypes.length ? '<span class="multiselect-placeholder">Изаберите врсту часа...</span>' : selectedTypes.map(val => `<span class="multiselect-tag" data-val="${escapeHtml(val)}">${escapeHtml(val)}<button type="button" class="remove-tag" data-remove-type="${escapeHtml(val)}">&times;</button></span>`).join('');
+            typeDropdown?.querySelectorAll('.multiselect-option').forEach(opt => opt.classList.toggle('selected', selectedTypes.includes(opt.dataset.value)));
+        }
+
+        typeBox?.addEventListener('click', (e) => {
+            const removeBtn = e.target.closest('[data-remove-type]');
+            if (removeBtn) { e.stopPropagation(); selectedTypes = selectedTypes.filter(t => t !== removeBtn.dataset.removeType); renderSelectedTypes(); return; }
+            typeDropdown?.classList.toggle('open');
+        });
+        typeDropdown?.querySelectorAll('.multiselect-option').forEach(opt => opt.addEventListener('click', (e) => { e.stopPropagation(); const val = opt.dataset.value; selectedTypes = selectedTypes.includes(val) ? selectedTypes.filter(t => t !== val) : [...selectedTypes, val]; renderSelectedTypes(); }));
+        document.addEventListener('click', (e) => { if (typeBox && !typeBox.contains(e.target)) typeDropdown?.classList.remove('open'); });
+
+        const getCurrentUserName = () => ELDNEVNIK_API?.getSession?.()?.user?.full_name || ELDNEVNIK_API?.getSession?.()?.user?.username || document.getElementById('user-fullname')?.textContent.trim() || 'Име Презиме';
+        const getSelectedSubjectName = () => (subjectSelect && subjectSelect.value) ? subjectSelect.options[subjectSelect.selectedIndex].text : 'Предмет';
+
+        function renderLessons() {
+            if (!hasSelectedClass()) { openAddLessonBtn.style.display = 'none'; lessonsContainer.innerHTML = '<div class="lessons-empty-state">Прво одаберите одељење да бисте приступили дневнику рада.</div>'; return; }
+            if (!selectedDateKey) return;
+            openAddLessonBtn.style.display = 'inline-block';
+            const list = [...(lessonsByClassDate[getClassDateKey(selectedDateKey)] || [])], currentUser = getCurrentUserName(), activeMonitors = getMonitorsForWeek(findWeekForDateIso(selectedDateKey));
+            if (!list.length) { lessonsContainer.innerHTML = `<div class="lessons-empty-state">Нема уписаних часова за изабрани дан.<br><small>Редари: ${escapeHtml(activeMonitors)}</small></div>`; return; }
+            list.sort((a, b) => Number(a.number) - Number(b.number));
+            lessonsContainer.innerHTML = list.map(lesson => `
+                <div class="lesson-card"><div class="lesson-item"><div class="lesson-item-main">
+                    <div class="lesson-subject">${escapeHtml(lesson.subject)}</div>
+                    <div class="lesson-unit">${escapeHtml(lesson.unit)}</div>
+                    <div class="lesson-meta"><span>Р.бр. часа: <strong>${escapeHtml(String(lesson.number))}.</strong></span><span class="meta-sep">•</span><span>Редари: <strong>${escapeHtml(lesson.dutyNames || activeMonitors)}</strong></span><span class="meta-sep">•</span><span>Уписао/ла: ${escapeHtml(lesson.author)}</span></div>
+                </div>${lesson.author === currentUser ? `<div class="lesson-card-actions"><button type="button" class="lesson-menu-btn" data-menu-id="${lesson.id}">&#8942;</button><div class="lesson-action-dropdown" id="lesson-dropdown-${lesson.id}"><button type="button" class="dropdown-item" data-edit-id="${lesson.id}">Измени</button><button type="button" class="dropdown-item logout" data-delete-id="${lesson.id}">Обриши</button></div></div>` : ''}</div></div>
+            `).join('');
+        }
+
+        async function loadLessonsForSelectedDate() {
+            if (!hasSelectedClass() || !selectedDateKey) { renderLessons(); return; }
+            loadLocalWorkbookCache(); renderLessons();
+            // Једнократно допуњавање: часови унети пре ове измене још немају изостанке у бази
+            const pending = (lessonsByClassDate[getClassDateKey(selectedDateKey)] || []).filter(l => l.absentIds && l.absentIds.length && !l.absSynced);
+            for (const lesson of pending) {
+                try { await syncLessonAbsencesToServer(lesson); lesson.absSynced = true; saveLocalWorkbookCache(); }
+                catch (err) { console.warn('Синхронизација изостанака није успела:', err.message); break; }
+            }
+        }
+
+        weeksContainer.addEventListener('click', (e) => {
+            const editWeekBtn = e.target.closest('[data-edit-week]');
+            if (editWeekBtn) {
+                e.stopPropagation(); editingWeekKey = editWeekBtn.dataset.editWeek; weekModalTitle.textContent = editWeekBtn.dataset.weekTitle;
+                const currentMeta = weekMetaByKey[editingWeekKey] || { shift: 'преподневна' };
+                weekShiftInput.value = currentMeta.shift; weekMonitorsInput.value = currentMeta.monitors || getAutomaticMonitorsForWeekNumber(Number(editWeekBtn.dataset.weekNumber) || 1);
+                weekModal.classList.add('active'); return;
+            }
+            const dayBtn = e.target.closest('.week-day-btn');
+            if (dayBtn) selectDayButton(dayBtn, false);
+        });
+
+        weekForm.addEventListener('submit', (e) => {
+            e.preventDefault(); if (!editingWeekKey) return;
+            weekMetaByKey[editingWeekKey] = { shift: weekShiftInput.value.trim() || 'преподневна', monitors: weekMonitorsInput.value.trim() || 'Нису унети' };
+            weekModal.classList.remove('active'); const prev = selectedDateKey; renderWeeksForSelectedYear();
+            if (prev) { const btn = weeksContainer.querySelector(`.week-day-btn[data-date="${prev}"]`); if (btn) selectDayButton(btn, false); }
+        });
+        closeWeekModalBtn.addEventListener('click', () => weekModal.classList.remove('active'));
+        cancelWeekModalBtn.addEventListener('click', () => weekModal.classList.remove('active'));
+        weekModal.addEventListener('click', (e) => { if (e.target === weekModal) weekModal.classList.remove('active'); });
+
+        openAddLessonBtn?.addEventListener('click', async () => {
+            if (!hasSelectedClass() || !selectedDateKey) return alert('Прво одаберите одељење.');
+            editingLessonId = null; lessonModalTitle.textContent = 'Додај час'; lessonForm.reset(); selectedTypes = []; selectedAbsentIds.clear();
+            renderSelectedTypes(); updateModalDutyBanner(selectedDateKey); await loadClassStudentsForLesson(); updatePreviousAbsentButtonState(); lessonModal.classList.add('active');
+        });
+        closeLessonModalBtn?.addEventListener('click', () => lessonModal.classList.remove('active'));
+        cancelLessonModalBtn?.addEventListener('click', () => lessonModal.classList.remove('active'));
+        lessonModal?.addEventListener('click', (e) => { if (e.target === lessonModal) lessonModal.classList.remove('active'); });
+
+        lessonForm?.addEventListener('submit', (e) => {
+            e.preventDefault(); if (!hasSelectedClass() || !selectedDateKey) return;
+            if (!selectedTypes.length) return alert('Одаберите бар једну врсту часа.');
+            const key = getClassDateKey(selectedDateKey);
+            const payload = { date: selectedDateKey, classId: window.getSelectedClassId(), year: yearSelect?.value || '2026/2027', number: Number(lessonNumberInput.value), types: [...selectedTypes], unit: lessonUnitInput.value.trim(), note: lessonNoteInput.value.trim(), absentIds: Array.from(selectedAbsentIds), subject: getSelectedSubjectName(), subjectId: subjectSelect?.value || '', author: getCurrentUserName(), dutyNames: getMonitorsForWeek(findWeekForDateIso(selectedDateKey)) };
+            if (!Array.isArray(lessonsByClassDate[key])) lessonsByClassDate[key] = [];
+            if (editingLessonId) { const idx = lessonsByClassDate[key].findIndex(l => l.id === editingLessonId); if (idx !== -1) lessonsByClassDate[key][idx] = { id: editingLessonId, ...payload }; }
+            else lessonsByClassDate[key].push({ id: String(Date.now()), ...payload });
+            const savedLesson = editingLessonId
+                ? lessonsByClassDate[key].find(l => l.id === editingLessonId)
+                : lessonsByClassDate[key][lessonsByClassDate[key].length - 1];
+            if (savedLesson) savedLesson.yearLabel = getSelectedYearLabel();
+            saveLocalWorkbookCache(); renderLessons(); lessonModal.classList.remove('active');
+            if (savedLesson) {
+                syncLessonAbsencesToServer(savedLesson).then(() => {
+                    savedLesson.absSynced = true; saveLocalWorkbookCache();
+                }).catch(err => alert('Час је сачуван, али изостанци нису уписани у базу: ' + (err.message || err)));
+            }
+        });
+
+        lessonsContainer.addEventListener('click', (e) => {
+            const menuBtn = e.target.closest('[data-menu-id]');
+            if (menuBtn) { const dd = document.getElementById(`lesson-dropdown-${menuBtn.dataset.menuId}`); document.querySelectorAll('.lesson-action-dropdown.open').forEach(d => { if (d !== dd) d.classList.remove('open'); }); dd?.classList.toggle('open'); return; }
+            const editBtn = e.target.closest('[data-edit-id]');
+            if (editBtn) {
+                const lesson = (lessonsByClassDate[getClassDateKey(selectedDateKey)] || []).find(l => String(l.id) === String(editBtn.dataset.editId));
+                if (!lesson) return;
+                editingLessonId = lesson.id; lessonModalTitle.textContent = 'Измени час'; lessonNumberInput.value = lesson.number; lessonUnitInput.value = lesson.unit; lessonNoteInput.value = lesson.note || '';
+                selectedTypes = Array.isArray(lesson.types) ? [...lesson.types] : []; selectedAbsentIds = new Set((lesson.absentIds || []).map(String));
+                renderSelectedTypes(); updateModalDutyBanner(selectedDateKey); loadClassStudentsForLesson().then(updatePreviousAbsentButtonState); lessonModal.classList.add('active'); return;
+            }
+            const deleteBtn = e.target.closest('[data-delete-id]');
+            if (deleteBtn) { if (!confirm('Да ли сте сигурни да желите да обришете овај час?')) return; const key = getClassDateKey(selectedDateKey); const removedLesson = (lessonsByClassDate[key] || []).find(l => String(l.id) === String(deleteBtn.dataset.deleteId)); if (removedLesson) syncLessonAbsencesToServer(removedLesson, []).catch(err => console.warn('Изостанци часа нису обрисани:', err.message)); lessonsByClassDate[key] = (lessonsByClassDate[key] || []).filter(l => String(l.id) !== String(deleteBtn.dataset.deleteId)); saveLocalWorkbookCache(); renderLessons(); }
+        });
+
+        document.addEventListener('eldnevnik:filtersChanged', async (e) => {
+            if (e.detail.changed === 'subject') { renderLessons(); return; }
+            await loadClassStudentsForLesson();
+            await loadLessonsForSelectedDate();
+        });
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            renderWeeksForSelectedYear();
+            await window.waitForFiltersReady();
+            await loadClassStudentsForLesson();
+            await loadLessonsForSelectedDate();
+            if (new URLSearchParams(window.location.search).get('openAddLesson') === '1' && hasSelectedClass() && selectedDateKey) openAddLessonBtn?.click();
+        });
+    </script>
+</body>
+</html>

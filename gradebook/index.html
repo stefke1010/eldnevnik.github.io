@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Именик - elDnevnik</title>
+    <link rel="icon" href="/login/favicon.ico">
+    <link rel="stylesheet" href="/home/style.css">
+    <script src="../api.js"></script>
+    <script src="../common.js"></script>
+    <script src="../layout.js"></script>
+    <script src="../gradebook/student-indicators.js"></script>
+</head>
+<body>
+    <div class="loader-overlay active" id="page-loader"><div class="loader"></div></div>
+
+    <header class="topbar">
+        <div class="group-item logo-group">
+            <h3 class="logo"><a href="/home">elDnevnik</a></h3>
+        </div>
+
+        <div class="mobile-controls">
+            <button type="button" class="mobile-filters-btn" id="mobile-filters-toggle" aria-expanded="false" aria-controls="filters-panel">
+                Избор података
+            </button>
+        </div>
+
+        <div class="filters-wrapper" id="filters-panel">
+            <div class="group-item">
+                <label for="school">Школа</label>
+                <div class="custom-dropdown" data-for="school">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="school" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="year">Година</label>
+                <div class="custom-dropdown" data-for="year">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="year" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="class">Одељење</label>
+                <div class="custom-dropdown" data-for="class">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="class" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="subject">Предмет</label>
+                <div class="custom-dropdown" data-for="subject">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="subject" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+        </div>
+
+        <div class="user-profile">
+            <div class="user-info">
+                <span class="user-role" id="user-role">НАСТАВНИК</span>
+                <span class="user-name" id="user-fullname">Име Презиме</span>
+            </div>
+            <div class="profile-circle" id="profile-trigger" title="Профил"></div>
+            <div class="profile-dropdown" id="profile-menu">
+                <div class="dropdown-header">
+                    <div class="dropdown-avatar" id="dropdown-avatar"></div>
+                    <div class="dropdown-user-details">
+                        <span class="dropdown-name" id="dropdown-fullname">Име Презиме</span>
+                        <span class="dropdown-role" id="dropdown-role">Наставник</span>
+                    </div>
+                </div>
+                <a href="/profile" class="dropdown-item">Мој профил</a>
+                <a href="/support" class="dropdown-item">Подршка</a>
+                <a href="/logout" class="dropdown-item logout">Одјави се</a>
+            </div>
+        </div>
+    </header>
+
+    <nav class="subnav" aria-label="Главна навигација">
+        <div class="subnav-inner">
+            <a href="/home" class="subnav-link">Почетна</a>
+            <a href="/workbook" class="subnav-link">Дневник</a>
+            <a href="/gradebook" class="subnav-link active">Именик</a>
+            <a href="/settings" class="subnav-link">Подешавања</a>
+        </div>
+    </nav>
+
+    <main class="main-container">
+        <div class="gradebook-header">
+            <div>
+                <h1 class="gradebook-title">Именик</h1>
+                <div class="gradebook-subtitle" id="gradebook-class-label">Одељење није изабрано</div>
+            </div>
+            <button type="button" class="ref-save-btn" id="open-add-student-roster-btn" style="display:none">＋ Додај ученика</button>
+        </div>
+        <div class="gradebook-grid" id="gradebook-grid">
+            <div class="gradebook-empty">Нема учитаних ученика из базе.</div>
+        </div>
+        <div class="ref-modal-backdrop" id="add-student-roster-modal">
+            <div class="ref-modal-card">
+                <div class="ref-modal-banner">
+                    <button type="button" class="ref-modal-close" data-close-roster-modal="1">&times;</button>
+                    <div class="ref-modal-student-name">Додавање ученика у изабрано одељење</div>
+                </div>
+                <div class="ref-modal-body">
+                    <div class="ref-field-group">
+                        <label class="ref-label" for="roster-new-student-name">Име и презиме ученика<span class="ref-req">*</span></label>
+                        <input type="text" id="roster-new-student-name" class="ref-input" placeholder="нпр. Марко Марковић" maxlength="160">
+                    </div>
+                    <div class="ref-field-group">
+                        <label class="ref-label" for="roster-new-student-note">Напомена</label>
+                        <input type="text" id="roster-new-student-note" class="ref-input" placeholder="Основно образовање" maxlength="300">
+                    </div>
+                    <div class="ref-field-group">
+                        <label class="ref-label" for="roster-new-student-photo">Профилна слика (необавезно)</label>
+                        <input type="file" id="roster-new-student-photo" class="ref-input" accept="image/jpeg,image/png,image/webp">
+                    </div>
+                </div>
+                <div class="ref-modal-footer">
+                    <button type="button" class="ref-cancel-btn" data-close-roster-modal="1">Одустани</button>
+                    <button type="button" class="ref-save-btn" id="save-roster-new-student">Сачувај ученика</button>
+                </div>
+            </div>
+        </div>
+        <footer class="system-footer"><span>Школска 2026/2027. година • I полугодиште</span></footer>
+    </main>
+
+    <script>
+        const gradebookGrid = document.getElementById('gradebook-grid');
+        const classLabel = document.getElementById('gradebook-class-label');
+        const escapeHtml = ELDNEVNIK_LAYOUT.escapeHtml;
+
+        function getSavedStudentAvatars() {
+            try { return JSON.parse(localStorage.getItem('eldnevnik_student_avatars_v1') || '{}') || {}; } catch (_) { return {}; }
+        }
+
+        function updateClassSubtitle() {
+            const sel = document.getElementById('class');
+            const className = sel && sel.selectedIndex > 0 ? sel.options[sel.selectedIndex].text.trim() : '';
+            classLabel.textContent = className ? `Одељење: ${className}` : 'Одељење није изабрано';
+        }
+
+        function renderGradebookStudents(students) {
+            const prefs = ELDNEVNIK_LAYOUT.getPrefs();
+            const avatarsMap = getSavedStudentAvatars();
+            const order = prefs.studentsNameOrder || 'first_last';
+
+            if (!students.length) {
+                gradebookGrid.innerHTML = '<div class="gradebook-empty">Нема ученика за изабрано одељење.</div>';
+                return;
+            }
+
+            gradebookGrid.innerHTML = students.map(st => {
+                const name = ELDNEVNIK_LAYOUT.formatNameByOrder(st.fullName, order) || 'Ученик';
+                const avatar = st.avatar_url || avatarsMap[String(st.id)] || '';
+                const avatarStyle = avatar ? `style="background-image: url('${escapeHtml(avatar.startsWith('data:') ? avatar : encodeURI(avatar))}')"` : '';
+                const indicators = window.elDnevnikStudentUI?.renderStudentIndicatorsHtml
+                    ? window.elDnevnikStudentUI.renderStudentIndicatorsHtml(st.id) : '';
+                return `
+                    <a href="/student?id=${encodeURIComponent(st.id)}" class="student-card" data-student-id="${escapeHtml(st.id)}">
+                        <div class="student-card-avatar" ${avatarStyle}></div>
+                        <div class="student-card-name">${escapeHtml(name)}${indicators}</div>
+                        <div class="student-card-sub">${escapeHtml(st.note || 'Основно образовање')}</div>
+                    </a>`;
+            }).join('');
+        }
+
+        let loadToken = 0;
+        async function loadGradebookData(silent = false) {
+            const myToken = ++loadToken;
+            updateClassSubtitle();
+            const classId = window.getSelectedClassId();
+            if (!classId) {
+                gradebookGrid.innerHTML = '<div class="gradebook-empty">Одаберите одељење за приказ ученика.</div>';
+                return;
+            }
+            if (!silent) gradebookGrid.innerHTML = '<div class="gradebook-empty">Учитавање ученика...</div>';
+            try {
+                const students = await window.fetchStudentsList();
+                if (myToken !== loadToken) return; // стигао је новији захтев
+                renderGradebookStudents(students);
+            } catch (err) {
+                if (myToken !== loadToken) return;
+                console.error(err);
+                gradebookGrid.innerHTML = `<div class="gradebook-empty">${escapeHtml(err.message || 'Грешка при учитавању ученика из базе.')}</div>`;
+            }
+        }
+
+        const addStudentBtn = document.getElementById('open-add-student-roster-btn');
+        const addStudentModal = document.getElementById('add-student-roster-modal');
+        const closeAddStudentModal = () => addStudentModal?.classList.remove('open');
+        document.querySelectorAll('[data-close-roster-modal]').forEach(btn => btn.addEventListener('click', closeAddStudentModal));
+        addStudentBtn?.addEventListener('click', () => {
+            if (!window.getSelectedClassId()) return alert('Прво изаберите одељење.');
+            document.getElementById('roster-new-student-name').value = '';
+            document.getElementById('roster-new-student-note').value = 'Основно образовање';
+            document.getElementById('roster-new-student-photo').value = '';
+            addStudentModal?.classList.add('open');
+        });
+        document.getElementById('save-roster-new-student')?.addEventListener('click', async () => {
+            const fullName = document.getElementById('roster-new-student-name').value.trim();
+            const note = document.getElementById('roster-new-student-note').value.trim() || 'Основно образовање';
+            const classId = window.getSelectedClassId();
+            if (!fullName) return alert('Унесите име и презиме ученика.');
+            if (!classId) return alert('Прво изаберите одељење.');
+            const saveBtn = document.getElementById('save-roster-new-student');
+            saveBtn.disabled = true; saveBtn.textContent = 'Чување...';
+            try {
+                const created = await ELDNEVNIK_API.createStudent({ full_name: fullName, class_id: classId, note });
+                const photo = document.getElementById('roster-new-student-photo').files[0];
+                if (photo && created?.student?.id) {
+                    try {
+                        const image = await ELDNEVNIK_API.resizeImageFile(photo);
+                        await ELDNEVNIK_API.setStudentAvatar(created.student.id, { image, classId });
+                    } catch (photoErr) {
+                        alert('Ученик је додат, али слика није сачувана: ' + (photoErr.message || photoErr));
+                    }
+                }
+                closeAddStudentModal();
+                await loadGradebookData();
+            } catch (err) {
+                console.error('Грешка при додавању ученика:', err);
+                alert(err.message || 'Није могуће додати ученика.');
+            } finally { saveBtn.disabled = false; saveBtn.textContent = 'Сачувај ученика'; }
+        });
+
+        // Додавање ученика је администраторска радња — дугме види само АДМИНИСТРАТОР (без мрежног позива).
+        function updateAddStudentPermission() {
+            addStudentBtn.style.display = (ELDNEVNIK_API.isAdmin() && window.getSelectedClassId()) ? 'inline-flex' : 'none';
+        }
+        document.addEventListener('eldnevnik:studentsUpdated', () => loadGradebookData(true));
+        document.addEventListener('eldnevnik:filtersChanged', (e) => {
+            if (e.detail.changed !== 'subject') { loadGradebookData(); updateAddStudentPermission(); }
+        });
+        document.addEventListener('DOMContentLoaded', async () => {
+            await window.waitForFiltersReady();
+            updateAddStudentPermission();
+            await loadGradebookData();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1354 @@
+require("dotenv").config();
+const express = require("express");
+const cors = require("cors");
+const path = require("path");
+const fs = require("fs");
+const crypto = require("crypto");
+const bcrypt = require("bcryptjs");
+const { createClient } = require("@supabase/supabase-js");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  console.error("Nedostaju SUPABASE_URL ili SUPABASE_SERVICE_ROLE_KEY u .env fajlu!");
+  process.exit(1);
+}
+
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
+
+// ============================================================================
+// SESIJE (potpisani tokeni) — umesto slepog poverenja u "x-user-id" zaglavlje
+// ============================================================================
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 sati
+const SESSION_SECRET =
+  process.env.SESSION_SECRET ||
+  crypto.createHash("sha256").update("eldnevnik:" + process.env.SUPABASE_SERVICE_ROLE_KEY).digest("hex");
+
+function signToken(userId) {
+  const payload = Buffer.from(JSON.stringify({ uid: userId, exp: Date.now() + SESSION_TTL_MS })).toString("base64url");
+  const sig = crypto.createHmac("sha256", SESSION_SECRET).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+function verifyToken(token) {
+  if (!token || typeof token !== "string" || !token.includes(".")) return null;
+  const [payload, sig] = token.split(".");
+  const expected = crypto.createHmac("sha256", SESSION_SECRET).update(payload).digest("base64url");
+  const a = Buffer.from(sig || "");
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (!data.uid || !data.exp || data.exp < Date.now()) return null;
+    return data.uid;
+  } catch (_) {
+    return null;
+  }
+}
+
+// ============================================================================
+// OSNOVNI MIDDLEWARE
+// ============================================================================
+
+// Express 4 ne hvata greške iz async handlera — bez ovoga server pada na prvoj grešci iz baze.
+for (const method of ["get", "post", "put", "patch", "delete"]) {
+  const original = app[method].bind(app);
+  app[method] = (routePath, ...handlers) => {
+    if (!handlers.length) return original(routePath); // app.get("setting")
+    return original(
+      routePath,
+      ...handlers.map((fn) =>
+        typeof fn === "function" && fn.length < 4
+          ? (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next)
+          : fn
+      )
+    );
+  };
+}
+
+// Gzip/Brotli-light kompresija odgovora (HTML, JS, CSS, JSON) — 5-10x manje podataka preko mreže.
+try {
+  app.use(require("compression")({ threshold: 512 }));
+} catch (_) {
+  console.warn("Paket 'compression' nije instaliran — pokreni: npm install");
+}
+
+app.use(cors());
+app.use(express.json({ limit: "5mb" }));
+
+// ============================================================================
+// KEŠ U MEMORIJI (kratkotrajan) — izbegava ponovljene upite ka Supabase-u
+// ============================================================================
+function makeCache(ttlMs, maxEntries = 2000) {
+  const store = new Map();
+  return {
+    get(key) {
+      const hit = store.get(key);
+      if (!hit) return undefined;
+      if (hit.exp < Date.now()) { store.delete(key); return undefined; }
+      return hit.value;
+    },
+    set(key, value) {
+      if (store.size >= maxEntries) store.delete(store.keys().next().value);
+      store.set(key, { value, exp: Date.now() + ttlMs });
+      return value;
+    },
+    delete(key) { store.delete(key); },
+    clear() { store.clear(); },
+    // Deli istovremene identične upite (jedan poziv ka bazi za sve koji čekaju)
+    async wrap(key, loader) {
+      const cached = this.get(key);
+      if (cached !== undefined) return cached;
+      const pendingKey = "pending:" + key;
+      if (store.has(pendingKey)) return store.get(pendingKey).value;
+      const promise = Promise.resolve().then(loader).then(
+        (v) => { store.delete(pendingKey); this.set(key, v); return v; },
+        (e) => { store.delete(pendingKey); throw e; }
+      );
+      store.set(pendingKey, { value: promise, exp: Date.now() + 30000 });
+      return promise;
+    }
+  };
+}
+
+const profileCache = makeCache(30 * 1000);
+const accessCache = makeCache(30 * 1000, 5000);
+const permissionsCache = makeCache(60 * 1000);
+const overviewCache = makeCache(60 * 1000, 50);
+const studentClassCache = makeCache(5 * 60 * 1000, 20000);
+const classStudentsCache = makeCache(15 * 1000, 500);
+
+// Dozvoli Google popup / postMessage komunikaciju
+app.use((req, res, next) => {
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  next();
+});
+
+// BEZBEDNOST: ranije je express.static(__dirname) servirao ceo projekat, uključujući
+// .env (Supabase service-role ključ!), server.js i package.json. Ovde se to blokira.
+const BLOCKED_ROOT_FILES = new Set(["server.js", "package.json", "package-lock.json", "readme.md"]);
+app.use((req, res, next) => {
+  let decoded = req.path;
+  try { decoded = decodeURIComponent(req.path); } catch (_) {}
+  const segments = decoded.split("/").filter(Boolean);
+  const hidden = segments.some((s) => s.startsWith(".") || s.toLowerCase() === "node_modules");
+  const blockedRoot = segments.length === 1 && BLOCKED_ROOT_FILES.has(segments[0].toLowerCase());
+  if (hidden || blockedRoot) return res.status(404).end();
+  next();
+});
+
+// Podrška i ako su HTML fajlovi u ./public ili direktno u root folderu projekta
+const publicDir = path.join(__dirname, "public");
+// Slike se keširaju dugo, CSS/JS kratko (uz stale-while-revalidate), HTML se uvek proverava (ETag -> 304).
+const STATIC_OPTIONS = {
+  index: false,
+  redirect: false,
+  dotfiles: "ignore",
+  etag: true,
+  setHeaders(res, filePath) {
+    const ext = path.extname(filePath).toLowerCase();
+    if ([".jpg", ".jpeg", ".png", ".webp", ".ico", ".svg", ".woff2"].includes(ext)) {
+      res.setHeader("Cache-Control", "public, max-age=604800, immutable");
+    } else if ([".css", ".js"].includes(ext)) {
+      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=600");
+    } else {
+      res.setHeader("Cache-Control", "no-cache");
+    }
+  }
+};
+if (fs.existsSync(publicDir)) {
+  app.use(express.static(publicDir, STATIC_OPTIONS));
+}
+app.use(express.static(__dirname, STATIC_OPTIONS));
+
+// Sprečava 404 na /favicon.ico i /login/favicon.ico
+app.get(["/favicon.ico", "/login/favicon.ico"], (req, res) => {
+  const candidates = [
+    path.join(__dirname, "favicon.ico"),
+    path.join(__dirname, "public", "favicon.ico"),
+    path.join(__dirname, "google.png"),
+    path.join(__dirname, "public", "google.png")
+  ];
+  const found = candidates.find((p) => fs.existsSync(p));
+  if (found) return res.sendFile(found);
+  return res.status(204).end();
+});
+
+function resolveHtmlPage(pageCandidates) {
+  const list = Array.isArray(pageCandidates) ? pageCandidates : [pageCandidates];
+  for (const relPath of list) {
+    const inPublic = path.join(__dirname, "public", relPath);
+    if (fs.existsSync(inPublic)) return inPublic;
+    const inRoot = path.join(__dirname, relPath);
+    if (fs.existsSync(inRoot)) return inRoot;
+  }
+  return path.join(__dirname, list[0]);
+}
+
+// ============================================================================
+// ČISTE HTML RUTE (rade i sa i bez završnog "/")
+// ============================================================================
+app.get("/", (req, res) => res.redirect("/login"));
+app.get("/logout", (req, res) => res.redirect("/login"));
+
+const pages = {
+  "/login": [path.join("login", "index.html"), "login.html"],
+  "/home": [path.join("home", "index.html"), "home.html"],
+  "/profile": [path.join("profile", "index.html"), "profile.html"],
+  "/settings": [path.join("settings", "index.html"), "settings.html"],
+  "/gradebook": [path.join("gradebook", "index.html"), "gradebook.html"],
+  "/gradebook/student": [path.join("gradebook", "student", "index.html"), "student.html"],
+  "/student": [path.join("gradebook", "student", "index.html"), "student.html", path.join("student", "index.html")],
+  "/workbook": [path.join("workbook", "index.html"), "workbook.html"],
+  "/support": [path.join("support", "index.html"), "support.html"]
+};
+
+for (const [routePath, candidates] of Object.entries(pages)) {
+  app.get(routePath, (req, res) => {
+    res.sendFile(resolveHtmlPage(candidates));
+  });
+}
+
+// ============================================================================
+// POMOĆNE FUNKCIJE ZA PROVERU DOZVOLA
+// ============================================================================
+
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+async function getUserProfile(userId) {
+  if (!userId) return null;
+  return profileCache.wrap("u:" + userId, async () => {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, username, full_name, role, avatar_url, is_active, created_at, updated_at")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (error || !data || !data.is_active) return null;
+    return data;
+  });
+}
+
+// Pun pristup (čitanje svega): администратор и директор.
+function isGlobalAdmin(user) {
+  return Boolean(user && (user.role === "АДМИНИСТРАТОР" || user.role === "ДИРЕКТОР"));
+}
+
+// Administrativne delatnosti (dodavanje korisnika, učenika, profilnih slika...) — SAMO администратор.
+function isAdmin(user) {
+  return Boolean(user && user.role === "АДМИНИСТРАТОР");
+}
+
+function requireAdmin(req, res, next) {
+  if (!isAdmin(req.user)) {
+    return res.status(403).json({ error: "Ову радњу може да обави само администратор." });
+  }
+  next();
+}
+
+async function canTeachSubject(user, classId, subjectId) {
+  if (!user || !classId || !subjectId) return false;
+  if (isGlobalAdmin(user)) return true;
+
+  return accessCache.wrap(`t:${user.id}:${classId}:${subjectId}`, async () => {
+    const { data } = await supabase
+      .from("teacher_assignments")
+      .select("id")
+      .eq("teacher_id", user.id)
+      .eq("class_id", classId)
+      .eq("subject_id", subjectId)
+      .eq("is_active", true)
+      .limit(1);
+
+    return Boolean(data && data.length);
+  });
+}
+
+async function isHomeroomTeacher(user, classId) {
+  if (!user || !classId) return false;
+  if (isGlobalAdmin(user)) return true;
+
+  return accessCache.wrap(`h:${user.id}:${classId}`, async () => {
+    const { data } = await supabase
+      .from("classes")
+      .select("id")
+      .eq("id", classId)
+      .eq("homeroom_teacher_id", user.id)
+      .maybeSingle();
+
+    return Boolean(data);
+  });
+}
+
+// Korisnik sme da vidi odeljenje ako ga predaje ili mu je razredni starešina.
+async function canAccessClass(user, classId) {
+  if (!user || !classId) return false;
+  if (isGlobalAdmin(user)) return true;
+
+  return accessCache.wrap(`c:${user.id}:${classId}`, async () => {
+    // Oba upita istovremeno (ranije su išli jedan za drugim)
+    const [permRes, homeroom] = await Promise.all([
+      supabase
+        .from("v_teacher_permissions")
+        .select("class_id")
+        .eq("teacher_id", user.id)
+        .eq("class_id", classId)
+        .limit(1),
+      isHomeroomTeacher(user, classId)
+    ]);
+    return Boolean((permRes.data && permRes.data.length) || homeroom);
+  });
+}
+
+async function getStudentClassId(studentId) {
+  if (!studentId) return null;
+  const cached = studentClassCache.get(String(studentId));
+  if (cached) return cached;
+  const { data } = await supabase
+    .from("students")
+    .select("class_id")
+    .eq("id", studentId)
+    .maybeSingle();
+
+  const classId = data ? data.class_id : null;
+  if (classId) studentClassCache.set(String(studentId), classId);
+  return classId;
+}
+
+async function loadPermissions(userId) {
+  const cached = permissionsCache.get(userId);
+  if (cached) return { permissions: cached, error: null };
+  const { data, error } = await supabase
+    .from("v_teacher_permissions")
+    .select("*")
+    .eq("teacher_id", userId);
+  if (!error) permissionsCache.set(userId, data || []);
+  return { permissions: data || [], error };
+}
+
+// Posle admin izmena (novi korisnik, dodele...) briše sve keševe prava/pregleda.
+function invalidateAccessCaches() {
+  accessCache.clear();
+  permissionsCache.clear();
+  overviewCache.clear();
+  profileCache.clear();
+}
+
+async function requireUser(req, res, next) {
+  const header = String(req.headers.authorization || "");
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  const userId = verifyToken(token);
+  const user = await getUserProfile(userId);
+  if (!user) {
+    return res.status(401).json({ error: "Нисте пријављени или је сесија истекла." });
+  }
+  req.user = user;
+  next();
+}
+
+function normalizeHash(hash) {
+  const value = String(hash || "");
+  return value.startsWith("$2y$") ? "$2b$" + value.slice(4) : value;
+}
+
+// ============================================================================
+// 1. PRIJAVA, PROFIL I PODEŠAVANJA
+// ============================================================================
+
+app.post("/api/login", async (req, res) => {
+  try {
+    const username = String(req.body.username || "").trim();
+    const password = String(req.body.password || "");
+
+    if (!username || !password) {
+      return res.status(400).json({ error: "Унесите корисничко име и лозинку." });
+    }
+
+    const { data: user, error } = await supabase
+      .from("profiles")
+      .select("id, username, password_hash, full_name, role, avatar_url, is_active")
+      .eq("username", username)
+      .maybeSingle();
+
+    // Налог без лозинке (нпр. само Google) не сме да пустимо у bcrypt.compare
+    if (error || !user || !user.password_hash) {
+      return res.status(401).json({ error: "Погрешно корисничко име или лозинка." });
+    }
+
+    if (!user.is_active) {
+      return res.status(403).json({ error: "Ваш налог је деактивиран." });
+    }
+
+    const isValid = await bcrypt.compare(password, normalizeHash(user.password_hash));
+    if (!isValid) {
+      return res.status(401).json({ error: "Погрешно корисничко име или лозинка." });
+    }
+
+    const { permissions, error: permError } = await loadPermissions(user.id);
+    if (permError) {
+      return res.status(500).json({ error: "Грешка при учитавању дозвола." });
+    }
+
+    const { password_hash, ...safeUser } = user;
+    return res.json({ user: safeUser, permissions, token: signToken(user.id) });
+  } catch (err) {
+    console.error("Login error:", err);
+    return res.status(500).json({ error: "Грешка на серверу при пријави." });
+  }
+});
+
+// Google prijava
+app.post("/api/login/google", async (req, res) => {
+  try {
+    const idToken = String(req.body.id_token || "").trim();
+    if (!idToken) {
+      return res.status(400).json({ error: "Недостаје Google токен." });
+    }
+
+    const googleRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`
+    );
+    const payload = await googleRes.json().catch(() => ({}));
+
+    if (!googleRes.ok || !payload.email) {
+      return res.status(401).json({ error: "Неисправан Google токен." });
+    }
+
+    // Ranije je provera važila samo ako je GOOGLE_CLIENT_ID podešen — sada je obavezna.
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      console.error("GOOGLE_CLIENT_ID nije podešen u .env — Google prijava je isključena.");
+      return res.status(500).json({ error: "Google пријава није подешена на серверу." });
+    }
+    if (payload.aud !== process.env.GOOGLE_CLIENT_ID) {
+      return res.status(401).json({ error: "Токен није намењен овој апликацији." });
+    }
+
+    if (payload.email_verified !== "true" && payload.email_verified !== true) {
+      return res.status(401).json({ error: "Google имејл није верификован." });
+    }
+
+    const email = String(payload.email).trim().toLowerCase();
+
+    const { data: user, error } = await supabase
+      .from("profiles")
+      .select("id, username, full_name, role, avatar_url, is_active, email")
+      .ilike("email", email.replace(/[%_]/g, (c) => "\\" + c))
+      .maybeSingle();
+
+    if (error || !user) {
+      return res.status(401).json({
+        error: "Не постоји налог са овим Google имејлом. Обратите се администратору."
+      });
+    }
+
+    if (!user.is_active) {
+      return res.status(403).json({ error: "Ваш налог је деактивиран." });
+    }
+
+    const { permissions, error: permError } = await loadPermissions(user.id);
+    if (permError) {
+      return res.status(500).json({ error: "Грешка при учитавању дозвола." });
+    }
+
+    return res.json({ user, permissions, token: signToken(user.id) });
+  } catch (err) {
+    console.error("Google login error:", err);
+    return res.status(500).json({ error: "Грешка на серверу при Google пријави." });
+  }
+});
+
+app.get("/api/profile", requireUser, async (req, res) => {
+  const { permissions, error } = await loadPermissions(req.user.id);
+  if (error) return res.status(500).json({ error: error.message });
+  return res.json({ user: req.user, permissions });
+});
+
+app.patch("/api/profile", requireUser, async (req, res) => {
+  const fullName = req.body.full_name !== undefined ? String(req.body.full_name).trim() : req.user.full_name;
+  const avatarUrl = req.body.avatar_url !== undefined ? req.body.avatar_url : req.user.avatar_url;
+
+  if (!fullName) {
+    return res.status(400).json({ error: "Име и презиме не смеју бити празни." });
+  }
+  if (avatarUrl && String(avatarUrl).length > 2_000_000) {
+    return res.status(400).json({ error: "Слика је превелика." });
+  }
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ full_name: fullName, avatar_url: avatarUrl })
+    .eq("id", req.user.id)
+    .select("id, username, full_name, role, avatar_url, is_active, updated_at")
+    .single();
+
+  if (error) return res.status(400).json({ error: error.message });
+  profileCache.delete("u:" + req.user.id);
+  return res.json({ user: data });
+});
+
+app.patch("/api/settings/password", requireUser, async (req, res) => {
+  const { current_password, new_password } = req.body;
+  if (!current_password || !new_password || String(new_password).length < 4) {
+    return res.status(400).json({ error: "Унесите тренутну лозинку и нову лозинку (мин. 4 карактера)." });
+  }
+
+  const { data: fullUser, error } = await supabase
+    .from("profiles")
+    .select("id, password_hash")
+    .eq("id", req.user.id)
+    .single();
+
+  if (error || !fullUser || !fullUser.password_hash) {
+    return res.status(404).json({ error: "Корисник није пронађен или нема локалну лозинку." });
+  }
+
+  const ok = await bcrypt.compare(String(current_password), normalizeHash(fullUser.password_hash));
+  if (!ok) {
+    return res.status(401).json({ error: "Тренутна лозинка није исправна." });
+  }
+
+  const newHash = await bcrypt.hash(String(new_password), 10);
+  const { error: updateErr } = await supabase
+    .from("profiles")
+    .update({ password_hash: newHash })
+    .eq("id", req.user.id);
+
+  if (updateErr) return res.status(500).json({ error: updateErr.message });
+  return res.json({ success: true, message: "Лозинка је успешно промењена." });
+});
+
+// ============================================================================
+// 2. GRADEBOOK (ŠKOLE, ŠKOLSKE GODINE, ODELJENJA, PREDMETI, UČENICI)
+// ============================================================================
+
+app.get("/api/gradebook/overview", requireUser, async (req, res) => {
+  const { permissions, error } = await loadPermissions(req.user.id);
+  if (error) return res.status(500).json({ error: error.message });
+
+  if (isGlobalAdmin(req.user)) {
+    // Svi korisnici sa punim pristupom dele isti pregled (škole/odeljenja/predmeti) — keširan 60s
+    const shared = await overviewCache.wrap("all", async () => {
+      const [schoolsRes, yearsRes, classesRes, subjectsRes] = await Promise.all([
+        supabase.from("schools").select("*").order("name"),
+        supabase.from("school_years").select("*").order("label", { ascending: false }),
+        supabase.from("classes").select("*").order("name"),
+        supabase.from("subjects").select("*").order("name")
+      ]);
+      return {
+        schools: schoolsRes.data || [],
+        school_years: yearsRes.data || [],
+        classes: classesRes.data || [],
+        subjects: subjectsRes.data || []
+      };
+    });
+    return res.json({ permissions, ...shared });
+  }
+
+  return res.json({ permissions });
+});
+
+
+// Администратор креира локални налог и доделе наставника у једном току.
+app.post("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
+
+  const fullName = String(req.body.full_name || "").trim();
+  const username = String(req.body.username || "").trim();
+  const password = String(req.body.password || "");
+  const role = String(req.body.role || "НАСТАВНИК").trim().toUpperCase();
+  const schoolId = String(req.body.school_id || "").trim();
+  const assignments = Array.isArray(req.body.assignments) ? req.body.assignments : [];
+  const homeroomClassId = req.body.homeroom_class_id ? String(req.body.homeroom_class_id) : null;
+  const allowedRoles = new Set(["НАСТАВНИК", "АДМИНИСТРАТОР", "ДИРЕКТОР"]);
+
+  if (!fullName || !username || !password || !schoolId || !assignments.length) {
+    return res.status(400).json({ error: "Попуните име, корисничко име, лозинку, школу, одељења и предмете." });
+  }
+  if (password.length < 4) {
+    return res.status(400).json({ error: "Почетна лозинка мора имати најмање 4 карактера." });
+  }
+  if (!/^[\p{L}\p{N}_.-]{3,40}$/u.test(username)) {
+    return res.status(400).json({ error: "Корисничко име мора имати 3–40 слова, бројева или знакова . _ -" });
+  }
+  if (!allowedRoles.has(role)) {
+    return res.status(400).json({ error: "Изабрана улога није дозвољена." });
+  }
+
+  const { data: existing, error: existingError } = await supabase
+    .from("profiles").select("id").eq("username", username).maybeSingle();
+  if (existingError) return res.status(500).json({ error: "Провера корисничког имена није успела." });
+  if (existing) return res.status(409).json({ error: "Корисничко име већ постоји." });
+
+  const cleanAssignments = [];
+  for (const item of assignments) {
+    const classId = String(item.class_id || "");
+    const subjectIds = Array.isArray(item.subject_ids) ? [...new Set(item.subject_ids.map(String))] : [];
+    if (!classId || !subjectIds.length) continue;
+
+    const { data: classRow, error: classError } = await supabase
+      .from("classes").select("id, school_id").eq("id", classId).maybeSingle();
+    if (classError || !classRow || String(classRow.school_id) !== schoolId) {
+      return res.status(400).json({ error: "Једно од одељења не припада изабраној школи." });
+    }
+
+    const { data: subjectRows, error: subjectError } = await supabase
+      .from("subjects").select("id, class_id, school_id").in("id", subjectIds);
+    if (subjectError) return res.status(500).json({ error: "Не могу да проверим изабране предмете." });
+    const validSubjectIds = (subjectRows || []).filter(subject =>
+      String(subject.school_id) === schoolId &&
+      (!subject.class_id || String(subject.class_id) === classId)
+    ).map(subject => String(subject.id));
+    if (validSubjectIds.length !== subjectIds.length) {
+      return res.status(400).json({ error: "Неки од изабраних предмета не припадају том одељењу." });
+    }
+    cleanAssignments.push({ class_id: classId, subject_ids: validSubjectIds });
+  }
+
+  if (!cleanAssignments.length) {
+    return res.status(400).json({ error: "Додајте бар једну важећу доделу одељења и предмета." });
+  }
+  const allClassIds = [...new Set(cleanAssignments.map(item => item.class_id))];
+  if (homeroomClassId && !allClassIds.includes(homeroomClassId)) {
+    return res.status(400).json({ error: "Одељење за старешинство мора бити међу додељеним одељењима." });
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  const { data: createdUser, error: createError } = await supabase
+    .from("profiles")
+    .insert({
+      username,
+      full_name: fullName,
+      role,
+      password_hash: passwordHash,
+      is_active: true
+    })
+    .select("id, username, full_name, role, is_active")
+    .single();
+
+  if (createError || !createdUser) {
+    return res.status(500).json({ error: createError?.message || "Креирање корисника није успело." });
+  }
+
+  const assignmentRows = cleanAssignments.flatMap(item => item.subject_ids.map(subjectId => ({
+    teacher_id: createdUser.id,
+    class_id: item.class_id,
+    subject_id: subjectId,
+    is_active: true
+  })));
+
+  const { error: assignmentError } = await supabase.from("teacher_assignments").insert(assignmentRows);
+  if (assignmentError) {
+    await supabase.from("profiles").delete().eq("id", createdUser.id);
+    return res.status(500).json({
+      error: "Корисник није сачуван јер доделе нису могле да се упишу. Проверите структуру табеле teacher_assignments: " + assignmentError.message
+    });
+  }
+
+  if (homeroomClassId) {
+    const { error: homeroomError } = await supabase
+      .from("classes").update({ homeroom_teacher_id: createdUser.id }).eq("id", homeroomClassId);
+    if (homeroomError) {
+      await supabase.from("teacher_assignments").delete().eq("teacher_id", createdUser.id);
+      await supabase.from("profiles").delete().eq("id", createdUser.id);
+      return res.status(500).json({ error: "Доделе су поништене јер старешинство није могло да се сачува: " + homeroomError.message });
+    }
+  }
+
+  invalidateAccessCaches();
+  return res.status(201).json({ success: true, user: createdUser, assignments: assignmentRows.length });
+});
+
+app.get("/api/classes/:classId/students", requireUser, async (req, res) => {
+  const { classId } = req.params;
+  if (!(await canAccessClass(req.user, classId))) {
+    return res.status(403).json({ error: "Немате приступ овом одељењу." });
+  }
+
+  try {
+    const students = await classStudentsCache.wrap(String(classId), async () => {
+      const { data, error } = await supabase
+        .from("students")
+        .select("*")
+        .eq("class_id", classId)
+        .order("full_name", { ascending: true });
+      if (error) throw error;
+      return data || [];
+    });
+    return res.json({ students });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/classes/:classId/subjects", requireUser, async (req, res) => {
+  const { classId } = req.params;
+  if (!(await canAccessClass(req.user, classId))) {
+    return res.status(403).json({ error: "Немате приступ овом одељењу." });
+  }
+
+  // Наставник види само предмете које предаје у том одељењу; админ/директор све.
+  if (!isGlobalAdmin(req.user)) {
+    const { permissions } = await loadPermissions(req.user.id);
+    const map = new Map();
+    for (const p of permissions) {
+      if (String(p.class_id) === String(classId) && p.subject_id && !map.has(p.subject_id)) {
+        map.set(p.subject_id, { id: p.subject_id, name: p.subject_name, class_id: p.class_id, school_id: p.school_id });
+      }
+    }
+    return res.json({ subjects: Array.from(map.values()).sort((a, b) => String(a.name).localeCompare(String(b.name), "sr")) });
+  }
+
+  const { data, error } = await supabase
+    .from("subjects")
+    .select("id, name, class_id, school_id, teacher_id")
+    .eq("class_id", classId)
+    .order("name", { ascending: true });
+
+  if (error) return res.status(500).json({ error: error.message });
+  return res.json({ subjects: data || [] });
+});
+
+// Uloga korisnika u odeljenju (koristi stranica učenika)
+app.get("/api/classes/:classId/role", requireUser, async (req, res) => {
+  const { classId } = req.params;
+  const homeroom = await isHomeroomTeacher(req.user, classId);
+  return res.json({ isHomeroomStaresina: homeroom, staresina: homeroom });
+});
+
+// ============================================================================
+// 3. STUDENT (KOMPLETAN DOSIJE, OCENE, ZAKLJUČNE, AKTIVNOSTI, IZOSTANCI, VLADANJE)
+// ============================================================================
+
+async function requireStudentAccess(req, res, studentId) {
+  const classId = await getStudentClassId(studentId);
+  if (!classId) {
+    res.status(404).json({ error: "Ученик није пронађен." });
+    return null;
+  }
+  if (!(await canAccessClass(req.user, classId))) {
+    res.status(403).json({ error: "Немате приступ овом ученику." });
+    return null;
+  }
+  return classId;
+}
+
+app.get("/api/students/:studentId", requireUser, async (req, res) => {
+  const { studentId } = req.params;
+  if (!(await requireStudentAccess(req, res, studentId))) return;
+
+  const { data, error } = await supabase.from("students").select("*").eq("id", studentId).maybeSingle();
+  if (error || !data) return res.status(404).json({ error: "Ученик није пронађен." });
+  return res.json({ student: data });
+});
+
+// Dodavanje učenika je administrativna radnja — samo администратор.
+app.post("/api/students", requireUser, requireAdmin, async (req, res) => {
+  const fullName = String(req.body.full_name || "").trim();
+  const classId = req.body.class_id || req.body.class;
+  const note = String(req.body.note || "").trim();
+
+  if (!fullName || !classId) {
+    return res.status(400).json({ error: "Унесите име ученика и одељење." });
+  }
+
+  const { data, error } = await supabase
+    .from("students")
+    .insert([{ full_name: fullName, class_id: classId, note }])
+    .select()
+    .single();
+
+  if (error) return res.status(400).json({ error: error.message });
+  classStudentsCache.delete(String(classId));
+  return res.status(201).json({ student: data });
+});
+
+// ----------------------------------------------------------------------------
+// Profilna slika učenika (samo администратор).
+// Slika se čuva u Supabase Storage bucket-u "student-avatars" (kreira se automatski);
+// ako Storage nije dostupan, upisuje se kao mali data-URL direktno u students.avatar_url.
+// Potrebna kolona: students.avatar_url (text) — vidi supabase-migracija.sql
+// ----------------------------------------------------------------------------
+const AVATAR_BUCKET = "student-avatars";
+const AVATAR_MAX_BYTES = 700 * 1024;
+let avatarBucketReady = null;
+
+function ensureAvatarBucket() {
+  if (!avatarBucketReady) {
+    avatarBucketReady = (async () => {
+      const { error } = await supabase.storage.createBucket(AVATAR_BUCKET, {
+        public: true,
+        fileSizeLimit: 1024 * 1024,
+        allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"]
+      });
+      if (error && !/already exists|duplicate|exists/i.test(error.message || "")) throw error;
+    })().catch((err) => { avatarBucketReady = null; throw err; });
+  }
+  return avatarBucketReady;
+}
+
+app.patch("/api/students/:studentId/avatar", requireUser, requireAdmin, async (req, res) => {
+  const { studentId } = req.params;
+  const classId = await getStudentClassId(studentId);
+  if (!classId) return res.status(404).json({ error: "Ученик није пронађен." });
+
+  let avatarUrl = null;
+  if (!req.body.remove) {
+    const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(req.body.image || ""));
+    if (!match) return res.status(400).json({ error: "Изаберите исправну слику (JPG, PNG или WebP)." });
+    const buffer = Buffer.from(match[2], "base64");
+    if (!buffer.length || buffer.length > AVATAR_MAX_BYTES) {
+      return res.status(400).json({ error: "Слика је превелика (највише ~700 KB након смањивања)." });
+    }
+    const ext = match[1] === "image/png" ? "png" : match[1] === "image/webp" ? "webp" : "jpg";
+
+    try {
+      await ensureAvatarBucket();
+      const filePath = `${studentId}.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from(AVATAR_BUCKET)
+        .upload(filePath, buffer, { contentType: match[1], upsert: true, cacheControl: "31536000" });
+      if (uploadError) throw uploadError;
+      const { data: pub } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(filePath);
+      avatarUrl = `${pub.publicUrl}?v=${Date.now()}`;
+    } catch (err) {
+      console.warn("Storage za avatare nije dostupan, koristi se data-URL:", err.message || err);
+      avatarUrl = `data:${match[1]};base64,${match[2]}`;
+    }
+  }
+
+  const { data, error } = await supabase
+    .from("students")
+    .update({ avatar_url: avatarUrl })
+    .eq("id", studentId)
+    .select()
+    .single();
+
+  if (error) {
+    return res.status(400).json({
+      error: "Чување слике није успело: " + error.message +
+        " (проверите да ли у табели students постоји колона avatar_url — видите supabase-migracija.sql)"
+    });
+  }
+  classStudentsCache.delete(String(classId));
+  return res.json({ student: data });
+});
+
+// Stanje stranice učenika (JSON blok). Zahteva tabelu student_states — vidi SQL u uputstvu.
+app.get("/api/students/:studentId/state", requireUser, async (req, res) => {
+  const { studentId } = req.params;
+  if (!(await requireStudentAccess(req, res, studentId))) return;
+
+  const { data, error } = await supabase
+    .from("student_states")
+    .select("state, updated_at")
+    .eq("student_id", studentId)
+    .maybeSingle();
+
+  if (error) return res.status(503).json({ error: "Табела student_states није доступна: " + error.message });
+  if (!data) return res.status(404).json({ error: "Нема сачуваног стања." });
+  return res.json({ state: data.state, updated_at: data.updated_at });
+});
+
+app.put("/api/students/:studentId/state", requireUser, async (req, res) => {
+  const { studentId } = req.params;
+  if (!(await requireStudentAccess(req, res, studentId))) return;
+
+  const state = req.body && req.body.state;
+  if (!state || typeof state !== "object" || Array.isArray(state)) {
+    return res.status(400).json({ error: "Неисправно стање." });
+  }
+
+  const { error } = await supabase
+    .from("student_states")
+    .upsert([{ student_id: studentId, state, updated_by: req.user.id, updated_at: new Date().toISOString() }], {
+      onConflict: "student_id"
+    });
+
+  if (error) return res.status(503).json({ error: "Чување није успело: " + error.message });
+  return res.json({ success: true });
+});
+
+app.get("/api/students/:studentId/dossier", requireUser, async (req, res) => {
+  const { studentId } = req.params;
+  if (!(await requireStudentAccess(req, res, studentId))) return;
+
+  const [
+    studentRes,
+    gradesRes,
+    concludedRes,
+    activitiesRes,
+    absencesRes,
+    behaviorGradesRes,
+    behaviorMeasuresRes,
+    behaviorNotesRes
+  ] = await Promise.all([
+    supabase.from("students").select("*").eq("id", studentId).maybeSingle(),
+    supabase.from("grades").select("*").eq("student_id", studentId).order("grade_date", { ascending: true }),
+    supabase.from("concluded_grades").select("*").eq("student_id", studentId),
+    supabase.from("student_activities").select("*").eq("student_id", studentId).order("activity_date", { ascending: false }),
+    supabase.from("absences").select("*").eq("student_id", studentId).order("absence_date", { ascending: false }),
+    supabase.from("behavior_grades").select("*").eq("student_id", studentId).order("grade_date", { ascending: false }),
+    supabase.from("behavior_measures").select("*").eq("student_id", studentId).order("measure_date", { ascending: false }),
+    supabase.from("behavior_notes").select("*").eq("student_id", studentId).order("note_date", { ascending: false })
+  ]);
+
+  if (studentRes.error || !studentRes.data) {
+    return res.status(404).json({ error: "Ученик није пронађен." });
+  }
+
+  return res.json({
+    student: studentRes.data,
+    grades: gradesRes.data || [],
+    concluded_grades: concludedRes.data || [],
+    activities: activitiesRes.data || [],
+    absences: absencesRes.data || [],
+    behavior_grades: behaviorGradesRes.data || [],
+    behavior_measures: behaviorMeasuresRes.data || [],
+    behavior_notes: behaviorNotesRes.data || []
+  });
+});
+
+app.post("/api/grades", requireUser, async (req, res) => {
+  const { student_id, subject_id, month_key, value, grade_date, grade_type, note } = req.body;
+  const classId = await getStudentClassId(student_id);
+
+  if (!classId || !subject_id) {
+    return res.status(400).json({ error: "Неисправан ученик или предмет." });
+  }
+
+  const numeric = Number(value);
+  if (!Number.isInteger(numeric) || numeric < 1 || numeric > 5) {
+    return res.status(400).json({ error: "Оцена мора бити број од 1 до 5." });
+  }
+
+  if (!(await canTeachSubject(req.user, classId, subject_id))) {
+    return res.status(403).json({ error: "Немате дозволу за упис оцене из овог предмета у овом одељењу." });
+  }
+
+  const { data, error } = await supabase
+    .from("grades")
+    .insert([{
+      student_id,
+      subject_id,
+      teacher_id: req.user.id,
+      month_key,
+      value: numeric,
+      grade_date: grade_date || todayIso(),
+      grade_type: grade_type || "активност на часу",
+      note: note || ""
+    }])
+    .select()
+    .single();
+
+  if (error) return res.status(400).json({ error: error.message });
+  return res.status(201).json({ grade: data });
+});
+
+app.delete("/api/grades/:gradeId", requireUser, async (req, res) => {
+  const { gradeId } = req.params;
+  const { data: existing } = await supabase
+    .from("grades")
+    .select("id, student_id, subject_id")
+    .eq("id", gradeId)
+    .maybeSingle();
+
+  if (!existing) return res.status(404).json({ error: "Оцена није пронађена." });
+
+  const classId = await getStudentClassId(existing.student_id);
+  if (!(await canTeachSubject(req.user, classId, existing.subject_id))) {
+    return res.status(403).json({ error: "Немате дозволу за брисање ове оцене." });
+  }
+
+  const { error } = await supabase.from("grades").delete().eq("id", gradeId);
+  if (error) return res.status(500).json({ error: error.message });
+  return res.json({ success: true });
+});
+
+app.post("/api/concluded-grades", requireUser, async (req, res) => {
+  const { student_id, subject_id, period_key, grade, concluded_date, note } = req.body;
+  const classId = await getStudentClassId(student_id);
+
+  if (!classId || !subject_id || !period_key) {
+    return res.status(400).json({ error: "Неисправан ученик, предмет или период." });
+  }
+
+  if (!(await canTeachSubject(req.user, classId, subject_id))) {
+    return res.status(403).json({ error: "Немате дозволу за закључивање оцене из овог предмета." });
+  }
+
+  const { data, error } = await supabase
+    .from("concluded_grades")
+    .upsert([{
+      student_id,
+      subject_id,
+      period_key,
+      grade: String(grade),
+      concluded_date: concluded_date || todayIso(),
+      note: note || ""
+    }], { onConflict: "student_id,subject_id,period_key" })
+    .select()
+    .single();
+
+  if (error) return res.status(400).json({ error: error.message });
+  return res.json({ concluded_grade: data });
+});
+
+app.post("/api/activities", requireUser, async (req, res) => {
+  const { student_id, subject_id, mood, activity_date, note } = req.body;
+  const classId = await getStudentClassId(student_id);
+
+  if (!classId || !subject_id) {
+    return res.status(400).json({ error: "Неисправан ученик или предмет." });
+  }
+
+  if (!(await canTeachSubject(req.user, classId, subject_id))) {
+    return res.status(403).json({ error: "Немате дозволу за унос активности из овог предмета." });
+  }
+
+  const { data, error } = await supabase
+    .from("student_activities")
+    .insert([{
+      student_id,
+      subject_id,
+      mood,
+      activity_date: activity_date || todayIso(),
+      note
+    }])
+    .select()
+    .single();
+
+  if (error) return res.status(400).json({ error: error.message });
+  return res.status(201).json({ activity: data });
+});
+
+app.post("/api/absences", requireUser, async (req, res) => {
+  const {
+    student_id, school_year, absence_date, subject_name,
+    lesson_number, lesson_topic, status, note, source_key
+  } = req.body;
+
+  const studentClassId = await getStudentClassId(student_id);
+  if (!studentClassId) {
+    return res.status(400).json({ error: "Неисправан ученик." });
+  }
+  // Одељење се увек узима из ученикових података (class_id из захтева се игнорише)
+  const resolvedClassId = studentClassId;
+
+  if (!(await canAccessClass(req.user, resolvedClassId))) {
+    return res.status(403).json({ error: "Немате приступ овом одељењу." });
+  }
+
+  const { data, error } = await supabase
+    .from("absences")
+    .insert([{
+      student_id,
+      class_id: resolvedClassId,
+      school_year: school_year || "2026/2027",
+      absence_date: absence_date || todayIso(),
+      subject_name: subject_name || "Предмет",
+      lesson_number: lesson_number || 1,
+      lesson_topic: lesson_topic || "Редовна настава",
+      teacher_name: req.user.full_name || req.user.username,
+      status: status || "нерегулисан",
+      note: note || "",
+      source_key: source_key || null
+    }])
+    .select()
+    .single();
+
+  if (error) return res.status(400).json({ error: error.message });
+  return res.status(201).json({ absence: data });
+});
+
+app.patch("/api/absences/:absenceId", requireUser, async (req, res) => {
+  const { absenceId } = req.params;
+  const { status, note, lesson_number, lesson_topic, subject_name, absence_date } = req.body;
+
+  const { data: existing } = await supabase
+    .from("absences")
+    .select("id, student_id, class_id")
+    .eq("id", absenceId)
+    .maybeSingle();
+
+  if (!existing) return res.status(404).json({ error: "Изостанак није пронађен." });
+
+  const classId = existing.class_id || (await getStudentClassId(existing.student_id));
+  if (!(await isHomeroomTeacher(req.user, classId))) {
+    return res.status(403).json({ error: "Само одељењски старешина може да регулише статус изостанка." });
+  }
+
+  const updates = { status, note: note ?? "" };
+  if (lesson_number !== undefined) updates.lesson_number = Number(lesson_number);
+  if (lesson_topic !== undefined) updates.lesson_topic = String(lesson_topic || "");
+  if (subject_name !== undefined) updates.subject_name = String(subject_name || "");
+  if (absence_date !== undefined) updates.absence_date = absence_date;
+  const { data, error } = await supabase
+    .from("absences")
+    .update(updates)
+    .eq("id", absenceId)
+    .select()
+    .single();
+
+  if (error) return res.status(400).json({ error: error.message });
+  return res.json({ absence: data });
+});
+
+app.delete("/api/absences/:absenceId", requireUser, async (req, res) => {
+  const { absenceId } = req.params;
+  const { data: existing } = await supabase.from("absences").select("id, student_id, class_id").eq("id", absenceId).maybeSingle();
+  if (!existing) return res.status(404).json({ error: "Изостанак није пронађен." });
+  const classId = existing.class_id || await getStudentClassId(existing.student_id);
+  if (!(await isHomeroomTeacher(req.user, classId))) return res.status(403).json({ error: "Само одељењски старешина може да обрише изостанак." });
+  const { error } = await supabase.from("absences").delete().eq("id", absenceId);
+  if (error) return res.status(400).json({ error: error.message });
+  return res.json({ success: true });
+});
+
+// Sinhronizacija izostanaka iz Dnevnika (čas -> tabela absences).
+// Svaki odsutni učenik na času dobija jedan red sa source_key = lesson:<odeljenje>:<čas>:<učenik>.
+// Ponovno snimanje časa ne pravi duplikate, uklonjeni učenici se brišu, a status/napomena koje je
+// razredni starešina već uneo ostaju netaknuti.
+app.put("/api/lessons/absences", requireUser, async (req, res) => {
+  const classId = String(req.body.class_id || "");
+  const lessonId = String(req.body.lesson_id || "");
+  const studentIds = [...new Set((Array.isArray(req.body.student_ids) ? req.body.student_ids : []).map(String))];
+  if (!classId || !lessonId) return res.status(400).json({ error: "Недостаје одељење или час." });
+  if (!(await canAccessClass(req.user, classId))) {
+    return res.status(403).json({ error: "Немате приступ овом одељењу." });
+  }
+
+  const prefix = `lesson:${classId}:${lessonId}:`;
+  const { data: existing, error: existingError } = await supabase
+    .from("absences").select("id, student_id, source_key").like("source_key", prefix + "%");
+  if (existingError) return res.status(500).json({ error: existingError.message });
+
+  // Само ученици из тог одељења
+  let validIds = [];
+  if (studentIds.length) {
+    const { data: members, error: membersError } = await supabase
+      .from("students").select("id").eq("class_id", classId).in("id", studentIds);
+    if (membersError) return res.status(500).json({ error: membersError.message });
+    validIds = (members || []).map((m) => String(m.id));
+  }
+
+  const keep = new Set(validIds);
+  const have = new Map((existing || []).map((row) => [String(row.student_id), row]));
+  const toDelete = (existing || []).filter((row) => !keep.has(String(row.student_id))).map((row) => row.id);
+  const toInsert = validIds.filter((id) => !have.has(id));
+  const toUpdate = validIds.filter((id) => have.has(id));
+
+  const fields = {
+    school_year: String(req.body.school_year || "2026/2027"),
+    absence_date: String(req.body.date || todayIso()),
+    subject_name: String(req.body.subject_name || "Предмет"),
+    lesson_number: Number(req.body.lesson_number) || 1,
+    lesson_topic: String(req.body.lesson_topic || "Редовна настава")
+  };
+
+  if (toDelete.length) {
+    const { error } = await supabase.from("absences").delete().in("id", toDelete);
+    if (error) return res.status(500).json({ error: error.message });
+  }
+  if (toInsert.length) {
+    const rows = toInsert.map((studentId) => ({
+      student_id: studentId,
+      class_id: classId,
+      ...fields,
+      teacher_name: req.user.full_name || req.user.username,
+      status: "нерегулисан",
+      note: "",
+      source_key: prefix + studentId
+    }));
+    const { error } = await supabase.from("absences").insert(rows);
+    if (error) return res.status(400).json({ error: error.message });
+  }
+  if (toUpdate.length) {
+    const { error } = await supabase.from("absences").update(fields)
+      .in("id", toUpdate.map((id) => have.get(id).id));
+    if (error) return res.status(500).json({ error: error.message });
+  }
+  return res.json({ success: true, inserted: toInsert.length, removed: toDelete.length, kept: toUpdate.length });
+});
+
+app.post("/api/behavior/grades", requireUser, async (req, res) => {
+  const { student_id, grade, grade_date, reason, note } = req.body;
+  const classId = await getStudentClassId(student_id);
+
+  if (!(await isHomeroomTeacher(req.user, classId))) {
+    return res.status(403).json({ error: "Само одељењски старешина уноси оцену из владања." });
+  }
+
+  const numeric = Number(grade);
+  if (!Number.isInteger(numeric) || numeric < 1 || numeric > 5) {
+    return res.status(400).json({ error: "Оцена из владања мора бити од 1 до 5." });
+  }
+
+  const { data, error } = await supabase
+    .from("behavior_grades")
+    .insert([{
+      student_id,
+      grade: numeric,
+      grade_date: grade_date || todayIso(),
+      reason: reason || "",
+      note: note || ""
+    }])
+    .select()
+    .single();
+
+  if (error) return res.status(400).json({ error: error.message });
+  return res.status(201).json({ behavior_grade: data });
+});
+
+app.post("/api/behavior/measures", requireUser, async (req, res) => {
+  const { student_id, measure_type, consequence, measure_date, note } = req.body;
+  const classId = await getStudentClassId(student_id);
+
+  if (!(await isHomeroomTeacher(req.user, classId))) {
+    return res.status(403).json({ error: "Само одељењски старешина уноси васпитне мере." });
+  }
+
+  const { data, error } = await supabase
+    .from("behavior_measures")
+    .insert([{
+      student_id,
+      measure_type,
+      consequence: consequence || "нема последице",
+      measure_date: measure_date || todayIso(),
+      note
+    }])
+    .select()
+    .single();
+
+  if (error) return res.status(400).json({ error: error.message });
+  return res.status(201).json({ behavior_measure: data });
+});
+
+app.post("/api/behavior/notes", requireUser, async (req, res) => {
+  const { student_id, subject_name, last_lesson_number, note_date, note_text } = req.body;
+  const classId = await getStudentClassId(student_id);
+
+  if (!classId) {
+    return res.status(400).json({ error: "Неисправан ученик." });
+  }
+  if (!(await canAccessClass(req.user, classId))) {
+    return res.status(403).json({ error: "Немате приступ овом одељењу." });
+  }
+  if (!String(note_text || "").trim()) {
+    return res.status(400).json({ error: "Унесите текст белешке." });
+  }
+
+  const { data, error } = await supabase
+    .from("behavior_notes")
+    .insert([{
+      student_id,
+      subject_name: subject_name || "Предмет",
+      last_lesson_number: String(last_lesson_number || "1"),
+      note_date: note_date || todayIso(),
+      entered_date: todayIso(),
+      note_text
+    }])
+    .select()
+    .single();
+
+  if (error) return res.status(400).json({ error: error.message });
+  return res.status(201).json({ behavior_note: data });
+});
+
+// ============================================================================
+// 4. WORKBOOK (PREGLED AKTIVNOSTI, IZOSTANAKA I NAPOMENA PO ODELJENJU/PREDMETU)
+// ============================================================================
+
+app.get("/api/workbook", requireUser, async (req, res) => {
+  const { classId, subjectId } = req.query;
+  if (!classId) {
+    return res.status(400).json({ error: "Параметар classId је обавезан." });
+  }
+  if (!(await canAccessClass(req.user, classId))) {
+    return res.status(403).json({ error: "Немате приступ овом одељењу." });
+  }
+
+  const { data: students, error: stErr } = await supabase
+    .from("students")
+    .select("id, full_name, note")
+    .eq("class_id", classId)
+    .order("full_name", { ascending: true });
+
+  if (stErr) return res.status(500).json({ error: stErr.message });
+
+  const studentIds = (students || []).map((s) => s.id);
+  if (!studentIds.length) {
+    return res.json({ students: [], activities: [], absences: [], behavior_notes: [] });
+  }
+
+  let actQuery = supabase
+    .from("student_activities")
+    .select("*")
+    .in("student_id", studentIds)
+    .order("activity_date", { ascending: false });
+
+  if (subjectId) actQuery = actQuery.eq("subject_id", subjectId);
+
+  const [actRes, absRes, notesRes] = await Promise.all([
+    actQuery,
+    supabase.from("absences").select("*").eq("class_id", classId).order("absence_date", { ascending: false }),
+    supabase.from("behavior_notes").select("*").in("student_id", studentIds).order("note_date", { ascending: false })
+  ]);
+
+  return res.json({
+    students: students || [],
+    activities: actRes.data || [],
+    absences: absRes.data || [],
+    behavior_notes: notesRes.data || []
+  });
+});
+
+// ============================================================================
+// 5. SUPPORT (PRIJAVA PROBLEMA / UPIT PODRŠCI)
+// ============================================================================
+
+app.post("/api/support", requireUser, async (req, res) => {
+  const subject = String(req.body.subject || "").trim();
+  const message = String(req.body.message || "").trim();
+
+  if (!subject || !message) {
+    return res.status(400).json({ error: "Унесите наслов и текст поруке за подршку." });
+  }
+
+  console.log("[SUPPORT TICKET]", {
+    user_id: req.user.id,
+    username: req.user.username,
+    full_name: req.user.full_name,
+    subject,
+    message,
+    created_at: new Date().toISOString()
+  });
+
+  return res.status(201).json({
+    success: true,
+    message: "Порука подршци је успешно забележена."
+  });
+});
+
+// ============================================================================
+// GREŠKE I POKRETANJE
+// ============================================================================
+
+app.use("/api", (req, res) => res.status(404).json({ error: "Рута не постоји." }));
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error("Neobrađena greška:", err);
+  if (res.headersSent) return;
+  const status = err.type === "entity.parse.failed" ? 400 : err.status || 500;
+  res.status(status).json({ error: status === 400 ? "Неисправан захтев." : "Грешка на серверу." });
+});
+
+process.on("unhandledRejection", (reason) => console.error("unhandledRejection:", reason));
+
+app.listen(PORT, () => {
+  console.log(`elDnevnik server aktivan na http://localhost:${PORT}`);
+});

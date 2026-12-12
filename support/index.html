@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Подршка - elDnevnik</title>
+    <link rel="icon" href="/login/favicon.ico">
+    <link rel="stylesheet" href="/home/style.css">
+    <script src="../api.js"></script>
+    <script src="../common.js"></script>
+    <script src="../layout.js"></script>
+    <style>
+        .support-card { max-width: 720px; margin: 0 auto; background: #f8fafc; color: #1e293b; border-radius: 8px; padding: 1.5rem; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); }
+        .support-card h1 { margin: 0 0 0.4rem; font-size: 1.35rem; color: #002664; }
+        .support-card p.lead { margin: 0 0 1.1rem; color: #475569; font-size: 0.92rem; }
+        .support-field { margin-bottom: 0.95rem; }
+        .support-field label { display: block; font-size: 0.86rem; font-weight: 600; color: #334155; margin-bottom: 0.35rem; }
+        .support-field input, .support-field textarea { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 0.92rem; background: #ffffff; color: #0f172a; font-family: inherit; }
+        .support-field textarea { min-height: 150px; resize: vertical; }
+        .support-send { background: #002664; color: #ffffff; border: 1px solid #001b47; border-radius: 4px; padding: 0.55rem 1.1rem; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+        .support-send:disabled { opacity: 0.6; cursor: not-allowed; }
+        .support-status { margin-top: 0.9rem; padding: 0.6rem 0.85rem; border-radius: 4px; font-size: 0.88rem; font-weight: 600; display: none; }
+        .support-status.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .support-status.err { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    </style>
+</head>
+<body>
+    <div class="loader-overlay active" id="page-loader"><div class="loader"></div></div>
+
+    <header class="topbar">
+        <div class="group-item logo-group">
+            <h3 class="logo"><a href="/home">elDnevnik</a></h3>
+        </div>
+
+        <div class="mobile-controls">
+            <button type="button" class="mobile-filters-btn" id="mobile-filters-toggle" aria-expanded="false" aria-controls="filters-panel">
+                Избор података
+            </button>
+        </div>
+
+        <div class="filters-wrapper" id="filters-panel">
+            <div class="group-item">
+                <label for="school">Школа</label>
+                <div class="custom-dropdown" data-for="school">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="school" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="year">Година</label>
+                <div class="custom-dropdown" data-for="year">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="year" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="class">Одељење</label>
+                <div class="custom-dropdown" data-for="class">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="class" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="subject">Предмет</label>
+                <div class="custom-dropdown" data-for="subject">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="subject" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+        </div>
+
+        <div class="user-profile">
+            <div class="user-info">
+                <span class="user-role" id="user-role">НАСТАВНИК</span>
+                <span class="user-name" id="user-fullname">Име Презиме</span>
+            </div>
+            <div class="profile-circle" id="profile-trigger" title="Профил"></div>
+            <div class="profile-dropdown" id="profile-menu">
+                <div class="dropdown-header">
+                    <div class="dropdown-avatar" id="dropdown-avatar"></div>
+                    <div class="dropdown-user-details">
+                        <span class="dropdown-name" id="dropdown-fullname">Име Презиме</span>
+                        <span class="dropdown-role" id="dropdown-role">Наставник</span>
+                    </div>
+                </div>
+                <a href="/profile" class="dropdown-item">Мој профил</a>
+                <a href="/support" class="dropdown-item">Подршка</a>
+                <a href="/logout" class="dropdown-item logout">Одјави се</a>
+            </div>
+        </div>
+    </header>
+
+    <nav class="subnav" aria-label="Главна навигација">
+        <div class="subnav-inner">
+            <a href="/home" class="subnav-link">Почетна</a>
+            <a href="/workbook" class="subnav-link">Дневник</a>
+            <a href="/gradebook" class="subnav-link">Именик</a>
+            <a href="/settings" class="subnav-link">Подешавања</a>
+        </div>
+    </nav>
+
+    <main class="main-container">
+        <section class="support-card">
+            <h1>Подршка</h1>
+            <p class="lead">Опишите проблем или питање. Порука стиже администратору система.</p>
+            <form id="support-form" novalidate>
+                <div class="support-field">
+                    <label for="support-subject">Наслов *</label>
+                    <input type="text" id="support-subject" maxlength="150" placeholder="нпр. Не могу да упишем оцену">
+                </div>
+                <div class="support-field">
+                    <label for="support-message">Порука *</label>
+                    <textarea id="support-message" maxlength="4000" placeholder="Опишите шта се догодило..."></textarea>
+                </div>
+                <button type="submit" class="support-send" id="support-send-btn">Пошаљи</button>
+                <div class="support-status" id="support-status" role="status"></div>
+            </form>
+        </section>
+        <footer class="system-footer"><span>Школска 2026/2027. година • Подршка</span></footer>
+    </main>
+
+    <script>
+        document.getElementById('support-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const subject = document.getElementById('support-subject').value.trim();
+            const message = document.getElementById('support-message').value.trim();
+            const status = document.getElementById('support-status');
+            const btn = document.getElementById('support-send-btn');
+            const show = (text, ok) => { status.textContent = text; status.className = `support-status ${ok ? 'ok' : 'err'}`; };
+
+            if (!subject || !message) return show('Унесите наслов и поруку.', false);
+
+            btn.disabled = true;
+            try {
+                const res = await ELDNEVNIK_API.sendSupportMessage(subject, message);
+                show(res.message || 'Порука је послата.', true);
+                e.target.reset();
+            } catch (err) {
+                show(err.message || 'Порука није послата.', false);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

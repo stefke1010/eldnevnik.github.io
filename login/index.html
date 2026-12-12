@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Пријава - elDnevnik</title>
+  <link rel="icon" href="/login/favicon.ico">
+  <script src="/api.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root { --btn-bg: #1d5fa3; --btn-hover: #144374; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background-color: #1e293b; background-size: cover; background-position: center; background-repeat: no-repeat;
+    }
+    .loginForm {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-radius: 8px; box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+      padding: 30px; width: 320px; color: #ffffff; text-align: center;
+    }
+    .brand { display: block; text-decoration: none; margin-bottom: 1.75rem; }
+    .brand h1 { font-size: 1.75rem; font-weight: 400; color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+    #googleBtnHost { display: flex; justify-content: center; min-height: 44px; }
+    .login-error {
+      margin-top: 0.85rem; min-height: 18px; font-size: 0.82rem;
+      color: #fecaca; text-shadow: 0 1px 2px rgba(0,0,0,0.85);
+    }
+    .login-hint { margin-top: 1rem; font-size: 0.78rem; color: rgba(255,255,255,0.7); line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <form class="loginForm" onsubmit="return false;">
+    <a href="/login" class="brand"><h1>елДневник</h1></a>
+
+    <!-- Google sam crta dugme ovde -->
+    <div id="googleBtnHost"></div>
+
+    <p id="loginError" class="login-error"></p>
+    <p class="login-hint">Пријава је могућа само преко Google налога који је регистрован у систему.</p>
+  </form>
+
+  <script>
+    const GOOGLE_CLIENT_ID = "215664156101-eg12aqeud7fltv7v7e8qmer1l1vge94l.apps.googleusercontent.com";
+
+    const teme = [
+      { slika: "/pozadina1.jpg",  boja: "#1d5fa3", hover: "#0f2942" },
+      { slika: "/pozadina2.jpg",  boja: "#2563eb", hover: "#1e3a8a" },
+      { slika: "/pozadina3.jpg",  boja: "#0284c7", hover: "#0c4a6e" },
+      { slika: "/pozadina4.jpg",  boja: "#0d9488", hover: "#134e4a" },
+      { slika: "/pozadina5.jpg",  boja: "#2e7d32", hover: "#1b5e20" },
+      { slika: "/pozadina6.jpg",  boja: "#4f46e5", hover: "#312e81" },
+      { slika: "/pozadina7.jpg",  boja: "#7c3aed", hover: "#4c1d95" },
+      { slika: "/pozadina8.jpg",  boja: "#c65102", hover: "#7c2d12" },
+      { slika: "/pozadina9.jpg",  boja: "#b91c1c", hover: "#7f1d1d" },
+      { slika: "/pozadina10.jpg", boja: "#334155", hover: "#0f172a" }
+    ];
+    const izabrana = teme[Math.floor(Math.random() * teme.length)];
+    document.body.style.backgroundImage =
+      `linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)), url('${izabrana.slika}')`;
+    document.documentElement.style.setProperty("--btn-bg", izabrana.boja);
+    document.documentElement.style.setProperty("--btn-hover", izabrana.hover);
+
+    const loginError = document.getElementById("loginError");
+
+    // Већ пријављен корисник иде директно на почетну
+    if (ELDNEVNIK_API.getSession().user && ELDNEVNIK_API.getToken()) {
+      window.location.replace("/home");
+    }
+
+    async function handleGoogleCredential(response) {
+      if (!response?.credential) {
+        loginError.textContent = "Google није вратио токен.";
+        return;
+      }
+      loginError.textContent = "Пријављивање...";
+      try {
+        if (typeof ELDNEVNIK_API?.loginWithGoogle !== "function") {
+          throw new Error("API није учитан (api.js).");
+        }
+        await ELDNEVNIK_API.loginWithGoogle(response.credential);
+        window.location.href = "/home";
+      } catch (err) {
+        console.error(err);
+        loginError.textContent = err?.message || "Пријава преко Google-а није успела.";
+      }
+    }
+
+    let googleTries = 0;
+    function initGoogle() {
+      if (!window.google?.accounts?.id) {
+        if (++googleTries > 70) { // ~10 секунди
+          loginError.textContent = "Google пријава није доступна. Проверите интернет везу или блокатор садржаја.";
+          return;
+        }
+        setTimeout(initGoogle, 150);
+        return;
+      }
+
+      google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredential,
+        auto_select: false,
+        cancel_on_tap_outside: true,
+        use_fedcm_for_prompt: false   // искључује FedCM да избегне AbortError
+      });
+
+      // Google црта званично дугме (поузданије од prompt)
+      google.accounts.id.renderButton(
+        document.getElementById("googleBtnHost"),
+        {
+          type: "standard",
+          theme: "outline",
+          size: "large",
+          text: "signin_with",
+          shape: "pill",
+          logo_alignment: "left",
+          width: 280
+        }
+      );
+    }
+
+    document.addEventListener("DOMContentLoaded", initGoogle);
+  </script>
+</body>
+</html>
