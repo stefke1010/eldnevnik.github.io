@@ -1349,6 +1349,11 @@ app.use((err, req, res, next) => {
 
 process.on("unhandledRejection", (reason) => console.error("unhandledRejection:", reason));
 
-app.listen(PORT, () => {
-  console.log(`elDnevnik server aktivan na http://localhost:${PORT}`);
-});
+// Lokalno (npm start) pokreće server; na Vercel-u se samo izvozi Express aplikacija.
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`elDnevnik server aktivan na http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
