@@ -81,6 +81,16 @@
                     margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid #e2e8f0;
                 }
         @media (max-width: 768px) { .users-form-grid { grid-template-columns: 1fr; } }
+    /* Forme umesto modala: obrazac se prikazuje direktno na stranici */
+    #admin-forms-area .admin-modal-backdrop { position: static; inset: auto; background: none; padding: 0; margin: 0 0 1.15rem; z-index: auto; display: none; }
+    #admin-forms-area .admin-modal-backdrop.open { display: block; }
+    #admin-forms-area .admin-modal-dialog, #admin-forms-area .admin-modal-dialog.wide {
+        max-width: none; max-height: none; overflow: visible; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+    }
+    #admin-forms-area .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 1rem; }
+    #admin-forms-area .form-section-title { margin: .6rem 0 .6rem; padding-top: .6rem; border-top: 1px dashed #cbd5e1; font-size: .85rem; font-weight: 700; color: #0f4c93; text-transform: uppercase; letter-spacing: .5px; }
+    #admin-forms-area .form-section-title:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+    .admin-toolbar .btn-save.active { background: #0f4c93; outline: 2px solid #7fb4f2; }
     .users-form-grid + .field-group { margin-top: .7rem; }
 #user-classes-select, #user-subjects-select { min-height: 112px; width: 100%; padding: 6px; }
 #user-assignment-help, #user-modal small { display:block; color:#64748b; font-size:.78rem; margin-top:4px; }
@@ -174,7 +184,7 @@
         <div class="settings-page-wrap">
             <div id="access-denied-panel" class="access-denied-box" style="display: none;">
                 <h3>Приступ одбијен</h3>
-                <p>Ова страница и унос у базу података доступни су само корисницима са улогом <strong>АДМИНИСТРАТОР</strong>. Школе се уносе директно у Supabase бази.</p>
+                <p>Ова страница је доступна администратору, а одељенском старешини само за додавање ученика у своје одељење. Школе се уносе директно у Supabase бази.</p>
             </div>
 
             <div id="admin-settings-panel" style="display: none;">
@@ -184,9 +194,12 @@
                     <button type="button" class="btn-save" id="open-subject-modal-btn">+ Додај предмет</button>
                     <button type="button" class="btn-save" id="open-class-modal-btn">+ Додај одељење</button>
                     <button type="button" class="btn-save" id="open-user-modal-btn">+ Додај корисника</button>
+                    <button type="button" class="btn-save" id="open-student-modal-btn">+ Додај ученика</button>
                 </div>
 
-                <div class="users-card">
+                <div id="admin-forms-area"></div>
+
+                <div class="users-card" id="users-card">
                     <h4>Корисници и дозволе (преглед из тренутне сесије)</h4>
                     <div class="table-wrap">
                         <table class="db-table">
@@ -264,6 +277,71 @@
         </div>
     </div>
 
+    <div class="admin-modal-backdrop" id="student-modal">
+        <div class="admin-modal-dialog wide">
+            <div class="admin-modal-header">
+                <h4>Додај ученика</h4>
+                <button type="button" class="admin-modal-close" data-close-modal="student-modal" title="Затвори">&times;</button>
+            </div>
+            <form id="add-student-form" autocomplete="off">
+                <div class="form-section-title">Одељење</div>
+                <div class="form-grid">
+                    <div class="field-group" id="student-school-group">
+                        <label for="student-school-select">Школа *</label>
+                        <select id="student-school-select"></select>
+                    </div>
+                    <div class="field-group">
+                        <label for="student-class-select">Одељење *</label>
+                        <select id="student-class-select" required></select>
+                    </div>
+                </div>
+
+                <div class="form-section-title">Подаци о ученику</div>
+                <div class="form-grid">
+                    <div class="field-group">
+                        <label for="student-name-input">Име и презиме *</label>
+                        <input type="text" id="student-name-input" required maxlength="160" placeholder="нпр. Марко Марковић">
+                    </div>
+                    <div class="field-group">
+                        <label for="student-jmbg-input">ЈМБГ *</label>
+                        <input type="text" id="student-jmbg-input" required inputmode="numeric" pattern="\d{13}" maxlength="13" placeholder="13 цифара">
+                    </div>
+                    <div class="field-group">
+                        <label for="student-address-input">Адреса</label>
+                        <input type="text" id="student-address-input" maxlength="200" placeholder="улица, број, место">
+                    </div>
+                    <div class="field-group">
+                        <label for="student-note-input">Напомена</label>
+                        <input type="text" id="student-note-input" maxlength="300" value="Основно образовање">
+                    </div>
+                    <div class="field-group" id="student-photo-group">
+                        <label for="student-photo-input">Профилна слика (необавезно)</label>
+                        <input type="file" id="student-photo-input" accept="image/jpeg,image/png,image/webp">
+                    </div>
+                </div>
+
+                <div class="form-section-title">Родитељ / старатељ 1</div>
+                <div class="form-grid">
+                    <div class="field-group"><label for="p1-name">Име и презиме</label><input type="text" id="p1-name" maxlength="160"></div>
+                    <div class="field-group"><label for="p1-phone">Телефон</label><input type="tel" id="p1-phone" maxlength="40" placeholder="06x xxx xxxx"></div>
+                    <div class="field-group"><label for="p1-email">Имејл</label><input type="email" id="p1-email" maxlength="160"></div>
+                </div>
+
+                <div class="form-section-title">Родитељ / старатељ 2</div>
+                <div class="form-grid">
+                    <div class="field-group"><label for="p2-name">Име и презиме</label><input type="text" id="p2-name" maxlength="160"></div>
+                    <div class="field-group"><label for="p2-phone">Телефон</label><input type="tel" id="p2-phone" maxlength="40" placeholder="06x xxx xxxx"></div>
+                    <div class="field-group"><label for="p2-email">Имејл</label><input type="email" id="p2-email" maxlength="160"></div>
+                </div>
+
+                <div class="admin-modal-footer">
+                    <button type="button" class="btn-reset" data-close-modal="student-modal">Откажи</button>
+                    <button type="submit" class="btn-save" id="save-student-btn">Сачувај ученика</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="admin-modal-backdrop" id="user-modal">
         <div class="admin-modal-dialog wide">
             <div class="admin-modal-header">
@@ -326,16 +404,25 @@
             const hideLoader = () => window.elDnevnikLoader?.hide();
             const escapeHtml = ELDNEVNIK_LAYOUT.escapeHtml;
 
-            function openModal(id) { document.getElementById(id)?.classList.add('open'); }
-            function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+            // Obrasci se prikazuju na stranici (ne kao iskačući prozor); najviše jedan otvoren
+            const formsArea = document.getElementById('admin-forms-area');
+            document.querySelectorAll('.admin-modal-backdrop').forEach(el => formsArea.appendChild(el));
+            const FORM_BUTTONS = { 'subject-modal': 'open-subject-modal-btn', 'class-modal': 'open-class-modal-btn', 'user-modal': 'open-user-modal-btn', 'student-modal': 'open-student-modal-btn' };
+            function openModal(id) {
+                document.querySelectorAll('.admin-modal-backdrop.open').forEach(el => el.classList.remove('open'));
+                Object.values(FORM_BUTTONS).forEach(b => document.getElementById(b)?.classList.remove('active'));
+                const el = document.getElementById(id);
+                el?.classList.add('open');
+                document.getElementById(FORM_BUTTONS[id])?.classList.add('active');
+                el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+            function closeModal(id) {
+                document.getElementById(id)?.classList.remove('open');
+                document.getElementById(FORM_BUTTONS[id])?.classList.remove('active');
+            }
 
             document.querySelectorAll('[data-close-modal]').forEach(btn => {
                 btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
-            });
-            document.querySelectorAll('.admin-modal-backdrop').forEach(backdrop => {
-                backdrop.addEventListener('click', (e) => {
-                    if (e.target === backdrop) backdrop.classList.remove('open');
-                });
             });
 
             function showToast(msg, isError = false) {
@@ -544,6 +631,77 @@
                 } catch (error) { showToast(error.message, true); }
             });
 
+            // ---- Додај ученика (форма): администратор или одељенски старешина ----
+            const studentSchool = document.getElementById('student-school-select');
+            const studentClass = document.getElementById('student-class-select');
+            let studentClassOptions = []; // { id, name, school_id }
+
+            function renderStudentClassOptions(preselect = '') {
+                const schoolId = studentSchool.closest('.field-group').style.display === 'none' ? '' : studentSchool.value;
+                const rows = studentClassOptions.filter(c => !schoolId || String(c.school_id) === String(schoolId));
+                fillOptions(studentClass, rows.map(c => ({ id: c.id, name: window.formatClassName ? window.formatClassName(c.name) : c.name })), 'Одаберите одељење', [String(preselect)]);
+            }
+            async function prepareStudentForm(preClassId = '', preSchoolId = '') {
+                const isAdminUser = ELDNEVNIK_API.isAdmin();
+                document.getElementById('student-photo-group').style.display = isAdminUser ? '' : 'none';
+                if (isAdminUser) {
+                    await loadUserAssignmentData();
+                    studentClassOptions = adminOverview.classes || [];
+                    fillOptions(studentSchool, adminOverview.schools || [], 'Одаберите школу', [String(preSchoolId)]);
+                    const preClass = studentClassOptions.find(c => String(c.id) === String(preClassId));
+                    if (preClass) studentSchool.value = String(preClass.school_id);
+                    studentSchool.closest('.field-group').style.display = '';
+                } else {
+                    // Starešina: само сопствена одељења
+                    const perms = (ELDNEVNIK_API.getSession().permissions || []).filter(p => p.is_homeroom_teacher);
+                    const seen = new Map();
+                    perms.forEach(p => { if (!seen.has(String(p.class_id))) seen.set(String(p.class_id), { id: p.class_id, name: p.class_name || p.class_id, school_id: p.school_id }); });
+                    studentClassOptions = [...seen.values()];
+                    studentSchool.closest('.field-group').style.display = 'none';
+                }
+                renderStudentClassOptions(preClassId);
+            }
+            studentSchool?.addEventListener('change', () => renderStudentClassOptions(''));
+            document.getElementById('open-student-modal-btn')?.addEventListener('click', async () => {
+                openModal('student-modal');
+                try { await prepareStudentForm(); } catch (error) { showToast(error.message, true); }
+            });
+
+            document.getElementById('add-student-form')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById('save-student-btn');
+                const val = (id) => document.getElementById(id).value.trim();
+                const jmbg = val('student-jmbg-input');
+                if (!/^\d{13}$/.test(jmbg)) return showToast('ЈМБГ мора имати тачно 13 цифара.', true);
+                if (!studentClass.value) return showToast('Изаберите одељење.', true);
+                btn.disabled = true; btn.textContent = 'Чување...';
+                try {
+                    const created = await ELDNEVNIK_API.createStudent({
+                        full_name: val('student-name-input'),
+                        class_id: studentClass.value,
+                        note: val('student-note-input') || 'Основно образовање',
+                        jmbg,
+                        address: val('student-address-input'),
+                        parent1_name: val('p1-name'), parent1_phone: val('p1-phone'), parent1_email: val('p1-email'),
+                        parent2_name: val('p2-name'), parent2_phone: val('p2-phone'), parent2_email: val('p2-email')
+                    });
+                    const photo = document.getElementById('student-photo-input').files[0];
+                    let photoMsg = '';
+                    if (photo && created?.student?.id && ELDNEVNIK_API.isAdmin()) {
+                        try {
+                            const image = await ELDNEVNIK_API.resizeImageFile(photo);
+                            await ELDNEVNIK_API.setStudentAvatar(created.student.id, { image, classId: studentClass.value });
+                        } catch (photoErr) { photoMsg = ' (слика није сачувана: ' + (photoErr.message || photoErr) + ')'; }
+                    }
+                    showToast('Ученик је додат.' + photoMsg, Boolean(photoMsg));
+                    const keepClass = studentClass.value;
+                    e.target.reset();
+                    document.getElementById('student-note-input').value = 'Основно образовање';
+                    renderStudentClassOptions(keepClass); // остаје изабрано одељење за брзи унос следећег ученика
+                } catch (error) { showToast(error.message, true); }
+                finally { btn.disabled = false; btn.textContent = 'Сачувај ученика'; }
+            });
+
             document.addEventListener('DOMContentLoaded', async () => {
                 await window.waitForFiltersReady();
                 const user = ELDNEVNIK_API.getSession().user;
@@ -552,7 +710,7 @@
                 const deniedBox = document.getElementById('access-denied-panel');
                 const adminPanel = document.getElementById('admin-settings-panel');
 
-                if (!isCurrentUserAdmin()) {
+                if (!ELDNEVNIK_API.canOpenSettings()) {
                     if (deniedBox) deniedBox.style.display = 'block';
                     if (adminPanel) adminPanel.style.display = 'none';
                     hideLoader();
@@ -562,6 +720,19 @@
                 if (deniedBox) deniedBox.style.display = 'none';
                 if (adminPanel) adminPanel.style.display = 'block';
 
+                // Одељенски старешина (није администратор): само форма за додавање ученика
+                if (!isCurrentUserAdmin()) {
+                    ['open-subject-modal-btn', 'open-class-modal-btn', 'open-user-modal-btn'].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = 'none'; });
+                    document.getElementById('users-card').style.display = 'none';
+                }
+
+                const qs = new URLSearchParams(window.location.search);
+                if (qs.get('section') === 'student') {
+                    openModal('student-modal');
+                    prepareStudentForm(qs.get('classId') || '', qs.get('schoolId') || '').catch(err => showToast(err.message, true));
+                }
+
+                if (!isCurrentUserAdmin()) { hideLoader(); return; }
                 try {
                     const overview = await ELDNEVNIK_API.getGradebookOverview();
                     const schools = overview.schools?.length ? overview.schools : ELDNEVNIK_API.getSchools();
