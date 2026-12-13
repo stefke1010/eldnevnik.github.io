@@ -468,6 +468,21 @@ const ELDNEVNIK_API = {
       method: "POST",
       body: JSON.stringify({ subject, message })
     });
+  },
+
+  async getMySupportTickets() {
+    return this.request("/api/support/my");
+  },
+
+  async getAllSupportTickets() {
+    return this.request("/api/support/all");
+  },
+
+  async replySupportTicket(id, reply, status = "answered") {
+    return this.request(`/api/support/${encodeURIComponent(id)}/reply`, {
+      method: "POST",
+      body: JSON.stringify({ reply, status })
+    });
   }
 };
 
