@@ -280,7 +280,25 @@
         };
     }
 
+    // Pri izboru u dropdown-u prikaži loader (SVG prsten) dok se ne završe svi zahtevi za podatke.
+    function showLoaderUntilIdle() {
+        const loader = window.elDnevnikLoader;
+        if (!loader) return;
+        loader.show();
+        const started = Date.now();
+        let quietTicks = 0;
+        const timer = setInterval(() => {
+            quietTicks = (ELDNEVNIK_API.pendingRequests || 0) > 0 ? 0 : quietTicks + 1;
+            const elapsed = Date.now() - started;
+            if ((quietTicks >= 3 && elapsed > 400) || elapsed > 8000) {
+                clearInterval(timer);
+                loader.hide();
+            }
+        }, 100);
+    }
+
     function notifyChanged(changed) {
+        showLoaderUntilIdle();
         saveFilterState();
         document.dispatchEvent(new CustomEvent('eldnevnik:filtersChanged', {
             detail: { ...getSelectedFilters(), changed }
@@ -363,6 +381,17 @@
             if (!ELDNEVNIK_API.isAdmin()) {
                 document.querySelectorAll('a[href="/settings"]').forEach((a) => { a.style.display = 'none'; });
             }
+
+            // Logo u desnom uglu headera
+            document.querySelectorAll('.topbar').forEach((bar) => {
+                if (bar.querySelector('.header-logo')) return;
+                const logo = document.createElement('a');
+                logo.className = 'header-logo';
+                logo.href = '/home';
+                logo.title = 'elDnevnik';
+                logo.innerHTML = '<img src="/logo-header.png" alt="elDnevnik — електронски дневник" width="150" height="40">';
+                bar.appendChild(logo);
+            });
 
             setupCustomDropdowns();
             setupHeaderInteractions();
