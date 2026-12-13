@@ -22,6 +22,22 @@
         .support-status { margin-top: 0.9rem; padding: 0.6rem 0.85rem; border-radius: 4px; font-size: 0.88rem; font-weight: 600; display: none; }
         .support-status.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
         .support-status.err { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .tickets-section { margin-top: 1.5rem; }
+        .tickets-section h2 { margin: 0 0 0.75rem; font-size: 1.1rem; color: #002664; }
+        .ticket-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.85rem 1rem; margin-bottom: 0.65rem; }
+        .ticket-card .t-head { display: flex; justify-content: space-between; gap: 0.5rem; align-items: baseline; margin-bottom: 0.35rem; }
+        .ticket-card .t-subj { font-weight: 600; color: #0f172a; }
+        .ticket-card .t-meta { font-size: 0.78rem; color: #64748b; }
+        .ticket-card .t-msg { font-size: 0.9rem; color: #334155; white-space: pre-wrap; margin: 0.35rem 0; }
+        .ticket-card .t-reply { margin-top: 0.5rem; padding: 0.55rem 0.7rem; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 4px; font-size: 0.88rem; color: #0c4a6e; }
+        .ticket-card .t-status { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.15rem 0.45rem; border-radius: 999px; background: #e2e8f0; color: #475569; }
+        .ticket-card .t-status.open { background: #fef3c7; color: #92400e; }
+        .ticket-card .t-status.answered { background: #dcfce7; color: #166534; }
+        .ticket-card .t-status.closed { background: #e2e8f0; color: #475569; }
+        .admin-reply-box { margin-top: 0.55rem; display: flex; flex-direction: column; gap: 0.4rem; }
+        .admin-reply-box textarea { min-height: 70px; width: 100%; padding: 0.45rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit; font-size: 0.88rem; }
+        .admin-reply-box button { align-self: flex-start; background: #002664; color: #fff; border: none; border-radius: 4px; padding: 0.4rem 0.85rem; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+        .tickets-empty { color: #64748b; font-size: 0.9rem; }
     </style>
 </head>
 <body>
@@ -109,7 +125,7 @@
     <main class="main-container">
         <section class="support-card">
             <h1>Подршка</h1>
-            <p class="lead">Опишите проблем или питање. Порука стиже администратору система.</p>
+            <p class="lead">Опишите проблем или питање. Порука се чува у систему и администратор може да одговори.</p>
             <form id="support-form" novalidate>
                 <div class="support-field">
                     <label for="support-subject">Наслов *</label>
@@ -122,11 +138,99 @@
                 <button type="submit" class="support-send" id="support-send-btn">Пошаљи</button>
                 <div class="support-status" id="support-status" role="status"></div>
             </form>
+
+            <div class="tickets-section">
+                <h2 id="tickets-title">Моје поруке</h2>
+                <div id="tickets-list"><p class="tickets-empty">Учитавање...</p></div>
+            </div>
         </section>
         <footer class="system-footer"><span>Школска 2026/2027. година • Подршка</span></footer>
     </main>
 
     <script>
+        const isAdmin = () => ELDNEVNIK_API.isAdminOrDirector?.() || ELDNEVNIK_API.canOpenSettings?.();
+
+        function fmtDate(iso) {
+            if (!iso) return '';
+            try {
+                const d = new Date(iso);
+                return d.toLocaleString('sr-RS');
+            } catch (_) { return iso; }
+        }
+
+        async function loadTickets() {
+            const box = document.getElementById('tickets-list');
+            const title = document.getElementById('tickets-title');
+            try {
+                let tickets = [];
+                if (isAdmin()) {
+                    title.textContent = 'Све поруке (админ)';
+                    const res = await ELDNEVNIK_API.getAllSupportTickets();
+                    tickets = res.tickets || [];
+                } else {
+                    title.textContent = 'Моје поруке';
+                    const res = await ELDNEVNIK_API.getMySupportTickets();
+                    tickets = res.tickets || [];
+                }
+
+                if (!tickets.length) {
+                    box.innerHTML = '<p class="tickets-empty">Нема порука.</p>';
+                    return;
+                }
+
+                box.innerHTML = tickets.map(t => {
+                    const who = isAdmin()
+                        ? `<div class="t-meta">${escapeHtml(t.full_name || t.username || t.user_id || '')} • ${fmtDate(t.created_at)}</div>`
+                        : `<div class="t-meta">${fmtDate(t.created_at)}</div>`;
+                    const reply = t.admin_reply
+                        ? `<div class="t-reply"><strong>Одговор:</strong> ${escapeHtml(t.admin_reply)}</div>`
+                        : '';
+                    const adminBox = isAdmin() && t.status !== 'closed'
+                        ? `<div class="admin-reply-box">
+                            <textarea data-reply-for="${escapeHtml(t.id)}" placeholder="Одговор кориснику..."></textarea>
+                            <button type="button" data-send-reply="${escapeHtml(t.id)}">Одговори</button>
+                           </div>`
+                        : '';
+                    return `<article class="ticket-card">
+                        <div class="t-head">
+                            <span class="t-subj">${escapeHtml(t.subject || '')}</span>
+                            <span class="t-status ${escapeHtml(t.status || 'open')}">${escapeHtml(t.status || 'open')}</span>
+                        </div>
+                        ${who}
+                        <div class="t-msg">${escapeHtml(t.message || '')}</div>
+                        ${reply}
+                        ${adminBox}
+                    </article>`;
+                }).join('');
+
+                box.querySelectorAll('[data-send-reply]').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const id = btn.getAttribute('data-send-reply');
+                        const ta = box.querySelector(`textarea[data-reply-for="${CSS.escape(id)}"]`);
+                        const reply = (ta?.value || '').trim();
+                        if (!reply) return alert('Унесите одговор.');
+                        btn.disabled = true;
+                        try {
+                            await ELDNEVNIK_API.replySupportTicket(id, reply, 'answered');
+                            await loadTickets();
+                        } catch (err) {
+                            alert(err.message || 'Одговор није сачуван.');
+                        } finally {
+                            btn.disabled = false;
+                        }
+                    });
+                });
+            } catch (err) {
+                box.innerHTML = `<p class="tickets-empty">${escapeHtml(err.message || 'Тикети нису доступни. Покрените SQL миграцију за support_tickets.')}</p>`;
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
         document.getElementById('support-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const subject = document.getElementById('support-subject').value.trim();
@@ -142,12 +246,15 @@
                 const res = await ELDNEVNIK_API.sendSupportMessage(subject, message);
                 show(res.message || 'Порука је послата.', true);
                 e.target.reset();
+                loadTickets();
             } catch (err) {
                 show(err.message || 'Порука није послата.', false);
             } finally {
                 btn.disabled = false;
             }
         });
+
+        loadTickets();
     </script>
 </body>
 </html>
