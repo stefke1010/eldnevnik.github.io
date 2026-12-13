@@ -1,26 +1,26 @@
 (function () {
-    const SUPERSCRIPT_DIGITS = {
-        '0': '⁰',
-        '1': '¹',
-        '2': '²',
-        '3': '³',
-        '4': '⁴',
-        '5': '⁵',
-        '6': '⁶',
-        '7': '⁷',
-        '8': '⁸',
-        '9': '⁹'
+    const SUBSCRIPT_DIGITS = {
+        '0': '₀',
+        '1': '₁',
+        '2': '₂',
+        '3': '₃',
+        '4': '₄',
+        '5': '₅',
+        '6': '₆',
+        '7': '₇',
+        '8': '₈',
+        '9': '₉'
     };
 
     function formatClassName(rawName) {
         const value = String(rawName || '').trim();
         if (!value) return '';
 
-        // Претвара нпр. "VI-3" или "VI - 3" у "VI³"
+        // Претвара нпр. "VI-3" или "VI - 3" у "VI₃"
         return value.replace(/\s*-\s*(\d+)$/, (_, digits) =>
             digits
                 .split('')
-                .map(d => SUPERSCRIPT_DIGITS[d] || d)
+                .map(d => SUBSCRIPT_DIGITS[d] || d)
                 .join('')
         );
     }
