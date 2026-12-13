@@ -2626,3 +2626,115 @@ header.topbar, body header.topbar {
   /* desna kolona: lista se otvara ulevo da ne izađe iz ekrana */
   .filters-wrapper .group-item:nth-child(even) .custom-dropdown-menu { left: auto; right: 0; }
 }
+
+/* ============================================================================
+   HEADER — izgled kao na uzorku: gradijent teget → plava, mala slova (labele) iznad vrednosti,
+   profil sa ulogom i imenom desno, logo u desnom uglu, hover na svim elementima.
+   ============================================================================ */
+.topbar {
+  background: linear-gradient(90deg, #06214f 0%, #082b66 38%, #0c4089 72%, #0f4f9c 100%) !important;
+  border-bottom: 0 !important;
+  padding: 6px 14px !important;
+  min-height: 64px;
+  gap: 2px;
+}
+
+.topbar .logo-group { border-right: 0 !important; padding: 6px 12px 6px 4px; margin-right: 6px; border-radius: 8px; transition: background .15s ease; }
+.topbar .logo-group:hover { background: rgba(255, 255, 255, 0.12); }
+.topbar .logo, .topbar .logo a { font-size: 19px; font-weight: 600; letter-spacing: .2px; }
+
+/* Labele (ŠKOLA / GODINA / ODELJENJE / PREDMET) — sitna velika slova iznad vrednosti */
+.topbar .group-item > label {
+  font-size: 11px !important;
+  font-weight: 600;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: #7fb4f2 !important;
+  line-height: 1.2;
+}
+
+/* Vrednost u dropdown-u: čist beli tekst, bez okvira i pozadine */
+.topbar .custom-dropdown { min-width: 0; }
+.topbar .custom-dropdown-trigger {
+  background: transparent !important;
+  padding: 1px 2px !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  gap: 8px;
+  border-radius: 4px;
+}
+.topbar .custom-dropdown-trigger:hover,
+.topbar .custom-dropdown.open .custom-dropdown-trigger { background: transparent !important; }
+.topbar .custom-dropdown-arrow { font-size: 10px; opacity: .8; }
+
+/* Hover na svim grupama u headeru */
+@media (min-width: 769px) {
+  .topbar .filters-wrapper { margin-left: 4px; }
+  .topbar .filters-wrapper .group-item {
+    padding: 6px 14px;
+    margin: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0;
+    cursor: pointer;
+    transition: background .15s ease;
+  }
+  .topbar .filters-wrapper .group-item:first-child { border-radius: 8px 0 0 8px; }
+  .topbar .filters-wrapper .group-item:last-child { border-right: 0; border-radius: 0 8px 8px 0; }
+  .topbar .filters-wrapper .group-item:hover { background: rgba(255, 255, 255, 0.12); }
+  .topbar .filters-wrapper .group-item:has(.custom-dropdown.open) { background: rgba(255, 255, 255, 0.18); }
+}
+.topbar .custom-dropdown-menu .custom-dropdown-option:hover { background: #164a99 !important; }
+
+/* Desna strana: uloga (sitno) + ime, pa profilna slika */
+.topbar .user-profile { gap: 12px; margin-left: auto; padding: 2px 4px 2px 10px; border-radius: 10px; }
+.topbar .user-info { align-items: flex-end; gap: 1px; padding: 4px 8px; border-radius: 8px; cursor: default; transition: background .15s ease; }
+.topbar .user-info:hover { background: rgba(255, 255, 255, 0.12); }
+.topbar .user-role {
+  font-size: 11px !important;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  color: #7fb4f2 !important;
+}
+.topbar .user-name { font-size: 16px !important; font-weight: 500 !important; color: #fff; }
+.topbar .profile-circle {
+  width: 56px !important;
+  height: 56px !important;
+  margin-top: -2px !important;
+  margin-bottom: -12px !important;
+  border: 3px solid #ffffff !important;
+  background-color: #1a56a8;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.topbar .profile-circle:hover { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.28), 0 3px 10px rgba(0, 0, 0, .35); }
+
+/* Logo u desnom uglu */
+.topbar .header-logo {
+  display: flex;
+  align-items: center;
+  margin-left: 10px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  transition: background .15s ease, transform .15s ease;
+}
+.topbar .header-logo img { height: 40px; width: auto; display: block; }
+.topbar .header-logo:hover { background: rgba(255, 255, 255, 0.12); transform: scale(1.03); }
+
+.topbar .mobile-filters-btn { transition: background .15s ease; }
+.topbar .mobile-filters-btn:hover { background: #1f5bb5 !important; }
+
+@media (max-width: 1100px) { .topbar .header-logo img { height: 32px; } }
+@media (max-width: 768px) {
+  .topbar .header-logo { display: none; }
+  .topbar .profile-circle { width: 44px !important; height: 44px !important; margin-bottom: 0 !important; margin-top: 0 !important; }
+}
+
+/* Inicijali u krugu profila — centrirani */
+.topbar .profile-circle, .dropdown-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1;
+}
