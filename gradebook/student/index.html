@@ -474,16 +474,6 @@
 
             <div class="ref-modal-body">
                 <div class="ref-field-group">
-                    <label class="ref-label">Изабери једно од понуђених</label>
-                    <div class="preset-behavior-list" id="behavior-preset-list">
-                        <div class="preset-behavior-item" data-bpreset="Омета час">Омета час</div>
-                        <div class="preset-behavior-item" data-bpreset="Нема прибор">Нема прибор</div>
-                        <div class="preset-behavior-item" data-bpreset="Каснио 5 минута">Каснио 5 минута</div>
-                        <div class="preset-behavior-item link-style" data-bpreset="Вредан и примерен на часу">Вредан и примерен на часу</div>
-                    </div>
-                </div>
-
-                <div class="ref-field-group">
                     <label class="ref-label" for="behavior-note-date-input">Датум<span class="ref-req">*</span></label>
                     <div class="css-date-wrapper">
                         <input type="date" id="behavior-note-date-input" class="css-date-input">
@@ -500,7 +490,7 @@
 
                 <div class="ref-field-group">
                     <label class="ref-label" for="behavior-note-text-input">Напомена / Белешка о владању<span class="ref-req">*</span></label>
-                    <textarea id="behavior-note-text-input" class="ref-textarea" placeholder="Изаберите понуђену белешку или упишите своју..."></textarea>
+                    <textarea id="behavior-note-text-input" class="ref-textarea" placeholder="Упишите напомену..." rows="4"></textarea>
                 </div>
             </div>
 
@@ -801,11 +791,9 @@
             if (mood === 'позитивна') {
                 return `
                     <span class="activity-badge-svg pos">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4">
                             <circle cx="12" cy="12" r="9"></circle>
-                            <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
-                            <line x1="9" y1="9" x2="9.01" y2="9" stroke-width="2.8"></line>
-                            <line x1="15" y1="9" x2="15.01" y2="9" stroke-width="2.8"></line>
+                            <path d="M8 12.5l2.5 2.5 5-5" stroke-linecap="round" stroke-linejoin="round"></path>
                         </svg>
                         позитивна
                     </span>`;
@@ -813,25 +801,27 @@
             if (mood === 'негативна') {
                 return `
                     <span class="activity-badge-svg neg">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4">
                             <circle cx="12" cy="12" r="9"></circle>
-                            <path d="M16 16s-1.5-2-4-2-4 2-4 2"></path>
-                            <line x1="9" y1="9" x2="9.01" y2="9" stroke-width="2.8"></line>
-                            <line x1="15" y1="9" x2="15.01" y2="9" stroke-width="2.8"></line>
+                            <path d="M9 9l6 6M15 9l-6 6" stroke-linecap="round"></path>
                         </svg>
                         негативна
                     </span>`;
             }
             return `
                 <span class="activity-badge-svg neu">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4">
                         <circle cx="12" cy="12" r="9"></circle>
-                        <line x1="8.5" y1="15" x2="15.5" y2="15"></line>
-                        <line x1="9" y1="9" x2="9.01" y2="9" stroke-width="2.8"></line>
-                        <line x1="15" y1="9" x2="15.01" y2="9" stroke-width="2.8"></line>
+                        <path d="M8 12h8" stroke-linecap="round"></path>
                     </svg>
                     неутрална
                 </span>`;
+        }
+
+        function currentTeacherShortName() {
+            const u = ELDNEVNIK_API.getSession()?.user;
+            const full = u?.full_name || u?.username || '';
+            return window.ELDNEVNIK_LAYOUT?.formatShortName?.(full) || full || '—';
         }
 
         function syncSubjectOnesSnapshot() {
@@ -1017,6 +1007,10 @@
             document.querySelectorAll('[data-modal-avatar]').forEach(el => {
                 if (currentStudentAvatarUrl) {
                     el.style.backgroundImage = `url("${currentStudentAvatarUrl}")`;
+                    el.classList.add('has-photo');
+                } else {
+                    el.style.backgroundImage = '';
+                    el.classList.remove('has-photo');
                 }
             });
         }
@@ -1058,7 +1052,7 @@
                 <tr>
                     <td>${escapeHtml(formatDisplayDate(act.date))}</td>
                     <td>${renderActivityTypeSvg(act.mood)}</td>
-                    <td>${escapeHtml(act.note)}</td>
+                    <td>${escapeHtml(act.note)}${act.teacher ? `<div style="color:#64748b;font-size:0.75rem;margin-top:2px;">${escapeHtml(act.teacher)}</div>` : ''}</td>
                     <td>
                         <div class="row-btn-group">
                             <button type="button" class="mini-icon-btn" data-edit-act="${idx}">Измени</button>
@@ -1830,12 +1824,19 @@
                 return;
             }
 
-            const item = { mood: selectedMoodValue, date: dateVal, note: noteVal };
+            const item = {
+                mood: selectedMoodValue,
+                date: dateVal,
+                note: noteVal,
+                teacher: currentTeacherShortName()
+            };
             const editIdx = editingActivityIndex;
             closeModal('activity-modal');
 
             runWithPageLoader(() => {
                 if (editIdx !== null && state.activities[editIdx]) {
+                    // zadrži postojeћег наставника ако је већ уписан
+                    item.teacher = state.activities[editIdx].teacher || item.teacher;
                     state.activities[editIdx] = item;
                     editingActivityIndex = null;
                 } else {
@@ -1913,13 +1914,6 @@
         });
 
         // 4. Napomena / Beleška o vladanju
-        document.getElementById('behavior-preset-list')?.addEventListener('click', (e) => {
-            const item = e.target.closest('.preset-behavior-item[data-bpreset]');
-            if (!item) return;
-            const inp = document.getElementById('behavior-note-text-input');
-            inp.value = inp.value ? `${inp.value}, ${item.dataset.bpreset}` : item.dataset.bpreset;
-        });
-
         document.getElementById('save-behavior-note-modal')?.addEventListener('click', () => {
             const dateVal = document.getElementById('behavior-note-date-input').value || todayIsoDate();
             const textVal = document.getElementById('behavior-note-text-input').value.trim();
