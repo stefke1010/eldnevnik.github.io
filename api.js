@@ -164,12 +164,17 @@ const ELDNEVNIK_API = {
       ...(options.headers || {})
     };
 
-    const res = await fetch(`${this.baseUrl}${endpoint}`, {
-      ...options,
-      headers
-    });
-
-    const data = await res.json().catch(() => ({}));
+    this.pendingRequests = (this.pendingRequests || 0) + 1;
+    let res, data;
+    try {
+      res = await fetch(`${this.baseUrl}${endpoint}`, {
+        ...options,
+        headers
+      });
+      data = await res.json().catch(() => ({}));
+    } finally {
+      this.pendingRequests = Math.max(0, (this.pendingRequests || 1) - 1);
+    }
 
     // Истекла/неважећа сесија → назад на пријаву (осим током саме пријаве)
     if (res.status === 401 && !endpoint.startsWith("/api/login") && token) {
