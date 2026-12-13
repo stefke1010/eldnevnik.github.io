@@ -104,32 +104,6 @@
         <div class="gradebook-grid" id="gradebook-grid">
             <div class="gradebook-empty">Нема учитаних ученика из базе.</div>
         </div>
-        <div class="ref-modal-backdrop" id="add-student-roster-modal">
-            <div class="ref-modal-card">
-                <div class="ref-modal-banner">
-                    <button type="button" class="ref-modal-close" data-close-roster-modal="1">&times;</button>
-                    <div class="ref-modal-student-name">Додавање ученика у изабрано одељење</div>
-                </div>
-                <div class="ref-modal-body">
-                    <div class="ref-field-group">
-                        <label class="ref-label" for="roster-new-student-name">Име и презиме ученика<span class="ref-req">*</span></label>
-                        <input type="text" id="roster-new-student-name" class="ref-input" placeholder="нпр. Марко Марковић" maxlength="160">
-                    </div>
-                    <div class="ref-field-group">
-                        <label class="ref-label" for="roster-new-student-note">Напомена</label>
-                        <input type="text" id="roster-new-student-note" class="ref-input" placeholder="Основно образовање" maxlength="300">
-                    </div>
-                    <div class="ref-field-group">
-                        <label class="ref-label" for="roster-new-student-photo">Профилна слика (необавезно)</label>
-                        <input type="file" id="roster-new-student-photo" class="ref-input" accept="image/jpeg,image/png,image/webp">
-                    </div>
-                </div>
-                <div class="ref-modal-footer">
-                    <button type="button" class="ref-cancel-btn" data-close-roster-modal="1">Одустани</button>
-                    <button type="button" class="ref-save-btn" id="save-roster-new-student">Сачувај ученика</button>
-                </div>
-            </div>
-        </div>
         <footer class="system-footer"><span>Школска 2026/2027. година • I полугодиште</span></footer>
     </main>
 
@@ -195,41 +169,12 @@
         }
 
         const addStudentBtn = document.getElementById('open-add-student-roster-btn');
-        const addStudentModal = document.getElementById('add-student-roster-modal');
-        const closeAddStudentModal = () => addStudentModal?.classList.remove('open');
-        document.querySelectorAll('[data-close-roster-modal]').forEach(btn => btn.addEventListener('click', closeAddStudentModal));
+        // Додавање ученика иде искључиво преко Подешавања (форма са ЈМБГ-ом и подацима о родитељима)
         addStudentBtn?.addEventListener('click', () => {
-            if (!window.getSelectedClassId()) return alert('Прво изаберите одељење.');
-            document.getElementById('roster-new-student-name').value = '';
-            document.getElementById('roster-new-student-note').value = 'Основно образовање';
-            document.getElementById('roster-new-student-photo').value = '';
-            addStudentModal?.classList.add('open');
-        });
-        document.getElementById('save-roster-new-student')?.addEventListener('click', async () => {
-            const fullName = document.getElementById('roster-new-student-name').value.trim();
-            const note = document.getElementById('roster-new-student-note').value.trim() || 'Основно образовање';
             const classId = window.getSelectedClassId();
-            if (!fullName) return alert('Унесите име и презиме ученика.');
             if (!classId) return alert('Прво изаберите одељење.');
-            const saveBtn = document.getElementById('save-roster-new-student');
-            saveBtn.disabled = true; saveBtn.textContent = 'Чување...';
-            try {
-                const created = await ELDNEVNIK_API.createStudent({ full_name: fullName, class_id: classId, note });
-                const photo = document.getElementById('roster-new-student-photo').files[0];
-                if (photo && created?.student?.id) {
-                    try {
-                        const image = await ELDNEVNIK_API.resizeImageFile(photo);
-                        await ELDNEVNIK_API.setStudentAvatar(created.student.id, { image, classId });
-                    } catch (photoErr) {
-                        alert('Ученик је додат, али слика није сачувана: ' + (photoErr.message || photoErr));
-                    }
-                }
-                closeAddStudentModal();
-                await loadGradebookData();
-            } catch (err) {
-                console.error('Грешка при додавању ученика:', err);
-                alert(err.message || 'Није могуће додати ученика.');
-            } finally { saveBtn.disabled = false; saveBtn.textContent = 'Сачувај ученика'; }
+            const f = window.getSelectedFilters ? window.getSelectedFilters() : {};
+            window.location.href = `/settings?section=student&classId=${encodeURIComponent(classId)}&schoolId=${encodeURIComponent(f.schoolId || '')}`;
         });
 
         // Дугме "Додај ученика": администратор или одељенски старешина изабраног одељења (без мрежног позива).
