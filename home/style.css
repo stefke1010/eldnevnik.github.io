@@ -906,14 +906,16 @@ header.topbar {
   visibility: visible;
 }
 
-.loader {
-  width: 50px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 8px solid #8cc5ff;
-  animation:
-    l20-1 0.8s infinite linear alternate,
-    l20-2 1.6s infinite linear;
+.loader-svg {
+  width: 64px;
+  height: 64px;
+  display: block;
+  animation: loader-spin 0.9s linear infinite;
+  transform-origin: 50% 50%;
+}
+
+@keyframes loader-spin {
+  to { transform: rotate(360deg); }
 }
 
 @keyframes l20-1 {
