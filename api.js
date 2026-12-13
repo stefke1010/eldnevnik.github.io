@@ -139,6 +139,14 @@ const ELDNEVNIK_API = {
     );
   },
 
+  // Дугме "Додај ученика": администратор, или одељенски старешина изабраног одељења
+  canAddStudents(classId) {
+    if (this.isAdmin()) return true;
+    const { user, permissions } = this.getSession();
+    if (!classId || !user || user.role === "ДИРЕКТОР") return false;
+    return permissions.some((p) => String(p.class_id) === String(classId) && Boolean(p.is_homeroom_teacher));
+  },
+
   isHomeroomForClass(classId) {
     if (this.isAdminOrDirector()) return true;
     if (!classId) return false;
