@@ -1423,19 +1423,100 @@ app.post("/api/support", requireUser, async (req, res) => {
     return res.status(400).json({ error: "Унесите наслов и текст поруке за подршку." });
   }
 
-  console.log("[SUPPORT TICKET]", {
+  const row = {
     user_id: req.user.id,
-    username: req.user.username,
-    full_name: req.user.full_name,
+    username: req.user.username || null,
+    full_name: req.user.full_name || null,
     subject,
     message,
-    created_at: new Date().toISOString()
-  });
+    status: "open",
+    admin_reply: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  };
 
-  return res.status(201).json({
-    success: true,
-    message: "Порука подршци је успешно забележена."
-  });
+  // Pokušaj upis u Supabase tabelu support_tickets (vidi SQL migraciju ispod).
+  try {
+    const { data, error } = await supabase
+      .from("support_tickets")
+      .insert([row])
+      .select("id, subject, status, created_at")
+      .single();
+
+    if (error) throw error;
+
+    console.log("[SUPPORT TICKET SAVED]", { id: data.id, user_id: row.user_id, subject });
+    return res.status(201).json({
+      success: true,
+      message: "Порука подршци је успешно послата.",
+      ticket: data
+    });
+  } catch (err) {
+    // Fallback: log + in-memory (ako tabela još ne postoji)
+    console.error("[SUPPORT TICKET] DB error, fallback log:", err.message || err);
+    console.log("[SUPPORT TICKET]", row);
+    return res.status(201).json({
+      success: true,
+      message: "Порука подршци је забележена. (Напомена: табела support_tickets није доступна — покрените SQL миграцију.)",
+      warning: "support_tickets_missing"
+    });
+  }
+});
+
+// Korisnik vidi svoje tikete
+app.get("/api/support/my", requireUser, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from("support_tickets")
+      .select("id, subject, message, status, admin_reply, created_at, updated_at")
+      .eq("user_id", req.user.id)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return res.json({ tickets: data || [] });
+  } catch (err) {
+    return res.status(503).json({ error: "Табела support_tickets није доступна: " + (err.message || err), tickets: [] });
+  }
+});
+
+// Admin: svi tiketi
+app.get("/api/support/all", requireUser, requireAdmin, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from("support_tickets")
+      .select("id, user_id, username, full_name, subject, message, status, admin_reply, created_at, updated_at")
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (error) throw error;
+    return res.json({ tickets: data || [] });
+  } catch (err) {
+    return res.status(503).json({ error: "Табела support_tickets није доступна: " + (err.message || err), tickets: [] });
+  }
+});
+
+// Admin: odgovor na tiket
+app.post("/api/support/:id/reply", requireUser, requireAdmin, async (req, res) => {
+  const id = req.params.id;
+  const reply = String(req.body.reply || "").trim();
+  const status = String(req.body.status || "answered").trim();
+  if (!reply) return res.status(400).json({ error: "Унесите одговор." });
+
+  try {
+    const { data, error } = await supabase
+      .from("support_tickets")
+      .update({
+        admin_reply: reply,
+        status,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", id)
+      .select("id, subject, status, admin_reply, updated_at")
+      .single();
+    if (error) throw error;
+    return res.json({ success: true, ticket: data });
+  } catch (err) {
+    return res.status(503).json({ error: "Одговор није сачуван: " + (err.message || err) });
+  }
 });
 
 // ============================================================================
