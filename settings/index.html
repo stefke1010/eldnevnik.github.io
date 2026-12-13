@@ -89,7 +89,7 @@
 </style>
 </head>
 <body>
-    <div class="loader-overlay active" id="page-loader"><div class="loader"></div></div>
+    <div class="loader-overlay active" id="page-loader"><svg class="loader-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke="#051874ff" stroke-width="12" fill="none" stroke-dasharray="48 14.8" stroke-dashoffset="24" /></svg></div>
 
     <header class="topbar">
         <div class="group-item logo-group">
@@ -221,6 +221,14 @@
                     <label for="subject-name-input">Назив предмета *</label>
                     <input type="text" id="subject-name-input" required placeholder="нпр. Математика">
                 </div>
+                <div class="field-group">
+                    <label for="subject-school-select">Школа *</label>
+                    <select id="subject-school-select" required></select>
+                </div>
+                <div class="field-group">
+                    <label for="subject-classes-select">Одељења * (Ctrl/⌘ за више)</label>
+                    <select id="subject-classes-select" multiple size="6" required></select>
+                </div>
                 <div class="admin-modal-footer">
                     <button type="button" class="btn-reset" data-close-modal="subject-modal">Откажи</button>
                     <button type="submit" class="btn-save">Сачувај предмет</button>
@@ -245,12 +253,8 @@
                     <select id="class-school-select" required></select>
                 </div>
                 <div class="field-group">
-                    <label for="class-year-input">Школска година</label>
-                    <input type="text" id="class-year-input" value="2026/2027">
-                </div>
-                <div class="field-group">
-                    <label for="class-education-input">Ниво образовања</label>
-                    <input type="text" id="class-education-input" value="основно образовање">
+                    <label for="class-year-select">Школска година</label>
+                    <select id="class-year-select"></select>
                 </div>
                 <div class="admin-modal-footer">
                     <button type="button" class="btn-reset" data-close-modal="class-modal">Откажи</button>
@@ -371,19 +375,6 @@
                 `).join('');
             }
 
-            document.getElementById('open-subject-modal-btn')?.addEventListener('click', () => openModal('subject-modal'));
-            document.getElementById('open-class-modal-btn')?.addEventListener('click', () => openModal('class-modal'));
-
-            document.getElementById('add-subject-form')?.addEventListener('submit', (e) => {
-                e.preventDefault();
-                showToast('Додавање предмета још није повезано са сервером — унос се за сада ради директно у Supabase табели subjects.', true);
-                closeModal('subject-modal');
-            });
-            document.getElementById('add-class-form')?.addEventListener('submit', (e) => {
-                e.preventDefault();
-                showToast('Додавање одељења још није повезано са сервером — унос се за сада ради директно у Supabase табели classes.', true);
-                closeModal('class-modal');
-            });
             let adminOverview = { schools: [], classes: [], subjects: [] };
             const userSchool = document.getElementById('user-school-select');
             const userClasses = document.getElementById('user-classes-select');
@@ -437,6 +428,72 @@
                 refreshUserAssignmentOptions();
             });
             userClasses?.addEventListener('change', refreshUserAssignmentOptions);
+
+            // ---- Додај предмет / одељење (само администратор) ----
+            const subjectSchool = document.getElementById('subject-school-select');
+            const subjectClasses = document.getElementById('subject-classes-select');
+            const classSchool = document.getElementById('class-school-select');
+            const classYear = document.getElementById('class-year-select');
+
+            async function adminPost(url, body) {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ELDNEVNIK_API.getToken()}` },
+                    body: JSON.stringify(body)
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || 'Радња није успела.');
+                return data;
+            }
+            function refreshSubjectClassOptions() {
+                const classes = adminOverview.classes.filter(c => String(c.school_id) === subjectSchool.value);
+                fillOptions(subjectClasses, classes, '', selectedValues(subjectClasses));
+            }
+            subjectSchool?.addEventListener('change', refreshSubjectClassOptions);
+
+            document.getElementById('open-subject-modal-btn')?.addEventListener('click', async () => {
+                openModal('subject-modal');
+                try {
+                    await loadUserAssignmentData();
+                    fillOptions(subjectSchool, adminOverview.schools || [], 'Одаберите школу');
+                    refreshSubjectClassOptions();
+                } catch (error) { showToast(error.message, true); }
+            });
+            document.getElementById('open-class-modal-btn')?.addEventListener('click', async () => {
+                openModal('class-modal');
+                try {
+                    await loadUserAssignmentData();
+                    fillOptions(classSchool, adminOverview.schools || [], 'Одаберите школу');
+                    fillOptions(classYear, (adminOverview.school_years || []).map(y => ({ id: y.id, name: y.label || y.name })), 'Без школске године');
+                } catch (error) { showToast(error.message, true); }
+            });
+
+            document.getElementById('add-subject-form')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                try {
+                    const result = await adminPost('/api/admin/subjects', {
+                        name: document.getElementById('subject-name-input').value.trim(),
+                        school_id: subjectSchool.value,
+                        class_ids: selectedValues(subjectClasses)
+                    });
+                    showToast(`Предмет је додат (${(result.subjects || []).length} одељ.).`);
+                    e.target.reset();
+                    closeModal('subject-modal');
+                } catch (error) { showToast(error.message, true); }
+            });
+            document.getElementById('add-class-form')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                try {
+                    await adminPost('/api/admin/classes', {
+                        name: document.getElementById('class-name-input').value.trim(),
+                        school_id: classSchool.value,
+                        school_year_id: classYear.value || null
+                    });
+                    showToast('Одељење је додато.');
+                    e.target.reset();
+                    closeModal('class-modal');
+                } catch (error) { showToast(error.message, true); }
+            });
 
             document.getElementById('open-user-modal-btn')?.addEventListener('click', async () => {
                 openModal('user-modal');
