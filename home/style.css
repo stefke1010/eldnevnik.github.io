@@ -2707,24 +2707,15 @@ header.topbar, body header.topbar {
 }
 .topbar .profile-circle:hover { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.28), 0 3px 10px rgba(0, 0, 0, .35); }
 
-/* Logo u desnom uglu */
-.topbar .header-logo {
-  display: flex;
-  align-items: center;
-  margin-left: 10px;
-  padding: 3px 8px;
-  border-radius: 8px;
-  transition: background .15s ease, transform .15s ease;
-}
-.topbar .header-logo img { height: 40px; width: auto; display: block; }
-.topbar .header-logo:hover { background: rgba(255, 255, 255, 0.12); transform: scale(1.03); }
+/* Logo (slika) na mestu tekstualnog logoa */
+.topbar .logo a { display: flex; align-items: center; }
+.topbar .brand-logo-img { height: 52px; width: auto; display: block; }
 
 .topbar .mobile-filters-btn { transition: background .15s ease; }
 .topbar .mobile-filters-btn:hover { background: #1f5bb5 !important; }
 
-@media (max-width: 1100px) { .topbar .header-logo img { height: 32px; } }
 @media (max-width: 768px) {
-  .topbar .header-logo { display: none; }
+  .topbar .brand-logo-img { height: 36px; }
   .topbar .profile-circle { width: 44px !important; height: 44px !important; margin-bottom: 0 !important; margin-top: 0 !important; }
 }
 
@@ -2737,4 +2728,18 @@ header.topbar, body header.topbar {
   font-weight: 600;
   font-size: 17px;
   line-height: 1;
+}
+
+/* Profilna slika preko cele visine headera (dodiruje gornju i donju ivicu) */
+@media (min-width: 769px) {
+  .topbar { min-height: 76px; padding-top: 6px !important; padding-bottom: 6px !important; }
+  .topbar .user-profile { padding-top: 0; padding-bottom: 0; align-self: stretch; }
+  .topbar .profile-circle {
+    width: 76px !important;
+    height: 76px !important;
+    margin: -6px 0 -6px 0 !important;
+    font-size: 22px;
+    align-self: center;
+  }
+  .topbar .profile-dropdown { top: 80px; }
 }
