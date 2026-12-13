@@ -378,19 +378,15 @@
             currentUser = user;
 
             // "Подешавања" (администрација) видљива је само администратору
-            if (!ELDNEVNIK_API.isAdmin()) {
+            if (!ELDNEVNIK_API.canOpenSettings()) {
                 document.querySelectorAll('a[href="/settings"]').forEach((a) => { a.style.display = 'none'; });
             }
 
-            // Logo u desnom uglu headera
-            document.querySelectorAll('.topbar').forEach((bar) => {
-                if (bar.querySelector('.header-logo')) return;
-                const logo = document.createElement('a');
-                logo.className = 'header-logo';
-                logo.href = '/home';
-                logo.title = 'elDnevnik';
-                logo.innerHTML = '<img src="/logo-header.png" alt="elDnevnik — електронски дневник" width="150" height="40">';
-                bar.appendChild(logo);
+            // Logo (slika) na mestu tekstualnog logoa
+            document.querySelectorAll('.topbar .logo a').forEach((a) => {
+                if (a.querySelector('img')) return;
+                a.title = 'elDnevnik';
+                a.innerHTML = '<img src="/logo-header.png" alt="elDnevnik — електронски дневник" class="brand-logo-img">';
             });
 
             setupCustomDropdowns();
