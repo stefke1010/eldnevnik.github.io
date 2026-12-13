@@ -96,6 +96,26 @@ header.topbar {
     font-weight: 600;
 }
 
+.custom-dropdown-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.85rem 0.65rem;
+    color: #64748b;
+    font-size: 0.82rem;
+}
+
+.custom-dropdown-loading .dd-spin {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #cbd5e1;
+    border-top-color: #082b66;
+    border-radius: 50%;
+    animation: loader-spin 0.7s linear infinite;
+    flex-shrink: 0;
+}
+
 .sr-only-select {
     display: none !important;
 }
@@ -658,6 +678,16 @@ header.topbar {
     align-items: center;
     justify-content: center;
     color: #256396;
+    overflow: hidden;
+    position: relative;
+}
+
+/* Kada postoji profilna, sakrij SVG čovekuljka ispod */
+.ref-modal-avatar.has-photo svg {
+    display: none !important;
+}
+.ref-modal-avatar.has-photo {
+    background-color: transparent;
 }
 
 .ref-modal-student-name {
@@ -943,6 +973,9 @@ header.topbar {
   color: #ffffff;
   position: relative;
   z-index: 20;
+  min-height: 48px;
+  height: auto;
+  overflow: visible;
 }
 
 .logo {
@@ -1151,37 +1184,45 @@ header.topbar {
   letter-spacing: 0.8px;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.8);
+  line-height: 1.15;
 }
 
 .user-name {
-  font-size: 16px;
-  font-weight: 300;
+  font-size: 14px;
+  font-weight: 400;
   letter-spacing: 0.2px;
   color: #ffffff;
+  line-height: 1.2;
 }
 
 .profile-circle {
-  width: 60px;
-  height: 60px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background-color: #164496;
   background-size: cover;
   background-position: center;
   border: 2px solid #ffffff;
   cursor: pointer;
-  margin-top: -6px;
-  margin-bottom: -14px;
+  margin: 0;
   position: relative;
   z-index: 25;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1;
 }
 
 .profile-dropdown {
   display: flex;
   flex-direction: column;
   position: absolute;
-  top: 62px;
+  top: calc(100% + 8px);
   right: 0;
   background-color: #ffffff;
   border: 1px solid #d1d5db;
@@ -2695,28 +2736,28 @@ header.topbar, body header.topbar {
   letter-spacing: 1.1px;
   color: #7fb4f2 !important;
 }
-.topbar .user-name { font-size: 16px !important; font-weight: 500 !important; color: #fff; }
+.topbar .user-name { font-size: 14px !important; font-weight: 500 !important; color: #fff; line-height: 1.2; }
 .topbar .profile-circle {
-  width: 56px !important;
-  height: 56px !important;
-  margin-top: -2px !important;
-  margin-bottom: -12px !important;
-  border: 3px solid #ffffff !important;
+  width: 36px !important;
+  height: 36px !important;
+  margin: 0 !important;
+  border: 2px solid #ffffff !important;
   background-color: #1a56a8;
   transition: transform .15s ease, box-shadow .15s ease;
+  font-size: 12px !important;
 }
-.topbar .profile-circle:hover { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.28), 0 3px 10px rgba(0, 0, 0, .35); }
+.topbar .profile-circle:hover { transform: scale(1.05); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28), 0 2px 8px rgba(0, 0, 0, .3); }
 
-/* Logo (slika) na mestu tekstualnog logoa */
+/* Logo (slika) na mestu tekstualnog logoa — stane u header, ne širi header */
 .topbar .logo a { display: flex; align-items: center; }
-.topbar .brand-logo-img { height: 52px; width: auto; display: block; }
+.topbar .brand-logo-img { height: 34px; width: auto; display: block; }
 
 .topbar .mobile-filters-btn { transition: background .15s ease; }
 .topbar .mobile-filters-btn:hover { background: #1f5bb5 !important; }
 
 @media (max-width: 768px) {
-  .topbar .brand-logo-img { height: 36px; }
-  .topbar .profile-circle { width: 44px !important; height: 44px !important; margin-bottom: 0 !important; margin-top: 0 !important; }
+  .topbar .brand-logo-img { height: 30px; }
+  .topbar .profile-circle { width: 32px !important; height: 32px !important; margin: 0 !important; }
 }
 
 /* Inicijali u krugu profila — centrirani */
@@ -2726,20 +2767,20 @@ header.topbar, body header.topbar {
   justify-content: center;
   color: #ffffff;
   font-weight: 600;
-  font-size: 17px;
+  font-size: 12px;
   line-height: 1;
 }
 
-/* Profilna slika preko cele visine headera (dodiruje gornju i donju ivicu) */
+/* Header ostaje kompaktan; profilna STANE u header (ne obrnuto) */
 @media (min-width: 769px) {
-  .topbar { min-height: 76px; padding-top: 6px !important; padding-bottom: 6px !important; }
-  .topbar .user-profile { padding-top: 0; padding-bottom: 0; align-self: stretch; }
+  .topbar { min-height: 48px; padding-top: 6px !important; padding-bottom: 6px !important; }
+  .topbar .user-profile { padding-top: 0; padding-bottom: 0; align-items: center; }
   .topbar .profile-circle {
-    width: 76px !important;
-    height: 76px !important;
-    margin: -6px 0 -6px 0 !important;
-    font-size: 22px;
+    width: 36px !important;
+    height: 36px !important;
+    margin: 0 !important;
+    font-size: 12px !important;
     align-self: center;
   }
-  .topbar .profile-dropdown { top: 80px; }
+  .topbar .profile-dropdown { top: calc(100% + 8px); }
 }
