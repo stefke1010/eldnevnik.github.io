@@ -139,6 +139,13 @@ const ELDNEVNIK_API = {
     );
   },
 
+  // Страница Подешавања: администратор (све) или одељенски старешина (само додавање ученика)
+  canOpenSettings() {
+    if (this.isAdmin()) return true;
+    const { user, permissions } = this.getSession();
+    return Boolean(user && user.role !== "ДИРЕКТОР" && permissions.some((p) => p.is_homeroom_teacher));
+  },
+
   // Дугме "Додај ученика": администратор, или одељенски старешина изабраног одељења
   canAddStudents(classId) {
     if (this.isAdmin()) return true;
@@ -326,6 +333,16 @@ const ELDNEVNIK_API = {
   // ==========================================================================
   async getStudent(studentId) {
     return this.request(`/api/students/${encodeURIComponent(studentId)}`);
+  },
+
+  async updateStudent(studentId, payload) {
+    const data = await this.request(`/api/students/${encodeURIComponent(studentId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload)
+    });
+    const cls = data?.student?.class_id;
+    if (cls) this._clearStudentsCache(cls);
+    return data;
   },
 
   async createStudent(payload) {
