@@ -1450,6 +1450,9 @@
                 return;
             }
 
+            if (tab === 'contacts') { renderContactsTab(box); return; }
+            if (tab === 'success') { renderSuccessTab(box); return; }
+
             const labels = {
                 contacts: 'Контакти',
                 subjects: 'Предмети',
@@ -1478,6 +1481,116 @@
             syncModalStudentHeader();
         }
 
+        let currentStudentRecord = null;
+        let canEditStudentPrivate = false;
+
+        function gradeCategory(avg) {
+            if (avg >= 4.5) return 'Одличан (5)';
+            if (avg >= 3.5) return 'Врлодобар (4)';
+            if (avg >= 2.5) return 'Добар (3)';
+            if (avg >= 1.5) return 'Довољан (2)';
+            return 'Недовољан (1)';
+        }
+
+        function renderContactsTab(box) {
+            const st = currentStudentRecord || {};
+            const hasPrivate = ['jmbg', 'address', 'parent1_name', 'parent1_phone', 'parent1_email', 'parent2_name', 'parent2_phone', 'parent2_email'].some(k => k in st);
+            if (!hasPrivate) {
+                box.innerHTML = '<div class="absence-empty">Лични подаци и контакти родитеља доступни су само одељенском старешини и администратору.</div>';
+                return;
+            }
+            const row = (label, value, href) => `<div class="contact-row"><span>${label}</span><strong>${value ? (href ? `<a href="${href}${escapeHtml(value)}">${escapeHtml(value)}</a>` : escapeHtml(value)) : '—'}</strong></div>`;
+            const parent = (n) => `
+                <div class="contact-card">
+                    <h5>Родитељ / старатељ ${n}</h5>
+                    ${row('Име и презиме', st[`parent${n}_name`])}
+                    ${row('Телефон', st[`parent${n}_phone`], 'tel:')}
+                    ${row('Имејл', st[`parent${n}_email`], 'mailto:')}
+                </div>`;
+            box.innerHTML = `
+                <style>
+                    .contact-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:.9rem; }
+                    .contact-card { border:1px solid #e2e8f0; border-radius:8px; padding:.9rem 1rem; background:#fff; }
+                    .contact-card h5 { margin:0 0 .6rem; font-size:.85rem; color:#0f4c93; text-transform:uppercase; letter-spacing:.5px; }
+                    .contact-row { display:flex; justify-content:space-between; gap:.8rem; padding:.3rem 0; border-bottom:1px solid #f1f5f9; font-size:.88rem; }
+                    .contact-row span { color:#64748b; } .contact-row a { color:#0f4c93; text-decoration:none; }
+                    .contact-edit-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:.6rem .9rem; margin-top:1rem; }
+                    .contact-edit-form label { display:flex; flex-direction:column; gap:.25rem; font-size:.8rem; font-weight:600; color:#334155; }
+                    .contact-edit-form input { padding:.45rem .6rem; border:1px solid #cbd5e1; border-radius:6px; font:inherit; font-weight:400; }
+                    .contact-actions { display:flex; gap:.5rem; margin-top:.9rem; }
+                </style>
+                <div class="contact-grid">
+                    <div class="contact-card">
+                        <h5>Подаци о ученику</h5>
+                        ${row('ЈМБГ', st.jmbg)}
+                        ${row('Адреса', st.address)}
+                    </div>
+                    ${parent(1)}
+                    ${parent(2)}
+                </div>
+                ${canEditStudentPrivate ? '<div class="contact-actions"><button type="button" class="mini-icon-btn" id="contacts-edit-btn">Измени податке</button></div><form id="contacts-edit-form" class="contact-edit-form" style="display:none"></form>' : ''}`;
+
+            const editBtn = box.querySelector('#contacts-edit-btn');
+            editBtn?.addEventListener('click', () => {
+                const form = box.querySelector('#contacts-edit-form');
+                const f = (name, label, type = 'text') => `<label>${label}<input type="${type}" name="${name}" value="${escapeHtml(st[name] || '')}" maxlength="200"></label>`;
+                form.innerHTML = f('jmbg', 'ЈМБГ') + f('address', 'Адреса') +
+                    f('parent1_name', 'Родитељ 1 — име и презиме') + f('parent1_phone', 'Родитељ 1 — телефон', 'tel') + f('parent1_email', 'Родитељ 1 — имејл', 'email') +
+                    f('parent2_name', 'Родитељ 2 — име и презиме') + f('parent2_phone', 'Родитељ 2 — телефон', 'tel') + f('parent2_email', 'Родитељ 2 — имејл', 'email') +
+                    '<div class="contact-actions" style="grid-column:1/-1"><button type="submit" class="mini-icon-btn">Сачувај</button><button type="button" class="mini-icon-btn" id="contacts-cancel-btn">Откажи</button></div>';
+                form.style.display = 'grid';
+                form.querySelector('#contacts-cancel-btn').addEventListener('click', () => { form.style.display = 'none'; });
+                form.onsubmit = async (e) => {
+                    e.preventDefault();
+                    const payload = Object.fromEntries(new FormData(form).entries());
+                    try {
+                        const res = await ELDNEVNIK_API.updateStudent(studentId, payload);
+                        currentStudentRecord = { ...currentStudentRecord, ...res.student };
+                        renderSecondaryTab('contacts');
+                    } catch (err) { alert(err.message || 'Измена није успела.'); }
+                };
+            });
+        }
+
+        function renderSuccessTab(box) {
+            let sem = { 1: [0, 0], 2: [0, 0] };
+            MONTHS.forEach(m => (state.gradesByMonth[m.key] || []).forEach(g => {
+                const v = Number(g.value);
+                if (!Number.isNaN(v)) { sem[m.sem][0] += v; sem[m.sem][1]++; }
+            }));
+            const avg = (k) => sem[k][1] ? sem[k][0] / sem[k][1] : null;
+            const total = (sem[1][1] + sem[2][1]) ? (sem[1][0] + sem[2][0]) / (sem[1][1] + sem[2][1]) : null;
+            const periods = [['kp1', 'Први класификациони период (КП 1)'], ['kp2', 'Други класификациони период (КП 2)'], ['sem1', 'I полугодиште'], ['sem2', 'II полугодиште']];
+            const rows = periods.map(([key, label]) => {
+                const it = state.concluded[key] || {};
+                const has = it.grade && it.grade !== '-';
+                const n = Number(it.grade);
+                const cls = has ? (n === 1 ? 'grade-fail' : 'grade-pass') : '';
+                return `<tr><td>${label}</td><td>${has ? `<span class="grade-pill ${cls}">${escapeHtml(String(it.grade))}</span>` : '—'}</td><td>${escapeHtml(it.note || '')}</td><td>${escapeHtml(it.date || '')}</td></tr>`;
+            }).join('');
+            const finals = ['sem1', 'sem2'].map(k => Number(state.concluded[k]?.grade)).filter(n => !Number.isNaN(n) && n > 0);
+            const finalAvg = finals.length ? finals.reduce((a, b) => a + b, 0) / finals.length : null;
+            const fmt = (v) => v == null ? '—' : v.toFixed(2);
+            box.innerHTML = `
+                <style>
+                    .success-table { width:100%; border-collapse:collapse; font-size:.88rem; margin-bottom:1rem; }
+                    .success-table th, .success-table td { border:1px solid #e2e8f0; padding:.5rem .7rem; text-align:left; }
+                    .success-table th { background:#f8fafc; color:#334155; }
+                    .success-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:.8rem; }
+                    .success-box { background:#082b66; color:#fff; border-radius:8px; padding:.9rem 1rem; }
+                    .success-box span { display:block; font-size:.75rem; letter-spacing:.6px; text-transform:uppercase; color:#9cc4f5; }
+                    .success-box strong { font-size:1.35rem; }
+                </style>
+                <h4 style="margin:0 0 .6rem">Закључне оцене</h4>
+                <table class="success-table"><thead><tr><th>Период</th><th>Оцена</th><th>Напомена</th><th>Датум</th></tr></thead><tbody>${rows}</tbody></table>
+                <div class="success-summary">
+                    <div class="success-box"><span>Просек оцена (I пол.)</span><strong>${fmt(avg(1))}</strong></div>
+                    <div class="success-box"><span>Просек оцена (II пол.)</span><strong>${fmt(avg(2))}</strong></div>
+                    <div class="success-box"><span>Просек свих оцена</span><strong>${fmt(total)}</strong></div>
+                    <div class="success-box"><span>Општи успех (по закључним)</span><strong>${finalAvg == null ? '—' : `${gradeCategory(finalAvg)}`}</strong>${finalAvg == null ? '' : `<span style="margin-top:.2rem">просек закључних: ${fmt(finalAvg)}</span>`}</div>
+                </div>`;
+        }
+
         async function loadStudentDetails() {
             // Сви мрежни захтеви крећу ОДМАХ и истовремено (раније су ишли један за другим).
             const statePromise = fetchServerStudentState();
@@ -1497,6 +1610,8 @@
                     const st = rec?.student;
                     if (st) {
                         currentStudentClassId = st.class_id ? String(st.class_id) : '';
+                        currentStudentRecord = st;
+                        canEditStudentPrivate = Boolean(rec.can_edit_private);
                         current = {
                             id: st.id,
                             fullName: st.full_name || st.fullName || st.name || 'Ученик',
