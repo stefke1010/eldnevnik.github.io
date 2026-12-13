@@ -58,6 +58,17 @@
         return order === 'last_first' ? `${parts.slice(1).join(' ')} ${parts[0]}` : parts.join(' ');
     }
 
+    /** "Стефан Михајловић" -> "С. Михајловић" */
+    function formatShortName(fullName) {
+        const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return '';
+        if (parts.length === 1) return parts[0];
+        const first = parts[0];
+        const last = parts[parts.length - 1];
+        const initial = first.charAt(0).toUpperCase();
+        return `${initial}. ${last}`;
+    }
+
     function getInitials(name) {
         return String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2)
             .map((p) => p[0].toUpperCase()).join('') || 'ЕД';
@@ -165,6 +176,12 @@
         });
     }
 
+    function showDropdownLoading(wrapper) {
+        const menuEl = wrapper?.querySelector('.custom-dropdown-menu');
+        if (!menuEl) return;
+        menuEl.innerHTML = '<div class="custom-dropdown-loading"><span class="dd-spin" aria-hidden="true"></span><span>Учитавање...</span></div>';
+    }
+
     function setupCustomDropdowns() {
         document.querySelectorAll('.custom-dropdown').forEach((wrapper) => {
             const trigger = wrapper.querySelector('.custom-dropdown-trigger');
@@ -173,10 +190,38 @@
                 const willOpen = !wrapper.classList.contains('open');
                 closeAllDropdowns();
                 $('profile-menu')?.classList.remove('open', 'active');
-                if (willOpen) wrapper.classList.add('open');
+                if (!willOpen) return;
+
+                wrapper.classList.add('open');
+
+                // Ako filteri još nisu spremni, prikaži loading ring pa osveži meni kad stignu podaci
+                const selectId = wrapper.getAttribute('data-for');
+                const selectEl = selectId ? $(selectId) : null;
+                if (!selectEl) return;
+
+                if (wrapper.dataset.loading === '1' || !filtersReady) {
+                    showDropdownLoading(wrapper);
+                    readyPromise.then(() => {
+                        if (!wrapper.classList.contains('open')) return;
+                        syncCustomDropdown(selectEl);
+                    });
+                    return;
+                }
+
+                // Ako select još nema stvarne opcije (samo placeholder), prikaži ring kratko pa sync
+                if (selectEl.options.length <= 1) {
+                    showDropdownLoading(wrapper);
+                    // mali delay da se ring vidi i dok se cascade učita
+                    setTimeout(() => {
+                        if (!wrapper.classList.contains('open')) return;
+                        syncCustomDropdown(selectEl);
+                    }, 180);
+                }
             });
         });
     }
+
+    let filtersReady = false;
 
     function populateSelect(selectEl, items, placeholder = 'Одаберите', selectedValue = '') {
         if (!selectEl) return;
@@ -242,6 +287,9 @@
         if (!sel) return;
         if (!classId) { populateSelect(sel, [], 'Одаберите', ''); return; }
 
+        const subjWrapper = document.querySelector('.custom-dropdown[data-for="subject"]');
+        if (subjWrapper) subjWrapper.dataset.loading = '1';
+
         let subjects = getLocalSubjects(classId);
         if (!subjects.length) {
             try {
@@ -250,6 +298,10 @@
             } catch (_) { /* нема предмета */ }
         }
         populateSelect(sel, subjects, 'Одаберите', preferredSubjectId || sel.value);
+        if (subjWrapper) {
+            delete subjWrapper.dataset.loading;
+            if (subjWrapper.classList.contains('open')) syncCustomDropdown(sel);
+        }
     }
 
     // ------------------------------------------------------------------------
@@ -358,6 +410,7 @@
         getPrefs,
         savePrefs,
         formatNameByOrder,
+        formatShortName,
         getInitials,
         renderHeaderUser,
         populateSelect,
@@ -438,6 +491,7 @@
         } catch (err) {
             console.error('Грешка при припреми странице:', err);
         } finally {
+            filtersReady = true;
             resolveReady();
             document.dispatchEvent(new CustomEvent('eldnevnik:filtersReady', { detail: getSelectedFilters() }));
             window.elDnevnikLoader?.hide();
