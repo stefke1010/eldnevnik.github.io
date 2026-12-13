@@ -272,7 +272,12 @@ async function canTeachSubject(user, classId, subjectId) {
 async function isHomeroomTeacher(user, classId) {
   if (!user || !classId) return false;
   if (isGlobalAdmin(user)) return true;
+  return isClassHomeroomOnly(user, classId);
+}
 
+// Прави старешина одељења (без аутоматског "све смем" за администратора/директора)
+async function isClassHomeroomOnly(user, classId) {
+  if (!user || !classId) return false;
   return accessCache.wrap(`h:${user.id}:${classId}`, async () => {
     const { data } = await supabase
       .from("classes")
@@ -745,14 +750,18 @@ app.get("/api/students/:studentId", requireUser, async (req, res) => {
   return res.json({ student: data });
 });
 
-// Dodavanje učenika je administrativna radnja — samo администратор.
-app.post("/api/students", requireUser, requireAdmin, async (req, res) => {
+// Dodavanje učenika: администратор или одељенски старешина тог одељења.
+app.post("/api/students", requireUser, async (req, res) => {
   const fullName = String(req.body.full_name || "").trim();
   const classId = req.body.class_id || req.body.class;
   const note = String(req.body.note || "").trim();
 
   if (!fullName || !classId) {
     return res.status(400).json({ error: "Унесите име ученика и одељење." });
+  }
+  // Ученика додаје администратор или одељенски старешина тог одељења
+  if (!isAdmin(req.user) && !(await isClassHomeroomOnly(req.user, classId))) {
+    return res.status(403).json({ error: "Ученика може да дода администратор или одељенски старешина овог одељења." });
   }
 
   const { data, error } = await supabase
@@ -1106,6 +1115,46 @@ app.delete("/api/absences/:absenceId", requireUser, async (req, res) => {
   const { error } = await supabase.from("absences").delete().eq("id", absenceId);
   if (error) return res.status(400).json({ error: error.message });
   return res.json({ success: true });
+});
+
+// Администратор: додавање одељења и предмета
+app.post("/api/admin/classes", requireUser, requireAdmin, async (req, res) => {
+  const name = String(req.body.name || "").trim();
+  const schoolId = req.body.school_id;
+  const yearId = req.body.school_year_id || null;
+  if (!name || !schoolId) return res.status(400).json({ error: "Унесите назив одељења и школу." });
+
+  const row = { name, school_id: schoolId };
+  if (yearId) row.school_year_id = yearId;
+  const { data, error } = await supabase.from("classes").insert([row]).select().single();
+  if (error) return res.status(400).json({ error: error.message });
+  invalidateAccessCaches();
+  return res.status(201).json({ class: data });
+});
+
+// Предмет се води по одељењу (један ред у subjects за свако изабрано одељење)
+app.post("/api/admin/subjects", requireUser, requireAdmin, async (req, res) => {
+  const name = String(req.body.name || "").trim();
+  const schoolId = req.body.school_id;
+  const classIds = [...new Set((Array.isArray(req.body.class_ids) ? req.body.class_ids : []).map(String))];
+  if (!name || !schoolId || !classIds.length) {
+    return res.status(400).json({ error: "Унесите назив предмета, школу и бар једно одељење." });
+  }
+  const { data: classRows, error: classError } = await supabase
+    .from("classes").select("id, school_id").in("id", classIds);
+  if (classError) return res.status(500).json({ error: classError.message });
+  if ((classRows || []).length !== classIds.length || classRows.some((c) => String(c.school_id) !== String(schoolId))) {
+    return res.status(400).json({ error: "Нека од одељења не припадају изабраној школи." });
+  }
+  const { data: existing } = await supabase
+    .from("subjects").select("class_id").eq("name", name).in("class_id", classIds);
+  const already = new Set((existing || []).map((r) => String(r.class_id)));
+  const rows = classIds.filter((id) => !already.has(id)).map((id) => ({ name, school_id: schoolId, class_id: id }));
+  if (!rows.length) return res.status(409).json({ error: "Овај предмет већ постоји у свим изабраним одељењима." });
+  const { data, error } = await supabase.from("subjects").insert(rows).select();
+  if (error) return res.status(400).json({ error: error.message });
+  invalidateAccessCaches();
+  return res.status(201).json({ subjects: data, skipped: already.size });
 });
 
 // Sinhronizacija izostanaka iz Dnevnika (čas -> tabela absences).
