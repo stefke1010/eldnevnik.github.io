@@ -683,7 +683,7 @@ app.get("/api/classes/:classId/students", requireUser, async (req, res) => {
       if (error) throw error;
       return data || [];
     });
-    return res.json({ students });
+    return res.json({ students: students.map(withoutPrivateFields) });
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }
@@ -747,8 +747,32 @@ app.get("/api/students/:studentId", requireUser, async (req, res) => {
 
   const { data, error } = await supabase.from("students").select("*").eq("id", studentId).maybeSingle();
   if (error || !data) return res.status(404).json({ error: "Ученик није пронађен." });
-  return res.json({ student: data });
+  // ЈМБГ и подаци о родитељима: само администратор, директор и одељенски старешина
+  const canSeePrivate = isGlobalAdmin(req.user) || (await isClassHomeroomOnly(req.user, data.class_id));
+  return res.json({ student: canSeePrivate ? data : withoutPrivateFields(data), can_edit_private: isAdmin(req.user) || (await isClassHomeroomOnly(req.user, data.class_id)) });
 });
+
+// Лични подаци ученика (ЈМБГ, родитељи) — не шаљу се у листама нити осталим наставницима
+const PRIVATE_STUDENT_FIELDS = [
+  "jmbg", "address",
+  "parent1_name", "parent1_phone", "parent1_email",
+  "parent2_name", "parent2_phone", "parent2_email"
+];
+function withoutPrivateFields(student) {
+  const copy = { ...student };
+  PRIVATE_STUDENT_FIELDS.forEach((f) => delete copy[f]);
+  return copy;
+}
+function pickPrivateFields(body) {
+  const out = {};
+  for (const field of PRIVATE_STUDENT_FIELDS) {
+    if (body[field] !== undefined) out[field] = String(body[field] || "").trim().slice(0, 200) || null;
+  }
+  return out;
+}
+function validateJmbg(jmbg) {
+  return !jmbg || /^\d{13}$/.test(jmbg);
+}
 
 // Dodavanje učenika: администратор или одељенски старешина тог одељења.
 app.post("/api/students", requireUser, async (req, res) => {
@@ -764,15 +788,47 @@ app.post("/api/students", requireUser, async (req, res) => {
     return res.status(403).json({ error: "Ученика може да дода администратор или одељенски старешина овог одељења." });
   }
 
+  const privateFields = pickPrivateFields(req.body);
+  if (!validateJmbg(privateFields.jmbg)) {
+    return res.status(400).json({ error: "ЈМБГ мора имати тачно 13 цифара." });
+  }
+
   const { data, error } = await supabase
     .from("students")
-    .insert([{ full_name: fullName, class_id: classId, note }])
+    .insert([{ full_name: fullName, class_id: classId, note, ...privateFields }])
     .select()
     .single();
 
-  if (error) return res.status(400).json({ error: error.message });
+  if (error) {
+    const hint = /column|schema cache/i.test(error.message)
+      ? " (покрените SQL из supabase-migracija.sql — недостају колоне за ЈМБГ/родитеље)" : "";
+    return res.status(400).json({ error: error.message + hint });
+  }
   classStudentsCache.delete(String(classId));
   return res.status(201).json({ student: data });
+});
+
+// Измена личних података ученика: администратор или одељенски старешина тог одељења
+app.patch("/api/students/:studentId", requireUser, async (req, res) => {
+  const { studentId } = req.params;
+  const classId = await getStudentClassId(studentId);
+  if (!classId) return res.status(404).json({ error: "Ученик није пронађен." });
+  if (!isAdmin(req.user) && !(await isClassHomeroomOnly(req.user, classId))) {
+    return res.status(403).json({ error: "Податке ученика може да мења администратор или одељенски старешина." });
+  }
+  const update = pickPrivateFields(req.body);
+  if (req.body.full_name !== undefined) {
+    const name = String(req.body.full_name || "").trim();
+    if (!name) return res.status(400).json({ error: "Име ученика не сме бити празно." });
+    update.full_name = name;
+  }
+  if (!validateJmbg(update.jmbg)) return res.status(400).json({ error: "ЈМБГ мора имати тачно 13 цифара." });
+  if (!Object.keys(update).length) return res.status(400).json({ error: "Нема података за измену." });
+
+  const { data, error } = await supabase.from("students").update(update).eq("id", studentId).select().single();
+  if (error) return res.status(400).json({ error: error.message });
+  classStudentsCache.delete(String(classId));
+  return res.json({ student: data });
 });
 
 // ----------------------------------------------------------------------------
