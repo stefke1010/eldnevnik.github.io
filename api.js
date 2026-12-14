@@ -219,6 +219,20 @@ const ELDNEVNIK_API = {
     return data;
   },
 
+  async startSso() {
+    const data = await this.request("/api/sso/start");
+    return data.url;
+  },
+
+  async loginWithSso(code, state) {
+    const data = await this.request("/api/login/sso", {
+      method: "POST",
+      body: JSON.stringify({ code, state })
+    });
+    this.saveSession(data);
+    return data;
+  },
+
   logout(redirectTo = "/login") {
     this.clearSession();
     window.location.href = redirectTo;
@@ -422,6 +436,17 @@ const ELDNEVNIK_API = {
     });
   },
 
+  // ---- Podrška (tiketi) ----
+  getSupportTickets() { return this.request("/api/support/tickets"); },
+  getSupportTicket(id) { return this.request(`/api/support/tickets/${encodeURIComponent(id)}`); },
+  replySupportTicket(id, message) {
+    return this.request(`/api/support/tickets/${encodeURIComponent(id)}/messages`, { method: "POST", body: JSON.stringify({ message }) });
+  },
+  setSupportTicketStatus(id, status) {
+    return this.request(`/api/support/tickets/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) });
+  },
+  getSupportUnread() { return this.request("/api/support/unread"); },
+
   async updateAbsence(absenceId, payload) {
     return this.request(`/api/absences/${encodeURIComponent(absenceId)}`, {
       method: "PATCH",
@@ -467,21 +492,6 @@ const ELDNEVNIK_API = {
     return this.request("/api/support", {
       method: "POST",
       body: JSON.stringify({ subject, message })
-    });
-  },
-
-  async getMySupportTickets() {
-    return this.request("/api/support/my");
-  },
-
-  async getAllSupportTickets() {
-    return this.request("/api/support/all");
-  },
-
-  async replySupportTicket(id, reply, status = "answered") {
-    return this.request(`/api/support/${encodeURIComponent(id)}/reply`, {
-      method: "POST",
-      body: JSON.stringify({ reply, status })
     });
   }
 };
