@@ -2847,3 +2847,70 @@ header.topbar, body header.topbar {
   }
   .topbar .profile-dropdown { top: calc(100% + 8px); }
 }
+
+/* ============================================================================
+   ЛЕВИ САЈДБАР (уместо хоризонталне навигације) + хамбургер на мобилном
+   ============================================================================ */
+:root { --sidebar-w: 210px; --sidebar-w-collapsed: 60px; --header-h: 64px; }
+.subnav { display: none !important; }
+
+.sidebar {
+  position: fixed; left: 0; top: var(--header-h); bottom: 0; width: var(--sidebar-w);
+  background: #fff; border-right: 1px solid #e2e8f0; padding: 8px 0; z-index: 15;
+  overflow-y: auto; overflow-x: hidden; transition: width .2s ease, transform .25s ease;
+}
+.sidebar-item {
+  display: flex; align-items: center; gap: 16px; width: 100%;
+  padding: 13px 20px; border: 0; background: none; cursor: pointer; text-align: left;
+  font-size: 15px; color: #1e3a5f; text-decoration: none; white-space: nowrap;
+  border-left: 3px solid transparent; transition: background .15s ease, color .15s ease;
+}
+.sidebar-item svg { width: 22px; height: 22px; flex: 0 0 22px; fill: none; stroke: #1d5fa3; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sidebar-item:hover { background: #eef4fb; }
+.sidebar-item.active { background: #e8f0fe; color: #082b66; font-weight: 600; border-left-color: #082b66; }
+.sidebar-toggle { color: #475569; border-bottom: 1px solid #eef2f7; margin-bottom: 4px; }
+
+.sidebar-backdrop { display: none; }
+.hamburger-btn { display: none; }
+
+body.has-sidebar { padding-left: var(--sidebar-w); transition: padding-left .2s ease; }
+body.has-sidebar > header.topbar { margin-left: calc(-1 * var(--sidebar-w)); transition: margin-left .2s ease; }
+body.has-sidebar.sidebar-collapsed { padding-left: var(--sidebar-w-collapsed); }
+body.has-sidebar.sidebar-collapsed > header.topbar { margin-left: calc(-1 * var(--sidebar-w-collapsed)); }
+body.sidebar-collapsed .sidebar { width: var(--sidebar-w-collapsed); }
+body.sidebar-collapsed .sidebar-item { padding-left: 18px; gap: 40px; }
+body.sidebar-collapsed .sidebar-item span { opacity: 0; }
+
+/* Већа профилна слика која вири испод хедера */
+@media (min-width: 769px) {
+  .topbar .user-profile { align-self: flex-start; padding-top: 0; }
+  .topbar .profile-circle {
+    width: 76px !important; height: 76px !important; font-size: 24px !important;
+    margin: 4px 0 -24px 0 !important; border: 3px solid #fff !important;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .3); position: relative; z-index: 30;
+  }
+  .topbar .profile-dropdown { top: calc(100% + 30px); }
+  .topbar .user-info { align-self: center; }
+}
+@media (max-width: 768px) {
+  .topbar .profile-circle { width: 52px !important; height: 52px !important; margin: 2px 0 -14px 0 !important; border: 2px solid #fff !important; position: relative; z-index: 30; }
+  .topbar .user-profile { align-self: flex-start; }
+
+  body.has-sidebar, body.has-sidebar.sidebar-collapsed { padding-left: 0; }
+  body.has-sidebar > header.topbar, body.has-sidebar.sidebar-collapsed > header.topbar { margin-left: 0; }
+  .topbar .logo-group { display: none !important; }
+  .hamburger-btn {
+    display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px;
+    margin-right: auto; background: transparent; border: 0; border-radius: 8px; cursor: pointer;
+  }
+  .hamburger-btn:hover { background: rgba(255, 255, 255, .15); }
+  .hamburger-btn svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; }
+  .sidebar, body.sidebar-collapsed .sidebar {
+    top: 0; width: 250px; transform: translateX(-100%); z-index: 1200; padding-top: 16px;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, .25);
+  }
+  body.sidebar-collapsed .sidebar-item span { opacity: 1; }
+  body.sidebar-collapsed .sidebar-item { gap: 16px; padding-left: 20px; }
+  body.sidebar-open .sidebar { transform: translateX(0); }
+  body.sidebar-open .sidebar-backdrop { display: block; position: fixed; inset: 0; background: rgba(15, 23, 42, .5); z-index: 1100; }
+}
