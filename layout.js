@@ -422,6 +422,68 @@
     };
 
     // ------------------------------------------------------------------------
+
+    // ------------------------------------------------------------------------
+    // Леви сајдбар (уместо хоризонталне навигације) + хамбургер на мобилном
+    // ------------------------------------------------------------------------
+    function setupSidebar() {
+        const header = document.querySelector('header.topbar');
+        if (!header || document.querySelector('.sidebar')) return;
+        const ICONS = {
+            '/home': '<path d="M3 11 12 3l9 8v10h-6v-6H9v6H3V11Z"/>',
+            '/workbook': '<path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2V3Z"/><path d="M5 17h14"/>',
+            '/gradebook': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5a3.2 3.2 0 0 1 0 6M18 14c2.2.7 3.5 2.6 3.5 5"/>',
+            '/settings': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+            '/support': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>'
+        };
+        const items = [
+            ['/home', 'Почетна'], ['/workbook', 'Дневник'], ['/gradebook', 'Именик'],
+            ['/settings', 'Подешавања'], ['/support', 'Подршка']
+        ];
+        const path = location.pathname.replace(/\/+$/, '') || '/';
+        const isActive = (h) => path === h || (h !== '/home' && path.startsWith(h + '/'));
+        const aside = document.createElement('aside');
+        aside.className = 'sidebar';
+        aside.setAttribute('aria-label', 'Главна навигација');
+        aside.innerHTML =
+            '<button type="button" class="sidebar-item sidebar-toggle" id="sidebar-collapse" title="Мени">' +
+            '<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Мени</span></button>' +
+            items.map(([h, t]) =>
+                '<a href="' + h + '" class="sidebar-item' + (isActive(h) ? ' active' : '') + '" title="' + t + '">' +
+                '<svg viewBox="0 0 24 24">' + ICONS[h] + '</svg><span>' + t + '</span></a>').join('');
+        const backdrop = document.createElement('div');
+        backdrop.className = 'sidebar-backdrop';
+        const burger = document.createElement('button');
+        burger.type = 'button';
+        burger.className = 'hamburger-btn';
+        burger.setAttribute('aria-label', 'Мени');
+        burger.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>';
+        header.insertBefore(burger, header.firstChild);
+        document.body.append(aside, backdrop);
+        document.body.classList.add('has-sidebar');
+        document.querySelectorAll('nav.subnav').forEach((n) => n.remove());
+
+        const place = () => {
+            document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px');
+        };
+        place();
+        window.addEventListener('resize', place);
+        if (window.ResizeObserver) new ResizeObserver(place).observe(header);
+
+        const close = () => document.body.classList.remove('sidebar-open');
+        burger.addEventListener('click', (e) => { e.stopPropagation(); document.body.classList.toggle('sidebar-open'); });
+        backdrop.addEventListener('click', close);
+        aside.querySelectorAll('a').forEach((a) => a.addEventListener('click', close));
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+        try { if (localStorage.getItem('eldnevnik_sidebar_collapsed') === '1') document.body.classList.add('sidebar-collapsed'); } catch (_) {}
+        document.getElementById('sidebar-collapse').addEventListener('click', () => {
+            if (window.matchMedia('(max-width: 768px)').matches) { close(); return; }
+            const c = document.body.classList.toggle('sidebar-collapsed');
+            try { localStorage.setItem('eldnevnik_sidebar_collapsed', c ? '1' : '0'); } catch (_) {}
+        });
+    }
+
     // Pokretanje
     // ------------------------------------------------------------------------
     document.addEventListener('DOMContentLoaded', async () => {
@@ -429,6 +491,8 @@
             const user = ELDNEVNIK_API.requireAuth('/login');
             if (!user) return;
             currentUser = user;
+
+            setupSidebar();
 
             // "Подешавања" (администрација) видљива је само администратору
             if (!ELDNEVNIK_API.canOpenSettings()) {
