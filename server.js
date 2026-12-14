@@ -546,7 +546,7 @@ async function findProfileByIdentity(jmbg, email) {
   return data || null;
 }
 
-app.get("/auth/callback", (req, res) => res.sendFile(path.join(__dirname, "auth", "callback", "index.html"));
+app.get("/auth/callback", (req, res) => res.sendFile(path.join(__dirname, "auth", "callback", "index.html")));
 
 app.get("/api/profile", requireUser, async (req, res) => {
   const { permissions, error } = await loadPermissions(req.user.id);
