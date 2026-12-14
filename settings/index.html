@@ -355,6 +355,14 @@
                         <input type="text" id="user-fullname-input" required placeholder="нпр. Ана Николић">
                     </div>
                     <div class="field-group">
+                        <label for="user-jmbg-input">ЈМБГ *</label>
+                        <input type="text" id="user-jmbg-input" inputmode="numeric" maxlength="13" pattern="[0-9]{13}" placeholder="13 цифара">
+                    </div>
+                    <div class="field-group">
+                        <label for="user-email-input">Имејл (као на налогу за идентификацију) *</label>
+                        <input type="email" id="user-email-input" maxlength="160" placeholder="нпр. ana@gmail.com">
+                    </div>
+                    <div class="field-group">
                         <label for="user-username-input">Корисничко име *</label>
                         <input type="text" id="user-username-input" required placeholder="нпр. ana_nikolic">
                     </div>
@@ -611,6 +619,8 @@
                 const payload = {
                     full_name: document.getElementById('user-fullname-input').value.trim(),
                     username: document.getElementById('user-username-input').value.trim(),
+                    jmbg: document.getElementById('user-jmbg-input').value.trim(),
+                    email: document.getElementById('user-email-input').value.trim(),
                     password: document.getElementById('user-password-input').value,
                     role: document.getElementById('user-role-select').value,
                     school_id: schoolId,
