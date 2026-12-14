@@ -16,14 +16,29 @@
     .loginForm {
       background: rgba(255, 255, 255, 0.15);
       backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      border-radius: 8px; box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
-      padding: 30px; width: 320px; color: #ffffff; text-align: center;
+       box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+      padding: 50px; width: 300px; color: #ffffff; text-align: center;
     }
+
+.sso-btn {
+  background-color: #0d348f;
+  border: none;
+  padding: 8px; width: 100%;
+  
+  color: white;
+  border-radius: 999px
+
+}
+
+.sso-btn:hover{
+
+  background-color: #09193d;
+}
+
+
     .brand { display: block; text-decoration: none; margin-bottom: 1.75rem; }
     .brand h1 { font-size: 1.75rem; font-weight: 400; color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
-    .sso-btn { width: 100%; padding: 12px 14px; border: 0; border-radius: 999px; cursor: pointer; font-size: 0.95rem; font-weight: 600; color: #fff; background: var(--btn-bg); transition: background .15s; }
-    .sso-btn:hover { background: var(--btn-hover); }
-    .sso-btn:disabled { opacity: .6; cursor: default; }
+    
     .login-error {
       margin-top: 0.85rem; min-height: 18px; font-size: 0.82rem;
       color: #fecaca; text-shadow: 0 1px 2px rgba(0,0,0,0.85);
@@ -35,10 +50,10 @@
   <form class="loginForm" onsubmit="return false;">
     <a href="/login" class="brand"><h1>елДневник</h1></a>
 
-    <button type="button" class="sso-btn" id="ssoBtn">Пријава путем identifikacija.licni.site</button>
+    <button type="button" class="sso-btn" id="ssoBtn">Пријава путем idp.licni.site</button>
 
     <p id="loginError" class="login-error"></p>
-    <p class="login-hint">Направите налог на identifikacija.licni.site, а затим потврдите пријаву у картици „Захтеви за пријаву“.</p>
+    
   </form>
 
   <script>
