@@ -467,6 +467,87 @@ app.post("/api/login/google", async (req, res) => {
   }
 });
 
+
+// ===== Пријава путем identifikacija.licni.site (SSO) =====
+const IDP_URL = (process.env.IDP_URL || "https://identifikacija.licni.site").replace(/\/+$/, "");
+const IDP_CLIENT_ID = process.env.IDP_CLIENT_ID || "eldnevnik";
+
+function ssoRedirectUri(req) {
+  if (process.env.IDP_REDIRECT_URI) return process.env.IDP_REDIRECT_URI;
+  const proto = String(req.headers["x-forwarded-proto"] || req.protocol).split(",")[0];
+  return `${proto}://${req.headers.host}/auth/callback`;
+}
+
+app.get("/api/sso/start", (req, res) => {
+  const state = crypto.randomBytes(16).toString("base64url");
+  const sig = crypto.createHmac("sha256", SESSION_SECRET).update(state).digest("base64url");
+  const url = `${IDP_URL}/authorize?client_id=${encodeURIComponent(IDP_CLIENT_ID)}` +
+    `&redirect_uri=${encodeURIComponent(ssoRedirectUri(req))}&state=${encodeURIComponent(state + "." + sig)}`;
+  res.json({ url });
+});
+
+app.post("/api/login/sso", async (req, res) => {
+  try {
+    const code = String(req.body.code || "").trim();
+    const [st, sig] = String(req.body.state || "").split(".");
+    const expected = st ? crypto.createHmac("sha256", SESSION_SECRET).update(st).digest("base64url") : "";
+    if (!code || !sig || sig.length !== expected.length ||
+        !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+      return res.status(400).json({ error: "Неисправан захтев за пријаву." });
+    }
+    if (!process.env.IDP_CLIENT_SECRET) {
+      return res.status(500).json({ error: "IDP_CLIENT_SECRET није подешен на серверу." });
+    }
+    const idpRes = await fetch(`${IDP_URL}/api/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code, client_id: IDP_CLIENT_ID, client_secret: process.env.IDP_CLIENT_SECRET,
+        redirect_uri: ssoRedirectUri(req)
+      })
+    });
+    const identity = await idpRes.json().catch(() => ({}));
+    if (!idpRes.ok || !identity.jmbg || !identity.email) {
+      return res.status(401).json({ error: identity.error || "Идентификација није успела." });
+    }
+    const user = await findProfileByIdentity(identity.jmbg, identity.email);
+    if (!user) return res.status(401).json({ error: "Подаци се не поклапају ни са једним корисником." });
+    if (!user.is_active) return res.status(403).json({ error: "Ваш налог је деактивиран." });
+    const { permissions, error: permError } = await loadPermissions(user.id);
+    if (permError) return res.status(500).json({ error: "Грешка при учитавању дозвола." });
+    return res.json({ user, permissions, token: signToken(user.id) });
+  } catch (err) {
+    console.error("SSO login error:", err);
+    return res.status(500).json({ error: "Грешка на серверу при пријави." });
+  }
+});
+
+// IdP позива ово (server-to-server) да провери да ли идентитет постоји у elDnevnik-у
+app.post("/api/sso/check", async (req, res) => {
+  const secret = String(req.headers["x-client-secret"] || "");
+  const real = process.env.IDP_CLIENT_SECRET || "";
+  if (!real || secret.length !== real.length || !crypto.timingSafeEqual(Buffer.from(secret), Buffer.from(real))) {
+    return res.status(401).json({ error: "Неовлашћено." });
+  }
+  const user = await findProfileByIdentity(String(req.body.jmbg || ""), String(req.body.email || ""));
+  res.json({ match: !!(user && user.is_active) });
+});
+
+async function findProfileByIdentity(jmbg, email) {
+  jmbg = String(jmbg).replace(/\s/g, "");
+  email = String(email).trim().toLowerCase();
+  if (!/^\d{13}$/.test(jmbg) || !email) return null;
+  const { data } = await supabase
+    .from("profiles")
+    .select("id, username, full_name, role, avatar_url, is_active, email, jmbg")
+    .eq("jmbg", jmbg)
+    .ilike("email", email.replace(/[%_]/g, (c) => "\\" + c))
+    .maybeSingle();
+  return data || null;
+}
+
+app.get("/auth/callback", (req, res) => res.sendFile(path.join(__dirname, "auth", "callback.html")));
+
 app.get("/api/profile", requireUser, async (req, res) => {
   const { permissions, error } = await loadPermissions(req.user.id);
   if (error) return res.status(500).json({ error: error.message });
@@ -566,12 +647,20 @@ app.post("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
   const password = String(req.body.password || "");
   const role = String(req.body.role || "НАСТАВНИК").trim().toUpperCase();
   const schoolId = String(req.body.school_id || "").trim();
+  const userJmbg = String(req.body.jmbg || "").replace(/\s/g, "");
+  const userEmail = String(req.body.email || "").trim().toLowerCase();
   const assignments = Array.isArray(req.body.assignments) ? req.body.assignments : [];
   const homeroomClassId = req.body.homeroom_class_id ? String(req.body.homeroom_class_id) : null;
   const allowedRoles = new Set(["НАСТАВНИК", "АДМИНИСТРАТОР", "ДИРЕКТОР"]);
 
   if (!fullName || !username || !password || !schoolId || !assignments.length) {
     return res.status(400).json({ error: "Попуните име, корисничко име, лозинку, школу, одељења и предмете." });
+  }
+  if (userJmbg && !/^\d{13}$/.test(userJmbg)) {
+    return res.status(400).json({ error: "ЈМБГ мора имати тачно 13 цифара." });
+  }
+  if (userEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail)) {
+    return res.status(400).json({ error: "Имејл адреса није исправна." });
   }
   if (password.length < 4) {
     return res.status(400).json({ error: "Почетна лозинка мора имати најмање 4 карактера." });
@@ -629,7 +718,9 @@ app.post("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
       full_name: fullName,
       role,
       password_hash: passwordHash,
-      is_active: true
+      is_active: true,
+      ...(userJmbg ? { jmbg: userJmbg } : {}),
+      ...(userEmail ? { email: userEmail } : {})
     })
     .select("id, username, full_name, role, is_active")
     .single();
@@ -1415,108 +1506,144 @@ app.get("/api/workbook", requireUser, async (req, res) => {
 // 5. SUPPORT (PRIJAVA PROBLEMA / UPIT PODRŠCI)
 // ============================================================================
 
-app.post("/api/support", requireUser, async (req, res) => {
-  const subject = String(req.body.subject || "").trim();
-  const message = String(req.body.message || "").trim();
+// Podrška radi kao "tiketi": korisnik otvara razgovor, osoblje podrške (administrator) odgovara u aplikaciji.
+// Osoblje = АДМИНИСТРАТОР; ako je postavljena SUPPORT_STAFF_USERNAMES (lista korisničkih imena odvojena zarezom),
+// samo ta imena mogu da vide sve tikete i odgovaraju.
+// Opciono: RESEND_API_KEY + SUPPORT_NOTIFY_EMAIL (+ SUPPORT_FROM_EMAIL) šalje imejl obaveštenje o svakoj novoj poruci.
+function isSupportStaff(user) {
+  if (!isAdmin(user)) return false;
+  const list = String(process.env.SUPPORT_STAFF_USERNAMES || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  return !list.length || list.includes(String(user.username || "").toLowerCase());
+}
 
+async function notifySupportByEmail(subject, text) {
+  const key = process.env.RESEND_API_KEY;
+  const to = process.env.SUPPORT_NOTIFY_EMAIL;
+  if (!key || !to) return;
+  try {
+    await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ from: process.env.SUPPORT_FROM_EMAIL || "elDnevnik <onboarding@resend.dev>", to: [to], subject, text })
+    });
+  } catch (err) {
+    console.warn("Imejl obaveštenje nije poslato:", err.message || err);
+  }
+}
+
+async function loadTicketForUser(req, res) {
+  const { data: ticket, error } = await supabase.from("support_tickets").select("*").eq("id", req.params.ticketId).maybeSingle();
+  if (error) { res.status(500).json({ error: error.message + " (покрените SQL за подршку из supabase-migracija.sql)" }); return null; }
+  if (!ticket || (!isSupportStaff(req.user) && String(ticket.user_id) !== String(req.user.id))) {
+    res.status(404).json({ error: "Разговор није пронађен." });
+    return null;
+  }
+  return ticket;
+}
+
+// Novi razgovor
+app.post("/api/support", requireUser, async (req, res) => {
+  const subject = String(req.body.subject || "").trim().slice(0, 150);
+  const message = String(req.body.message || "").trim().slice(0, 4000);
   if (!subject || !message) {
     return res.status(400).json({ error: "Унесите наслов и текст поруке за подршку." });
   }
 
-  const row = {
-    user_id: req.user.id,
-    username: req.user.username || null,
-    full_name: req.user.full_name || null,
-    subject,
-    message,
-    status: "open",
-    admin_reply: null,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
-  };
-
-  // Pokušaj upis u Supabase tabelu support_tickets (vidi SQL migraciju ispod).
-  try {
-    const { data, error } = await supabase
-      .from("support_tickets")
-      .insert([row])
-      .select("id, subject, status, created_at")
-      .single();
-
-    if (error) throw error;
-
-    console.log("[SUPPORT TICKET SAVED]", { id: data.id, user_id: row.user_id, subject });
-    return res.status(201).json({
-      success: true,
-      message: "Порука подршци је успешно послата.",
-      ticket: data
-    });
-  } catch (err) {
-    // Fallback: log + in-memory (ako tabela još ne postoji)
-    console.error("[SUPPORT TICKET] DB error, fallback log:", err.message || err);
-    console.log("[SUPPORT TICKET]", row);
-    return res.status(201).json({
-      success: true,
-      message: "Порука подршци је забележена. (Напомена: табела support_tickets није доступна — покрените SQL миграцију.)",
-      warning: "support_tickets_missing"
-    });
+  const { data: ticket, error } = await supabase
+    .from("support_tickets")
+    .insert([{ user_id: req.user.id, subject, status: "отворен", staff_unread: true, user_unread: false }])
+    .select().single();
+  if (error) {
+    return res.status(500).json({ error: "Порука није сачувана: " + error.message + " (покрените SQL за подршку из supabase-migracija.sql)" });
   }
+  const { error: msgError } = await supabase
+    .from("support_messages").insert([{ ticket_id: ticket.id, sender_id: req.user.id, is_staff: false, body: message }]);
+  if (msgError) return res.status(500).json({ error: msgError.message });
+
+  notifySupportByEmail(`[elDnevnik podrška] ${subject}`, `${req.user.full_name || req.user.username} (${req.user.role}):\n\n${message}`);
+  return res.status(201).json({ success: true, ticket });
 });
 
-// Korisnik vidi svoje tikete
-app.get("/api/support/my", requireUser, async (req, res) => {
-  try {
-    const { data, error } = await supabase
-      .from("support_tickets")
-      .select("id, subject, message, status, admin_reply, created_at, updated_at")
-      .eq("user_id", req.user.id)
-      .order("created_at", { ascending: false })
-      .limit(50);
-    if (error) throw error;
-    return res.json({ tickets: data || [] });
-  } catch (err) {
-    return res.status(503).json({ error: "Табела support_tickets није доступна: " + (err.message || err), tickets: [] });
+// Lista razgovora (osoblje vidi sve, ostali samo svoje)
+app.get("/api/support/tickets", requireUser, async (req, res) => {
+  let query = supabase.from("support_tickets").select("*").order("updated_at", { ascending: false }).limit(200);
+  const staff = isSupportStaff(req.user);
+  if (!staff) query = query.eq("user_id", req.user.id);
+  const { data, error } = await query;
+  if (error) return res.status(500).json({ error: error.message + " (покрените SQL за подршку из supabase-migracija.sql)" });
+
+  let names = new Map();
+  if (staff && data?.length) {
+    const ids = [...new Set(data.map((t) => t.user_id))];
+    const { data: people } = await supabase.from("profiles").select("id, full_name, username, role").in("id", ids);
+    names = new Map((people || []).map((p) => [String(p.id), p]));
   }
+  const tickets = (data || []).map((t) => ({
+    ...t,
+    unread: staff ? Boolean(t.staff_unread) : Boolean(t.user_unread),
+    author: staff ? (names.get(String(t.user_id)) || null) : null
+  }));
+  return res.json({ tickets, is_staff: staff });
 });
 
-// Admin: svi tiketi
-app.get("/api/support/all", requireUser, requireAdmin, async (req, res) => {
-  try {
-    const { data, error } = await supabase
-      .from("support_tickets")
-      .select("id, user_id, username, full_name, subject, message, status, admin_reply, created_at, updated_at")
-      .order("created_at", { ascending: false })
-      .limit(200);
-    if (error) throw error;
-    return res.json({ tickets: data || [] });
-  } catch (err) {
-    return res.status(503).json({ error: "Табела support_tickets није доступна: " + (err.message || err), tickets: [] });
-  }
+app.get("/api/support/unread", requireUser, async (req, res) => {
+  const staff = isSupportStaff(req.user);
+  let query = supabase.from("support_tickets").select("id", { count: "exact", head: true });
+  query = staff ? query.eq("staff_unread", true) : query.eq("user_id", req.user.id).eq("user_unread", true);
+  const { count, error } = await query;
+  if (error) return res.json({ unread: 0 });
+  return res.json({ unread: count || 0 });
 });
 
-// Admin: odgovor na tiket
-app.post("/api/support/:id/reply", requireUser, requireAdmin, async (req, res) => {
-  const id = req.params.id;
-  const reply = String(req.body.reply || "").trim();
-  const status = String(req.body.status || "answered").trim();
-  if (!reply) return res.status(400).json({ error: "Унесите одговор." });
+// Jedan razgovor sa porukama (otvaranje ga označava kao pročitan)
+app.get("/api/support/tickets/:ticketId", requireUser, async (req, res) => {
+  const ticket = await loadTicketForUser(req, res);
+  if (!ticket) return;
+  const staff = isSupportStaff(req.user);
+  const { data: messages, error } = await supabase
+    .from("support_messages").select("*").eq("ticket_id", ticket.id).order("created_at", { ascending: true });
+  if (error) return res.status(500).json({ error: error.message });
 
-  try {
-    const { data, error } = await supabase
-      .from("support_tickets")
-      .update({
-        admin_reply: reply,
-        status,
-        updated_at: new Date().toISOString()
-      })
-      .eq("id", id)
-      .select("id, subject, status, admin_reply, updated_at")
-      .single();
-    if (error) throw error;
-    return res.json({ success: true, ticket: data });
-  } catch (err) {
-    return res.status(503).json({ error: "Одговор није сачуван: " + (err.message || err) });
-  }
+  const flag = staff ? "staff_unread" : "user_unread";
+  if (ticket[flag]) await supabase.from("support_tickets").update({ [flag]: false }).eq("id", ticket.id);
+
+  const { data: author } = await supabase.from("profiles").select("id, full_name, username, role").eq("id", ticket.user_id).maybeSingle();
+  return res.json({ ticket: { ...ticket, [flag]: false }, author, messages: messages || [], is_staff: staff });
+});
+
+// Odgovor / nova poruka u razgovoru
+app.post("/api/support/tickets/:ticketId/messages", requireUser, async (req, res) => {
+  const ticket = await loadTicketForUser(req, res);
+  if (!ticket) return;
+  const body = String(req.body.message || "").trim().slice(0, 4000);
+  if (!body) return res.status(400).json({ error: "Унесите поруку." });
+  const staff = isSupportStaff(req.user);
+
+  const { data: message, error } = await supabase
+    .from("support_messages")
+    .insert([{ ticket_id: ticket.id, sender_id: req.user.id, is_staff: staff, body }])
+    .select().single();
+  if (error) return res.status(500).json({ error: error.message });
+
+  await supabase.from("support_tickets").update({
+    updated_at: new Date().toISOString(),
+    status: staff ? "одговорен" : "отворен",
+    staff_unread: !staff,
+    user_unread: staff
+  }).eq("id", ticket.id);
+
+  if (!staff) notifySupportByEmail(`[elDnevnik podrška] Нова порука: ${ticket.subject}`, `${req.user.full_name || req.user.username}:\n\n${body}`);
+  return res.status(201).json({ message });
+});
+
+// Zatvaranje / ponovno otvaranje
+app.patch("/api/support/tickets/:ticketId", requireUser, async (req, res) => {
+  const ticket = await loadTicketForUser(req, res);
+  if (!ticket) return;
+  const status = req.body.status === "затворен" ? "затворен" : "отворен";
+  const { data, error } = await supabase.from("support_tickets").update({ status, updated_at: new Date().toISOString() }).eq("id", ticket.id).select().single();
+  if (error) return res.status(500).json({ error: error.message });
+  return res.json({ ticket: data });
 });
 
 // ============================================================================
