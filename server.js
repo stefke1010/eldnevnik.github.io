@@ -468,8 +468,8 @@ app.post("/api/login/google", async (req, res) => {
 });
 
 
-// ===== Пријава путем identifikacija.licni.site (SSO) =====
-const IDP_URL = (process.env.IDP_URL || "http://localhost:3100").replace(/\/+$/, "");
+// ===== Пријава путем idp.licni.site (SSO) =====
+const IDP_URL = (process.env.IDP_URL || "https://idp.licni.site").replace(/\/+$/, "");
 const IDP_CLIENT_ID = process.env.IDP_CLIENT_ID || "eldnevnik";
 
 function ssoRedirectUri(req) {
@@ -498,7 +498,7 @@ app.post("/api/login/sso", async (req, res) => {
     if (!process.env.IDP_CLIENT_SECRET) {
       return res.status(500).json({ error: "IDP_CLIENT_SECRET није подешен на серверу." });
     }
-    const idpRes = await fetch(`${IDP_URL}/api/oauth/token`, {
+    const idpRes = await fetch(`${IDP_URL}/api/exchange`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
