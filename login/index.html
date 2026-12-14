@@ -6,7 +6,6 @@
   <title>Пријава - elDnevnik</title>
   <link rel="icon" href="/login/favicon.ico">
   <script src="/api.js"></script>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root { --btn-bg: #1d5fa3; --btn-hover: #144374; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; }
@@ -22,7 +21,9 @@
     }
     .brand { display: block; text-decoration: none; margin-bottom: 1.75rem; }
     .brand h1 { font-size: 1.75rem; font-weight: 400; color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
-    #googleBtnHost { display: flex; justify-content: center; min-height: 44px; }
+    .sso-btn { width: 100%; padding: 12px 14px; border: 0; border-radius: 999px; cursor: pointer; font-size: 0.95rem; font-weight: 600; color: #fff; background: var(--btn-bg); transition: background .15s; }
+    .sso-btn:hover { background: var(--btn-hover); }
+    .sso-btn:disabled { opacity: .6; cursor: default; }
     .login-error {
       margin-top: 0.85rem; min-height: 18px; font-size: 0.82rem;
       color: #fecaca; text-shadow: 0 1px 2px rgba(0,0,0,0.85);
@@ -34,15 +35,13 @@
   <form class="loginForm" onsubmit="return false;">
     <a href="/login" class="brand"><h1>елДневник</h1></a>
 
-    <!-- Google sam crta dugme ovde -->
-    <div id="googleBtnHost"></div>
+    <button type="button" class="sso-btn" id="ssoBtn">Пријава путем identifikacija.licni.site</button>
 
     <p id="loginError" class="login-error"></p>
-    <p class="login-hint">Пријава је могућа само преко Google налога који је регистрован у систему.</p>
+    <p class="login-hint">Направите налог на identifikacija.licni.site, а затим потврдите пријаву у картици „Захтеви за пријаву“.</p>
   </form>
 
   <script>
-    const GOOGLE_CLIENT_ID = "215664156101-eg12aqeud7fltv7v7e8qmer1l1vge94l.apps.googleusercontent.com";
 
     const teme = [
       { slika: "/pozadina1.jpg",  boja: "#1d5fa3", hover: "#0f2942" },
@@ -69,59 +68,16 @@
       window.location.replace("/home");
     }
 
-    async function handleGoogleCredential(response) {
-      if (!response?.credential) {
-        loginError.textContent = "Google није вратио токен.";
-        return;
-      }
-      loginError.textContent = "Пријављивање...";
+    document.getElementById("ssoBtn").addEventListener("click", async (e) => {
+      e.target.disabled = true;
+      loginError.textContent = "";
       try {
-        if (typeof ELDNEVNIK_API?.loginWithGoogle !== "function") {
-          throw new Error("API није учитан (api.js).");
-        }
-        await ELDNEVNIK_API.loginWithGoogle(response.credential);
-        window.location.href = "/home";
+        window.location.href = await ELDNEVNIK_API.startSso();
       } catch (err) {
-        console.error(err);
-        loginError.textContent = err?.message || "Пријава преко Google-а није успела.";
+        loginError.textContent = err?.message || "Пријава није доступна.";
+        e.target.disabled = false;
       }
-    }
-
-    let googleTries = 0;
-    function initGoogle() {
-      if (!window.google?.accounts?.id) {
-        if (++googleTries > 70) { // ~10 секунди
-          loginError.textContent = "Google пријава није доступна. Проверите интернет везу или блокатор садржаја.";
-          return;
-        }
-        setTimeout(initGoogle, 150);
-        return;
-      }
-
-      google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: handleGoogleCredential,
-        auto_select: false,
-        cancel_on_tap_outside: true,
-        use_fedcm_for_prompt: false   // искључује FedCM да избегне AbortError
-      });
-
-      // Google црта званично дугме (поузданије од prompt)
-      google.accounts.id.renderButton(
-        document.getElementById("googleBtnHost"),
-        {
-          type: "standard",
-          theme: "outline",
-          size: "large",
-          text: "signin_with",
-          shape: "pill",
-          logo_alignment: "left",
-          width: 280
-        }
-      );
-    }
-
-    document.addEventListener("DOMContentLoaded", initGoogle);
+    });
   </script>
 </body>
 </html>
