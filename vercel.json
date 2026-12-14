@@ -8,7 +8,7 @@
         "includeFiles": [
           "*.js", "*.jpg", "*.png",
           "home/**", "login/**", "profile/**", "settings/**",
-          "gradebook/**", "workbook/**", "support/**"
+          "gradebook/**", "workbook/**", "support/**", "auth/**"
         ]
       }
     }
