@@ -469,7 +469,7 @@ app.post("/api/login/google", async (req, res) => {
 
 
 // ===== Пријава путем identifikacija.licni.site (SSO) =====
-const IDP_URL = (process.env.IDP_URL || "https://identifikacija.licni.site").replace(/\/+$/, "");
+const IDP_URL = (process.env.IDP_URL || "http://localhost:3100").replace(/\/+$/, "");
 const IDP_CLIENT_ID = process.env.IDP_CLIENT_ID || "eldnevnik";
 
 function ssoRedirectUri(req) {
