@@ -1660,15 +1660,66 @@ app.post("/api/assessments", requireUser, async (req, res) => {
   return res.status(201).json({ assessment: { ...data, is_owner: true } });
 });
 
+async function removeAssessmentEntriesFromStudentState(assessment, studentIds) {
+  const ids = [...new Set((studentIds || []).map(String).filter(Boolean))];
+  if (!ids.length) return;
+  const { data: saved, error: readError } = await supabase
+    .from("student_states").select("student_id,state").in("student_id", ids);
+  if (readError) throw readError;
+  const subjectKey = String(assessment.subject_id);
+  const rows = (saved || []).map(row => {
+    const state = row.state || {};
+    const subjectState = state.bySubject?.[subjectKey];
+    if (!subjectState) return null;
+    if (subjectState.gradesByMonth && typeof subjectState.gradesByMonth === "object") {
+      for (const month of Object.keys(subjectState.gradesByMonth)) {
+        const list = subjectState.gradesByMonth[month];
+        if (Array.isArray(list)) {
+          subjectState.gradesByMonth[month] = list.filter(g =>
+            String(g?.assessmentId || g?.assessment_id || "") !== String(assessment.id)
+          );
+        }
+      }
+    }
+    if (Array.isArray(subjectState.activities)) {
+      subjectState.activities = subjectState.activities.filter(a =>
+        String(a?.assessmentId || a?.assessment_id || "") !== String(assessment.id)
+      );
+    }
+    if (state.gradesBySubject && typeof state.gradesBySubject === "object") {
+      state.gradesBySubject[subjectKey] = Object.values(subjectState.gradesByMonth || {})
+        .flatMap(list => Array.isArray(list) ? list.map(g => Number(g?.value)).filter(Number.isFinite) : []);
+    }
+    return { student_id: String(row.student_id), state, updated_by: assessment.teacher_id, updated_at: new Date().toISOString() };
+  }).filter(Boolean);
+  if (!rows.length) return;
+  const { error: writeError } = await supabase.from("student_states").upsert(rows, { onConflict: "student_id" });
+  if (writeError) throw writeError;
+}
+
 app.delete("/api/assessments/:assessmentId", requireUser, async (req, res) => {
   const { data: assessment, error: findError } = await supabase.from("assessments").select("*").eq("id", req.params.assessmentId).maybeSingle();
   if (findError) return res.status(503).json({ error: findError.message });
   if (!assessment) return res.status(404).json({ error: "Провера није пронађена." });
   if (String(assessment.teacher_id) !== String(req.user.id)) return res.status(403).json({ error: "Можете обрисати само провере које сте ви унели." });
   if (!(await canTeachSubject(req.user, assessment.class_id, assessment.subject_id))) return res.status(403).json({ error: "Немате приступ овом предмету." });
+  const [{ data: linkedGrades, error: gradesReadError }, { data: linkedActivities, error: activitiesReadError }] = await Promise.all([
+    supabase.from("grades").select("student_id").eq("assessment_id", assessment.id),
+    supabase.from("student_activities").select("student_id").eq("assessment_id", assessment.id)
+  ]);
+  if (gradesReadError || activitiesReadError) {
+    return res.status(503).json({ error: "Повезане оцене и активности нису могле да се провере. Провера није обрисана." });
+  }
+  const affectedStudents = [...(linkedGrades || []), ...(linkedActivities || [])].map(x => x.student_id);
   const { error } = await supabase.from("assessments").delete().eq("id", assessment.id).eq("teacher_id", req.user.id);
   if (error) return res.status(400).json({ error: "Провера није обрисана: " + error.message });
-  return res.json({ success: true });
+  try {
+    await removeAssessmentEntriesFromStudentState(assessment, affectedStudents);
+  } catch (cleanupError) {
+    console.error("Assessment state cleanup failed after deletion:", cleanupError);
+    return res.status(503).json({ error: "Провера и њене оцене су обрисане, али приказ у досијеима није освежен. Потребно је поновити синхронизацију." });
+  }
+  return res.json({ success: true, deleted_grades: linkedGrades?.length || 0, deleted_activities: linkedActivities?.length || 0 });
 });
 
 app.get("/api/assessments/:assessmentId/entry", requireUser, async (req, res) => {
