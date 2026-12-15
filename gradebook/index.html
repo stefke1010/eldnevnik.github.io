@@ -173,9 +173,7 @@
             try {
                 const students = await window.fetchStudentsList();
                 if (myToken !== loadToken) return; // стигао је новији захтев
-                currentStudents = students;
                 renderGradebookStudents(students);
-                updateBulkGradePermission();
             } catch (err) {
                 if (myToken !== loadToken) return;
                 console.error(err);
@@ -222,7 +220,6 @@
             // Promena predmeta takođe menja listu (izuzeti učenici se ne vide, dodati se vide)
             loadGradebookData();
             if (e.detail.changed !== 'subject') updateAddStudentPermission();
-            updateBulkGradePermission();
         });
         document.addEventListener('DOMContentLoaded', async () => {
             await window.waitForFiltersReady();
