@@ -504,8 +504,11 @@ const IDP_CLIENT_ID = process.env.IDP_CLIENT_ID || "eldnevnik";
 
 function ssoRedirectUri(req) {
   if (process.env.IDP_REDIRECT_URI) return process.env.IDP_REDIRECT_URI;
-  const proto = String(req.headers["x-forwarded-proto"] || req.protocol).split(",")[0];
-  return `${proto}://${req.headers.host}/auth/callback`;
+  // Prefer https behind proxy (Vercel/Cloudflare) to match IDP redirect_uris
+  let proto = String(req.headers["x-forwarded-proto"] || req.protocol || "https").split(",")[0].trim();
+  if (proto !== "http" && proto !== "https") proto = "https";
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+  return `${proto}://${host}/auth/callback`;
 }
 
 app.get("/api/sso/start", (req, res) => {
