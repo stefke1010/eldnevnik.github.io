@@ -1,0 +1,38 @@
+-- elDnevnik: Провере знања (покренути једном у Supabase SQL Editor-у)
+create table if not exists public.assessments (
+  id uuid primary key default gen_random_uuid(),
+  class_id text not null,
+  subject_id text not null,
+  teacher_id text not null,
+  content text not null,
+  types text[] not null default '{}',
+  assessment_date date not null,
+  grading_mode text not null default 'numeric'
+    check (grading_mode in ('numeric', 'formative')),
+  graded_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists assessments_subject_date_idx
+  on public.assessments (subject_id, assessment_date desc);
+create index if not exists assessments_class_date_idx
+  on public.assessments (class_id, assessment_date desc);
+create index if not exists assessments_teacher_idx
+  on public.assessments (teacher_id);
+
+-- Веза оцене/активности са провером. При брисању провере саме оцене остају у именику.
+alter table public.grades
+  add column if not exists assessment_id uuid
+  references public.assessments(id) on delete set null;
+
+alter table public.student_activities
+  add column if not exists assessment_id uuid
+  references public.assessments(id) on delete set null;
+
+create index if not exists grades_assessment_id_idx
+  on public.grades (assessment_id);
+create index if not exists student_activities_assessment_id_idx
+  on public.student_activities (assessment_id);
+
+-- Табела се користи преко серверског service-role клијента; директан приступ клијентима није потребан.
+alter table public.assessments enable row level security;
