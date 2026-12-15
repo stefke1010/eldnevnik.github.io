@@ -453,6 +453,14 @@ const ELDNEVNIK_API = {
     });
   },
 
+  async createGroupActivities(payload) {
+    return this.request("/api/group-entries/activities", { method: "POST", body: JSON.stringify(payload) });
+  },
+
+  async createGroupBehaviorNotes(payload) {
+    return this.request("/api/group-entries/behavior-notes", { method: "POST", body: JSON.stringify(payload) });
+  },
+
   async deleteGrade(gradeId) {
     return this.request(`/api/grades/${encodeURIComponent(gradeId)}`, {
       method: "DELETE"
