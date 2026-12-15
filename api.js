@@ -446,6 +446,13 @@ const ELDNEVNIK_API = {
     });
   },
 
+  async createAbsencesBulk(payload) {
+    return this.request("/api/absences/bulk", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+  },
+
   async deleteGrade(gradeId) {
     return this.request(`/api/grades/${encodeURIComponent(gradeId)}`, {
       method: "DELETE"
