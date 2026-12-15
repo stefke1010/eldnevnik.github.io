@@ -1131,6 +1131,32 @@
             });
         }
 
+        (function installGradeTooltipStyles() {
+            if (document.getElementById('grade-tooltip-styles')) return;
+            const style = document.createElement('style');
+            style.id = 'grade-tooltip-styles';
+            style.textContent = `
+                .grade-info-tooltip {
+                    position: fixed; z-index: 10050; display: flex; flex-direction: column;
+                    gap: 5px; max-width: calc(100vw - 24px); padding: 11px 13px;
+                    border: 1px solid #cbd5e1; border-radius: 9px; background: #fff;
+                    color: #1e293b; box-shadow: 0 8px 26px rgba(15,23,42,.2);
+                    font-size: 13px; line-height: 1.4; opacity: 0; transform: translateY(4px);
+                    transition: opacity .12s ease, transform .12s ease; pointer-events: none;
+                }
+                .grade-info-tooltip.visible { opacity: 1; transform: translateY(0); }
+                .grade-info-tooltip strong { color: #0f4c93; font-size: 14px; }
+                .grade-pill[data-mkey] { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+            `;
+            document.head.appendChild(style);
+            document.addEventListener('pointerdown', e => {
+                if (!e.target.closest('.grade-pill[data-mkey]') && !e.target.closest('#grade-info-tooltip')) {
+                    document.getElementById('grade-info-tooltip')?.remove();
+                }
+            });
+            window.addEventListener('scroll', () => document.getElementById('grade-info-tooltip')?.remove(), { passive: true });
+        })();
+
         function renderMonthsAndAverages() {
             const grid = document.getElementById('months-grid');
             if (!grid) return;
@@ -1168,23 +1194,70 @@
             const totalAvg = totalCount ? ((sem1Sum + sem2Sum) / totalCount).toFixed(2) : '–';
             grid.innerHTML = `${monthCards}<div class="month-summary-col" title="Просек свих оцена"><span class="month-summary-label">ПР.</span><span class="month-summary-value">${totalAvg}</span></div>`;
 
+            // На телефону: први додир приказује податке, други брзи додир отвара измену.
+            // На десктопу исто понашање важи за клик / двоклик.
+            const openGradeEditor = (mKey, idx) => {
+                const g = state.gradesByMonth[mKey]?.[idx];
+                if (!g) return;
+                editingGradeRef = { monthKey: mKey, index: idx };
+                selectedGradeValue = Number(g.value);
+                document.querySelectorAll('#grade-choice-buttons .grade-choice-btn').forEach(b => {
+                    b.classList.toggle('active', Number(b.dataset.grade) === selectedGradeValue);
+                });
+                document.getElementById('grade-date-input').value = g.date || todayIsoDate();
+                document.getElementById('grade-type-select').value = g.type || 'активност на часу';
+                document.getElementById('grade-note-input').value = g.note || '';
+                document.getElementById('delete-grade-modal-btn').style.display = 'inline-block';
+                const tip = document.getElementById('grade-info-tooltip');
+                if (tip) tip.remove();
+                openModal('grade-modal');
+            };
+
+            const showGradeTooltip = (pill, g) => {
+                document.getElementById('grade-info-tooltip')?.remove();
+                const tip = document.createElement('div');
+                tip.id = 'grade-info-tooltip';
+                tip.className = 'grade-info-tooltip';
+                tip.setAttribute('role', 'status');
+                const heading = document.createElement('strong');
+                heading.textContent = 'Оцена ' + String(g.value ?? '');
+                const date = document.createElement('span');
+                date.textContent = 'Датум: ' + (g.date || '—');
+                const type = document.createElement('span');
+                type.textContent = 'Врста: ' + (g.type || '—');
+                const note = document.createElement('span');
+                note.textContent = 'Белешка: ' + (g.note || 'Нема белешке');
+                tip.append(heading, date, type, note);
+                document.body.appendChild(tip);
+                const rect = pill.getBoundingClientRect();
+                const width = Math.min(280, window.innerWidth - 24);
+                tip.style.width = width + 'px';
+                tip.style.left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)) + 'px';
+                tip.style.top = Math.min(window.innerHeight - tip.offsetHeight - 12, rect.bottom + 8) + 'px';
+                requestAnimationFrame(() => tip.classList.add('visible'));
+            };
+
             grid.querySelectorAll('.grade-pill[data-mkey]').forEach(pill => {
+                let lastTapAt = 0;
+                pill.setAttribute('aria-label', 'Оцена ' + pill.textContent.trim() + '. Додир за податке, двоструки додир за измену.');
                 pill.addEventListener('click', () => {
                     const mKey = pill.dataset.mkey;
                     const idx = Number(pill.dataset.gidx);
                     const g = state.gradesByMonth[mKey]?.[idx];
                     if (!g) return;
-
-                    editingGradeRef = { monthKey: mKey, index: idx };
-                    selectedGradeValue = Number(g.value);
-                    document.querySelectorAll('#grade-choice-buttons .grade-choice-btn').forEach(b => {
-                        b.classList.toggle('active', Number(b.dataset.grade) === selectedGradeValue);
-                    });
-                    document.getElementById('grade-date-input').value = g.date || todayIsoDate();
-                    document.getElementById('grade-type-select').value = g.type || 'активност на часу';
-                    document.getElementById('grade-note-input').value = g.note || '';
-                    document.getElementById('delete-grade-modal-btn').style.display = 'inline-block';
-                    openModal('grade-modal');
+                    const now = Date.now();
+                    if (now - lastTapAt < 420) {
+                        lastTapAt = 0;
+                        openGradeEditor(mKey, idx);
+                        return;
+                    }
+                    lastTapAt = now;
+                    showGradeTooltip(pill, g);
+                });
+                pill.addEventListener('dblclick', e => {
+                    e.preventDefault();
+                    lastTapAt = 0;
+                    openGradeEditor(pill.dataset.mkey, Number(pill.dataset.gidx));
                 });
             });
 
