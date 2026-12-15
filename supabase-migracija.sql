@@ -31,3 +31,23 @@ create index if not exists idx_student_subjects_student on public.student_subjec
 -- 4) Pol (za podrazumevanu profilnu sliku): 'female' | 'male'
 alter table public.students add column if not exists gender text;
 alter table public.profiles add column if not exists gender text;
+
+-- 5) Lični podaci učenika (administrator / odeljenjski starešina).
+-- JMBG se čuva kao TEXT da se sačuvaju vodeće nule.
+alter table public.students
+  add column if not exists jmbg text,
+  add column if not exists address text,
+  add column if not exists parent1_name text,
+  add column if not exists parent1_phone text,
+  add column if not exists parent1_email text,
+  add column if not exists parent2_name text,
+  add column if not exists parent2_phone text,
+  add column if not exists parent2_email text;
+
+-- 6) Identifikacioni podaci korisnika za povezivanje sa IDP prijavom.
+alter table public.profiles
+  add column if not exists jmbg text,
+  add column if not exists email text;
+
+-- 7) Osveži PostgREST šemu da nove kolone odmah postanu vidljive API-ju.
+notify pgrst, 'reload schema';
