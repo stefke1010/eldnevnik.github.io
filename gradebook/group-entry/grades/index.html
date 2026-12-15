@@ -95,88 +95,95 @@
     </nav>
 
 
- <main class="main-container">
-  <div class="group-entry-page">
-   <a class="group-entry-back" href="/gradebook">← Назад на именик</a>
-   <div style="margin:0 0 14px"><a class="group-entry-back" href="/group-entries/select">← Назад на избор групног уноса</a></div>
-   <div class="gradebook-header">
-    <div><h1 class="gradebook-title">Групни унос оцена</h1><div class="gradebook-subtitle" id="entry-class-label">Одељење није изабрано</div></div>
-   </div>
-   <p class="group-entry-intro">Унесите оцене за више ученика изабраног одељења у једном кораку.</p>
-   <section class="group-entry-panel">
-    <h2 style="font-size:17px;color:#173b72;margin:0 0 16px">Подаци о уносу</h2>
-    
-  <div class="group-entry-fields">
-   <label class="group-entry-field">Датум оцене<input id="entry-date" type="date" required></label>
-   <label class="group-entry-field">Врста оцене<select id="entry-type"><option>активност на часу</option><option>усмено одговарање</option><option>писмена провера</option><option>контролни задатак</option><option>домаћи задатак</option><option>практичан рад</option></select></label>
-   <label class="group-entry-field" style="grid-column:1/-1">Заједничка напомена <span class="group-entry-help">Опционо, примењује се на све унете оцене.</span><textarea id="entry-note" maxlength="1000" placeholder="Напомена..."></textarea></label>
-  </div>
-   </section>
-   <section class="group-entry-panel">
-    <div class="group-entry-toolbar">
-     <div><h2 style="font-size:17px;color:#173b72;margin:0">Ученици</h2><div class="group-entry-help" id="entry-count">Учитавање списка...</div></div>
-     <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="action-btn" id="select-all">Означи све</button><button type="button" class="action-btn" id="select-none">Поништи избор</button></div>
-    </div>
-    <div id="entry-students" class="group-entry-student-list"><div class="gradebook-empty">Учитавање ученика...</div></div>
-    <div id="entry-message" class="group-entry-message" role="status" aria-live="polite"></div>
-    <div class="group-entry-actions">
-     <a href="/gradebook" class="action-btn">Откажи</a>
-     <button type="button" class="action-btn primary" id="save-entry">Сачувај унос</button>
-    </div>
-   </section>
-  </div>
-  <footer class="system-footer"><span>Школска 2026/2027. година • I полугодиште</span></footer>
- </main>
+ <main class="main-container"><div class="group-entry-page">
+<a class="group-entry-back" href="/group-entries/select">← Назад на избор групног уноса</a>
+<div class="gradebook-header"><div><h1 class="gradebook-title">Групни унос оцена</h1><div class="gradebook-subtitle" id="entry-class-label">Одељење није изабрано</div></div></div>
+<p class="group-entry-intro">Изаберите оцену за сваког ученика. Белешка је опциона и односи се само на тог ученика.</p>
+<section class="group-entry-panel"><div class="group-entry-fields"><label class="group-entry-field">Датум оцене<input id="entry-date" type="date" required></label><label class="group-entry-field">Врста оцене<select id="entry-type"><option>активност на часу</option><option>усмено одговарање</option><option>писмена провера</option><option>контролни задатак</option><option>домаћи задатак</option><option>практичан рад</option></select></label></div></section>
+<section class="group-entry-panel"><div class="group-entry-toolbar"><div><h2 class="group-entry-section-title">Ученици</h2><div class="group-entry-help" id="entry-count">Учитавање списка...</div></div></div><div id="entry-students" class="group-entry-student-list"><div class="gradebook-empty">Учитавање ученика...</div></div><div id="entry-message" class="group-entry-message" role="status" aria-live="polite"></div><div class="group-entry-actions"><a href="/group-entries/select" class="action-btn">Откажи</a><button type="button" class="action-btn primary" id="save-entry">Сачувај унос</button></div></section></div></main>
  <script>
- (function(){
-  const $=id=>document.getElementById(id);
-  const escapeHtml=ELDNEVNIK_LAYOUT.escapeHtml;
-  let students=[];
-  const isAllowed=()=>{const f=window.getSelectedFilters(); return Boolean(f.classId && f.subjectId && ELDNEVNIK_API.canTeach(f.classId, f.subjectId)); };
-  const today=new Date(); $('entry-date').value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
-  function selectedIds(){return Array.from(document.querySelectorAll('.entry-check:checked')).map(el=>el.value);}
-  function render(){
-   const order=ELDNEVNIK_LAYOUT.getPrefs().studentsNameOrder||'first_last';
-   $('entry-students').innerHTML=students.length?students.map(st=>{
-    const name=ELDNEVNIK_LAYOUT.formatNameByOrder(st.fullName||st.full_name||'',order)||'Ученик';
-    return `<label class="group-entry-student"><input class="entry-check" type="checkbox" value="${escapeHtml(st.id)}" checked><span>${escapeHtml(name)}</span><select class="entry-value" aria-label="Оцена за ${escapeHtml(name)}"><option value="">—</option><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select></label>`;
-   }).join(''):'<div class="gradebook-empty">Нема ученика у изабраном одељењу.</div>';
-   $('entry-count').textContent=students.length+` ученика у одељењу`;
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = ELDNEVNIK_LAYOUT.escapeHtml;
+  let students = [];
+  const values = new Map();
+  const today = new Date();
+  $('entry-date').value = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const filters = () => window.getSelectedFilters();
+  const names = st => ELDNEVNIK_LAYOUT.formatNameByOrder(st.fullName || st.full_name || '', ELDNEVNIK_LAYOUT.getPrefs().studentsNameOrder || 'first_last') || 'Ученик';
+  const svg = {
+    позитивна: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M13 16h.1M27 16h.1M13 23c2 4 5 6 7 6s5-2 7-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
+    неутрална: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M13 16h.1M27 16h.1M13 26h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>',
+    негативна: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M13 16h.1M27 16h.1M13 29c2-4 5-6 7-6s5 2 7 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>'
+  };
+  function render() {
+    const q = $('student-search')?.value.trim().toLocaleLowerCase('sr') || '';
+    const shown = students.filter(st => names(st).toLocaleLowerCase('sr').includes(q));
+    $('entry-students').innerHTML = shown.length ? shown.map(st => {
+      const id = String(st.id), value = values.get(id) || {};
+      let controls = '';
+      if ('grades' === 'grades') controls = '<div class="ge-controls ge-grade-buttons">' + [1,2,3,4,5].map(n => '<button type="button" class="ge-choice '+(String(value.grade||'')===String(n)?'selected':'')+'" data-value="'+n+'" aria-pressed="'+(String(value.grade||'')===String(n))+'">'+n+'</button>').join('') + '</div><textarea class="ge-student-note" data-note placeholder="Белешка за ученика..." maxlength="1000">'+esc(value.note||'')+'</textarea>';
+      if ('grades' === 'activities') controls = '<div class="ge-controls ge-mood-buttons">' + ['позитивна','неутрална','негативна'].map(m => '<button type="button" class="ge-mood '+(value.mood===m?'selected':'')+'" data-value="'+m+'" aria-label="'+m+'" title="'+m+'" aria-pressed="'+(value.mood===m)+'">'+svg[m]+'</button>').join('') + '</div>';
+      if ('grades' === 'notes') controls = '<textarea class="ge-student-note ge-behavior-note" data-note placeholder="Напомена за '+esc(names(st))+'..." maxlength="2000">'+esc(value.note||'')+'</textarea>';
+      return '<div class="ge-student-row" data-student="'+esc(id)+'"><div class="ge-student-main"><span class="ge-student-name">'+esc(names(st))+'</span>'+controls+'</div></div>';
+    }).join('') : '<div class="gradebook-empty">Нема ученика за приказ.</div>';
+    $('entry-count').textContent = students.length + ' ученика у одељењу';
   }
-  async function load(){
-   const f=window.getSelectedFilters();
-   $('entry-class-label').textContent=f.classId?'Одабрано одељење':'Одељење није изабрано';
-   if(!f.classId){students=[];$('entry-students').innerHTML='<div class="gradebook-empty">Изаберите одељење у горњим филтерима.</div>';return;}
-   if(!isAllowed()){$('entry-students').innerHTML='<div class="gradebook-empty">Немате овлашћење за групни унос у овом одељењу.</div>';return;}
-   $('entry-students').innerHTML='<div class="gradebook-empty">Учитавање ученика...</div>';
-   try{students=await window.fetchStudentsList();render();}
-   catch(e){$('entry-students').textContent=e.message||'Грешка при учитавању ученика.';}
+  async function load() {
+    const f = filters();
+    $('entry-class-label').textContent = f.classId ? 'Изабрано одељење' : 'Одељење није изабрано';
+    if (!f.classId || ('grades' !== 'notes' && !f.subjectId)) { $('entry-students').innerHTML = '<div class="gradebook-empty">Изаберите одељење'+('grades' === 'notes' ? '' : ' и предмет')+' у заглављу.</div>'; return; }
+    if ('grades' !== 'notes' && !ELDNEVNIK_API.canTeach(f.classId, f.subjectId)) { $('entry-students').innerHTML = '<div class="gradebook-empty">Немате овлашћење за овај унос.</div>'; return; }
+    $('entry-students').innerHTML = '<div class="gradebook-empty">Учитавање ученика...</div>';
+    try { students = await window.fetchStudentsList(); values.clear(); render(); }
+    catch (e) { $('entry-students').textContent = e.message || 'Грешка при учитавању ученика.'; }
   }
-  $('select-all').addEventListener('click',()=>document.querySelectorAll('.entry-check').forEach(el=>el.checked=true));
-  $('select-none').addEventListener('click',()=>document.querySelectorAll('.entry-check').forEach(el=>el.checked=false));
-  $('save-entry').addEventListener('click',async()=>{
-   const filters=window.getSelectedFilters();
-   if(!isAllowed()){ $('entry-message').textContent='Немате овлашћење за овај унос.';return; }
-   const checked=Array.from(document.querySelectorAll('.group-entry-student')).filter(row=>row.querySelector('.entry-check')?.checked);
-   if(!checked.length){$('entry-message').textContent='Означите бар једног ученика.';return;}
-   const selected=checked.map(row=>({id:row.querySelector('.entry-check').value,value:row.querySelector('.entry-value').value}));
-   if(selected.some(x=>!x.value)){$('entry-message').textContent='Унесите оцену за сваког означеног ученика.';return;}
-   const btn=$('save-entry');btn.disabled=true;btn.textContent='Чување...';$('entry-message').textContent='';
-   try{
-    const payload={
-      class_id: filters.classId, subject_id: filters.subjectId, grades: selected.map(x=>({student_id:x.id,value:x.value})),
-      grade_date: document.getElementById('entry-date').value, grade_type: document.getElementById('entry-type').value,
-      note: document.getElementById('entry-note').value
-    };
-    const result=await ELDNEVNIK_API.createGradesBulk(payload);
-    $('entry-message').textContent=`Успешно сачувано: ${result.inserted} оцена.`;
-    document.dispatchEvent(new CustomEvent('eldnevnik:gradesUpdated'));
-   }catch(err){$('entry-message').textContent=err.message||'Чување није успело.';}
-   finally{btn.disabled=false;btn.textContent='Сачувај унос';}
+  $('entry-students').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-value]');
+    if (!btn) return;
+    const row = btn.closest('[data-student]'), id = row.dataset.student, value = values.get(id) || {};
+    if ('grades' === 'grades') value.grade = Number(btn.dataset.value);
+    else value.mood = btn.dataset.value;
+    values.set(id, value);
+    render();
   });
-  document.addEventListener('eldnevnik:filtersChanged',load);
-  document.addEventListener('DOMContentLoaded',async()=>{await window.waitForFiltersReady();await load();});
- })();
- </script>
+  $('entry-students').addEventListener('input', e => {
+    if (!e.target.matches('textarea[data-note]')) return;
+    const id = e.target.closest('[data-student]').dataset.student, value = values.get(id) || {};
+    value.note = e.target.value; values.set(id, value);
+  });
+  $('student-search')?.addEventListener('input', render);
+  $('save-entry').addEventListener('click', async () => {
+    const f = filters(), btn = $('save-entry');
+    let payload;
+    if ('grades' === 'grades') {
+      const entries = [...values.entries()].filter(([,v]) => v.grade).map(([student_id,v]) => ({student_id,value:v.grade,note:v.note||''}));
+      if (!entries.length) { $('entry-message').textContent = 'Изаберите оцену барем за једног ученика.'; return; }
+      payload = {class_id:f.classId,subject_id:f.subjectId,grades:entries,grade_date:$('entry-date').value,grade_type:$('entry-type').value};
+    } else if ('grades' === 'activities') {
+      const entries = [...values.entries()].filter(([,v]) => v.mood).map(([student_id,v]) => ({student_id,mood:v.mood}));
+      if (!entries.length) { $('entry-message').textContent = 'Изаберите смајли за барем једног ученика.'; return; }
+      payload = {class_id:f.classId,subject_id:f.subjectId,activities:entries,activity_date:$('entry-date').value};
+    } else {
+      const entries = [...values.entries()].filter(([,v]) => String(v.note||'').trim()).map(([student_id,v]) => ({student_id,note_text:v.note.trim()}));
+      if (!entries.length) { $('entry-message').textContent = 'Унесите напомену барем за једног ученика.'; return; }
+      payload = {class_id:f.classId,notes:entries,note_date:$('entry-date').value,subject_name:$('subject')?.selectedOptions[0]?.textContent||'Предмет',last_lesson_number:$('entry-lesson').value};
+    }
+    btn.disabled = true; btn.textContent = 'Чување...'; $('entry-message').textContent = '';
+    try {
+      let result;
+      if ('grades' === 'grades') result = await ELDNEVNIK_API.createGradesBulk(payload);
+      if ('grades' === 'activities') result = await ELDNEVNIK_API.createGroupActivities(payload);
+      if ('grades' === 'notes') result = await ELDNEVNIK_API.createGroupBehaviorNotes(payload);
+      $('entry-message').textContent = 'Успешно сачувано за ' + (result.inserted || 0) + ' ученика.';
+      document.dispatchEvent(new CustomEvent('eldnevnik:groupEntriesUpdated'));
+      values.clear(); render();
+    } catch (e) { $('entry-message').textContent = e.message || 'Чување није успело.'; }
+    finally { btn.disabled = false; btn.textContent = 'Сачувај унос'; }
+  });
+  document.addEventListener('eldnevnik:filtersChanged', load);
+  document.addEventListener('DOMContentLoaded', async () => { await window.waitForFiltersReady(); await load(); });
+})();
+</script>
 </body>
 </html>
