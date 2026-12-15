@@ -439,6 +439,27 @@ const ELDNEVNIK_API = {
     });
   },
 
+  async getAssessments(subjectId = "") {
+    const query = subjectId ? `?subject_id=${encodeURIComponent(subjectId)}` : "";
+    return this.request(`/api/assessments${query}`);
+  },
+
+  async createAssessment(payload) {
+    return this.request("/api/assessments", { method: "POST", body: JSON.stringify(payload) });
+  },
+
+  async deleteAssessment(id) {
+    return this.request(`/api/assessments/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+
+  async getAssessmentEntry(id) {
+    return this.request(`/api/assessments/${encodeURIComponent(id)}/entry`);
+  },
+
+  async saveAssessmentEntries(id, payload) {
+    return this.request(`/api/assessments/${encodeURIComponent(id)}/entries`, { method: "POST", body: JSON.stringify(payload) });
+  },
+
   async createGradesBulk(payload) {
     return this.request("/api/grades/bulk", {
       method: "POST",
