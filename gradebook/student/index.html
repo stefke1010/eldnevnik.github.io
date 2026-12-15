@@ -1205,7 +1205,12 @@
                     b.classList.toggle('active', Number(b.dataset.grade) === selectedGradeValue);
                 });
                 document.getElementById('grade-date-input').value = g.date || todayIsoDate();
-                document.getElementById('grade-type-select').value = g.type || 'активност на часу';
+                const gradeTypeSelect = document.getElementById('grade-type-select');
+                const savedTypes = Array.isArray(g.type) ? g.type : [g.type || 'активност на часу'];
+                Array.from(gradeTypeSelect.options).forEach(option => {
+                    option.selected = savedTypes.includes(option.value);
+                });
+                gradeTypeSelect.dispatchEvent(new Event('change', { bubbles: true }));
                 document.getElementById('grade-note-input').value = g.note || '';
                 document.getElementById('delete-grade-modal-btn').style.display = 'inline-block';
                 document.getElementById('grade-info-tooltip')?.remove();
@@ -1223,7 +1228,8 @@
                 const date = document.createElement('span');
                 date.textContent = 'Датум: ' + (g.date || '—');
                 const type = document.createElement('span');
-                type.textContent = 'Врста: ' + (g.type || '—');
+                const gradeTypes = Array.isArray(g.type) ? g.type : (g.type ? [g.type] : []);
+                type.textContent = 'Врста: ' + (gradeTypes.length ? gradeTypes.join(', ') : '—');
                 const note = document.createElement('span');
                 note.textContent = 'Белешка: ' + (g.note || 'Нема белешке');
                 tip.append(heading, date, type, note);
@@ -1914,6 +1920,11 @@
             selectedGradeValue = null;
             document.querySelectorAll('#grade-choice-buttons .grade-choice-btn').forEach(b => b.classList.remove('active'));
             document.getElementById('grade-note-input').value = '';
+            const gradeTypeSelect = document.getElementById('grade-type-select');
+            Array.from(gradeTypeSelect.options).forEach((option, index) => {
+                option.selected = index === 0;
+            });
+            gradeTypeSelect.dispatchEvent(new Event('change', { bubbles: true }));
             document.getElementById('delete-grade-modal-btn').style.display = 'none';
             openModal('grade-modal');
         });
@@ -1944,12 +1955,19 @@
 
         document.getElementById('save-grade-modal')?.addEventListener('click', () => {
             const dateVal = document.getElementById('grade-date-input').value || todayIsoDate();
-            const typeVal = document.getElementById('grade-type-select').value;
+            const gradeTypeSelect = document.getElementById('grade-type-select');
+            const typeVal = Array.from(gradeTypeSelect.selectedOptions)
+                .map(option => option.value)
+                .filter(Boolean);
             const noteVal = document.getElementById('grade-note-input').value.trim();
 
             if (!requireSubject()) return;
             if (!selectedGradeValue) {
                 alert('Изаберите оцену (1–5).');
+                return;
+            }
+            if (!typeVal.length) {
+                alert('Изаберите бар једну врсту оцене.');
                 return;
             }
 
