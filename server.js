@@ -1362,6 +1362,54 @@ app.get("/api/students/:studentId/dossier", requireUser, async (req, res) => {
   });
 });
 
+app.post("/api/grades/bulk", requireUser, async (req, res) => {
+  const { class_id, subject_id, grades, grade_date, grade_type, note } = req.body || {};
+  const classId = String(class_id || "").trim();
+  const subjectId = String(subject_id || "").trim();
+
+  if (!classId || !subjectId || !Array.isArray(grades) || grades.length < 1 || grades.length > 60) {
+    return res.status(400).json({ error: "Изаберите одељење, предмет и најмање једног ученика (највише 60)." });
+  }
+  if (!(await canAccessClass(req.user, classId))) {
+    return res.status(403).json({ error: "Немате приступ овом одељењу." });
+  }
+  if (!(await canTeachSubject(req.user, classId, subjectId))) {
+    return res.status(403).json({ error: "Немате дозволу за упис оцене из овог предмета у овом одељењу." });
+  }
+
+  const seen = new Set();
+  const rows = [];
+  for (const item of grades) {
+    const studentId = String(item?.student_id || "").trim();
+    const numeric = Number(item?.value);
+    if (!studentId || seen.has(studentId) || !Number.isInteger(numeric) || numeric < 1 || numeric > 5) {
+      return res.status(400).json({ error: "Проверите ученике и оцене. Свака оцена мора бити цео број од 1 до 5." });
+    }
+    seen.add(studentId);
+    const actualClassId = await getStudentClassId(studentId);
+    if (!actualClassId || String(actualClassId) !== classId) {
+      return res.status(400).json({ error: "Један или више ученика не припадају изабраном одељењу." });
+    }
+    rows.push({
+      student_id: studentId,
+      subject_id: subjectId,
+      teacher_id: req.user.id,
+      month_key: String(grade_date || todayIso()).slice(0, 7),
+      value: numeric,
+      grade_date: grade_date || todayIso(),
+      grade_type: String(grade_type || "активност на часу").slice(0, 80),
+      note: String(note || "").slice(0, 1000)
+    });
+  }
+
+  const { data, error } = await supabase.from("grades").insert(rows).select();
+  if (error) {
+    console.error("Bulk grade insert error:", error);
+    return res.status(400).json({ error: "Групни унос није сачуван. Проверите податке и покушајте поново." });
+  }
+  return res.status(201).json({ success: true, inserted: data?.length || rows.length, grades: data || [] });
+});
+
 app.post("/api/grades", requireUser, async (req, res) => {
   const { student_id, subject_id, month_key, value, grade_date, grade_type, note } = req.body;
   const classId = await getStudentClassId(student_id);
