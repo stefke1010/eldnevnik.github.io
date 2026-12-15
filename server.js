@@ -35,8 +35,10 @@ function signToken(userId) {
 }
 
 function verifyToken(token) {
-  if (!token || typeof token !== "string" || !token.includes(".")) return null;
-  const [payload, sig] = token.split(".");
+  if (!token || typeof token !== "string" || token.length > 4096) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  const [payload, sig] = parts;
   const expected = crypto.createHmac("sha256", SESSION_SECRET).update(payload).digest("base64url");
   const a = Buffer.from(sig || "");
   const b = Buffer.from(expected);
@@ -77,8 +79,60 @@ try {
   console.warn("Paket 'compression' nije instaliran — pokreni: npm install");
 }
 
-app.use(cors());
-app.use(express.json({ limit: "5mb" }));
+// Security headers and bounded request parsing.
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-site");
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
+
+// CORS is intentionally limited to the app and the trusted identity provider.
+// Set additional trusted origins as a comma-separated Vercel environment variable.
+const allowedOrigins = new Set([
+  "https://eldnevnik1-smihajlovix1-8761.vercel.app",
+  "https://idp.licni.site",
+  ...(process.env.CORS_ORIGINS || "").split(",").map((x) => x.trim()).filter(Boolean)
+]);
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+    return callback(new Error("CORS origin not allowed"));
+  },
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Client-Secret"],
+  maxAge: 600
+}));
+app.use(express.json({ limit: "1mb", strict: true }));
+
+// Lightweight per-instance throttling for authentication endpoints.
+// Vercel serverless instances do not share this memory; use an edge/WAF limit
+// for a globally enforced limit in production.
+const authAttempts = new Map();
+function authRateLimit({ windowMs = 15 * 60 * 1000, max = 10 } = {}) {
+  return (req, res, next) => {
+    const key = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown").split(",")[0].trim();
+    const now = Date.now();
+    let entry = authAttempts.get(key);
+    if (!entry || entry.resetAt <= now) entry = { count: 0, resetAt: now + windowMs };
+    entry.count += 1;
+    authAttempts.set(key, entry);
+    if (authAttempts.size > 5000) {
+      for (const [k, v] of authAttempts) if (v.resetAt <= now) authAttempts.delete(k);
+    }
+    res.setHeader("RateLimit-Limit", String(max));
+    res.setHeader("RateLimit-Remaining", String(Math.max(0, max - entry.count)));
+    if (entry.count > max) {
+      res.setHeader("Retry-After", String(Math.ceil((entry.resetAt - now) / 1000)));
+      return res.status(429).json({ error: "Превише покушаја. Покушајте поново касније." });
+    }
+    next();
+  };
+}
 
 // ============================================================================
 // KEŠ U MEMORIJI (kratkotrajan) — izbegava ponovljene upite ka Supabase-u
@@ -395,7 +449,7 @@ function normalizeHash(hash) {
 // 1. PRIJAVA, PROFIL I PODEŠAVANJA
 // ============================================================================
 
-app.post("/api/login", async (req, res) => {
+app.post("/api/login", authRateLimit({ max: 8 }), async (req, res) => {
   try {
     const username = String(req.body.username || "").trim();
     const password = String(req.body.password || "");
@@ -438,7 +492,7 @@ app.post("/api/login", async (req, res) => {
 });
 
 // Google prijava
-app.post("/api/login/google", async (req, res) => {
+app.post("/api/login/google", authRateLimit({ max: 10 }), async (req, res) => {
   try {
     const idToken = String(req.body.id_token || "").trim();
     if (!idToken) {
@@ -519,7 +573,7 @@ app.get("/api/sso/start", (req, res) => {
   res.json({ url });
 });
 
-app.post("/api/login/sso", async (req, res) => {
+app.post("/api/login/sso", authRateLimit({ max: 10 }), async (req, res) => {
   try {
     const code = String(req.body.code || "").trim();
     const [st, sig] = String(req.body.state || "").split(".");
@@ -556,7 +610,7 @@ app.post("/api/login/sso", async (req, res) => {
 });
 
 // IdP позива ово (server-to-server) да провери да ли идентитет постоји у elDnevnik-у
-app.post("/api/sso/check", async (req, res) => {
+app.post("/api/sso/check", authRateLimit({ windowMs: 60 * 1000, max: 60 }), async (req, res) => {
   const secret = String(req.headers["x-client-secret"] || "");
   const real = process.env.IDP_CLIENT_SECRET || "";
   if (!real || secret.length !== real.length || !crypto.timingSafeEqual(Buffer.from(secret), Buffer.from(real))) {
@@ -629,8 +683,8 @@ app.patch("/api/profile", requireUser, async (req, res) => {
 
 app.patch("/api/settings/password", requireUser, async (req, res) => {
   const { current_password, new_password } = req.body;
-  if (!current_password || !new_password || String(new_password).length < 4) {
-    return res.status(400).json({ error: "Унесите тренутну лозинку и нову лозинку (мин. 4 карактера)." });
+  if (!current_password || !new_password || String(new_password).length < 10 || String(new_password).length > 128) {
+    return res.status(400).json({ error: "Унесите тренутну лозинку и нову лозинку (10–128 карактера)." });
   }
 
   const { data: fullUser, error } = await supabase
