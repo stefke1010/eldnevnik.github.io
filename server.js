@@ -1615,7 +1615,7 @@ app.get("/api/assessments/:assessmentId/entry", requireUser, async (req, res) =>
   if (!assessment) return res.status(404).json({ error: "Провера није пронађена." });
   if (String(assessment.teacher_id) !== String(req.user.id)) return res.status(403).json({ error: "Оцењивање је доступно само наставнику који је унео проверу." });
   if (!(await canTeachSubject(req.user, assessment.class_id, assessment.subject_id))) return res.status(403).json({ error: "Немате приступ овом предмету." });
-  const { data: students, error: studentsError } = await supabase.from("students").select("*").eq("class_id", assessment.class_id).order("last_name").order("first_name");
+  const { data: students, error: studentsError } = await supabase.from("students").select("*").eq("class_id", assessment.class_id).order("full_name");
   if (studentsError) return res.status(503).json({ error: studentsError.message });
   const { data: subject } = await supabase.from("subjects").select("id,name").eq("id", assessment.subject_id).maybeSingle();
   const { data: existingGrades } = await supabase.from("grades").select("student_id,value,note").eq("assessment_id", assessment.id);
