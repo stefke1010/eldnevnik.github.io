@@ -462,12 +462,8 @@
                 '<a href="' + h + '" class="sidebar-item' + (isActive(h) ? ' active' : '') + '" title="' + t + '" aria-label="' + t + '">' +
                 '<svg viewBox="0 0 24 24">' + ICONS[h] + '</svg><span>' + t + '</span></a>').join('');
             const group = hasSubject
-                ? '<div class="sidebar-group-entry" aria-label="Групни уноси">' +
-                  '<div class="sidebar-section-title"><span>Групни уноси</span></div>' +
-                  '<a href="/gradebook/group-entry/grades" class="sidebar-item' + (path === '/gradebook/group-entry/grades' ? ' active' : '') + '" title="Групни унос оцена" aria-label="Групни унос оцена">' +
-                  '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h3M8 16h5M16 12v4"/></svg><span>Унос оцена</span></a>' +
-                  '<a href="/gradebook/group-entry/absences" class="sidebar-item' + (path === '/gradebook/group-entry/absences' ? ' active' : '') + '" title="Групни унос изостанака" aria-label="Групни унос изостанака">' +
-                  '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18M8 13h3M8 17h7"/></svg><span>Изостанци</span></a></div>'
+                ? '<a href="/group-entries/select" class="sidebar-item' + (path.startsWith('/group-entries') || path.startsWith('/gradebook/group-entry') ? ' active' : '') + '" title="Групни уноси" aria-label="Групни уноси">' +
+                  '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h3M15 13h1M8 17h8"/></svg><span>Групни уноси</span></a>'
                 : '';
             aside.innerHTML =
                 '<button type="button" class="sidebar-item sidebar-toggle" id="sidebar-collapse" title="Мени" aria-label="Скупи мени">' +
