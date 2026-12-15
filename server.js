@@ -94,6 +94,7 @@ app.use((req, res, next) => {
 // CORS is intentionally limited to the app and the trusted identity provider.
 // Set additional trusted origins as a comma-separated Vercel environment variable.
 const allowedOrigins = new Set([
+  "https://eldnevnik.mojbg.rs",
   "https://eldnevnik1-smihajlovix1-8761.vercel.app",
   "https://idp.licni.site",
   ...(process.env.CORS_ORIGINS || "").split(",").map((x) => x.trim()).filter(Boolean)
