@@ -268,6 +268,9 @@
             if (!selectEl || selectEl.multiple === undefined || selectEl.closest('.topbar') ||
                 selectEl.classList.contains('sr-only-select') || selectEl.dataset.enhancedSelect === '1' ||
                 selectEl.closest('[data-native-select]')) return;
+            // Svaki vidljivi combobox van headera je pravi multi-select.
+            // Skriveni zajednički filteri (sr-only-select) i header ostaju netaknuti.
+            selectEl.multiple = true;
             selectEl.dataset.enhancedSelect = '1';
             selectEl.classList.add('ed-native-select');
 
@@ -286,7 +289,7 @@
             const dropdown = document.createElement('div');
             dropdown.className = 'multiselect-dropdown';
             dropdown.setAttribute('role', 'listbox');
-            dropdown.setAttribute('aria-multiselectable', String(selectEl.multiple));
+            dropdown.setAttribute('aria-multiselectable', 'true');
             box.append(tags, arrow, dropdown);
             selectEl.insertAdjacentElement('afterend', box);
 
@@ -330,7 +333,6 @@
                     e.stopPropagation();
                     const option = Array.from(selectEl.options).find(o => o.value === remove.dataset.remove);
                     if (option) option.selected = false;
-                    if (!selectEl.multiple) selectEl.selectedIndex = 0;
                     selectEl.dispatchEvent(new Event('change', { bubbles: true }));
                     return;
                 }
@@ -338,8 +340,7 @@
                     e.stopPropagation();
                     const option = Array.from(selectEl.options).find(o => o.value === e.target.closest('.multiselect-option').dataset.value);
                     if (!option) return;
-                    if (selectEl.multiple) option.selected = !option.selected;
-                    else { selectEl.value = option.value; close(); }
+                    option.selected = !option.selected;
                     selectEl.dispatchEvent(new Event('change', { bubbles: true }));
                     render();
                     return;
