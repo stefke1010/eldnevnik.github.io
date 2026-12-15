@@ -503,10 +503,11 @@
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
         try { if (localStorage.getItem('eldnevnik_sidebar_collapsed') === '1') document.body.classList.add('sidebar-collapsed'); } catch (_) {}
-        document.getElementById('sidebar-collapse').addEventListener('click', () => {
+        aside.addEventListener('click', (event) => {
+            if (!event.target.closest('#sidebar-collapse')) return;
             if (window.matchMedia('(max-width: 768px)').matches) { close(); return; }
-            const c = document.body.classList.toggle('sidebar-collapsed');
-            try { localStorage.setItem('eldnevnik_sidebar_collapsed', c ? '1' : '0'); } catch (_) {}
+            const collapsed = document.body.classList.toggle('sidebar-collapsed');
+            try { localStorage.setItem('eldnevnik_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_) {}
         });
         document.addEventListener('eldnevnik:filtersChanged', renderSidebarItems);
         document.addEventListener('eldnevnik:filtersReady', renderSidebarItems);
