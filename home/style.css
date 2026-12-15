@@ -3414,3 +3414,95 @@ header.topbar {
 .ge-behavior-note { min-height: 66px; max-width: 100%; }
 .ge-student-note:focus { outline: 2px solid rgba(8,43,102,.16); border-color: #426da7; }
 @media (max-width: 600px) { .ge-student-main { align-items: flex-start; flex-direction: column; gap: 10px; } .ge-student-name { min-width: 0; } }
+
+
+/* Grupni unos — dugmići za ocene i aktivnost, sa beleškom ispod */
+.ge-student-row { padding: 15px 16px; }
+.ge-student-main {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto;
+  align-items: center;
+  column-gap: 18px;
+  row-gap: 10px;
+}
+.ge-student-name { min-width: 0; line-height: 1.4; }
+.ge-controls { display: contents; }
+.ge-grade-buttons,
+.ge-mood-buttons {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+}
+.ge-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #173b72;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+.ge-choice:hover { border-color: #4779cf; background: #eff5ff; transform: translateY(-1px); }
+.ge-choice.selected,
+.ge-choice[aria-pressed="true"] {
+  color: #fff;
+  border-color: #082b66;
+  background: #082b66;
+  box-shadow: 0 2px 6px rgba(8,43,102,.2);
+}
+.ge-mood {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 5px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #fff;
+  color: #64748b;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease;
+}
+.ge-mood svg { display: block; width: 31px; height: 31px; }
+.ge-mood:hover { transform: translateY(-1px); background: #f8fafc; border-color: #94a3b8; }
+.ge-mood[data-value="позитивна"].selected { color: #15803d; border: 2px solid #16a34a; background: #f0fdf4; }
+.ge-mood[data-value="неутрална"].selected { color: #475569; border: 2px solid #64748b; background: #f1f5f9; }
+.ge-mood[data-value="негативна"].selected { color: #dc2626; border: 2px solid #dc2626; background: #fef2f2; }
+.ge-student-note {
+  grid-column: 1 / -1;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 58px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #d5dce6;
+  border-radius: 8px;
+  background: #fff;
+  color: #172033;
+  resize: vertical;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ge-behavior-note { min-height: 72px; }
+.ge-student-note::placeholder { color: #94a3b8; }
+.ge-student-note:focus { outline: none; border-color: #426da7; box-shadow: 0 0 0 3px rgba(66,109,167,.12); }
+.ge-choice:focus-visible, .ge-mood:focus-visible { outline: 3px solid rgba(59,130,246,.28); outline-offset: 2px; }
+@media (max-width: 650px) {
+  .ge-student-row { padding: 13px 12px; }
+  .ge-student-main { grid-template-columns: 1fr; gap: 10px; }
+  .ge-controls { display: contents; }
+  .ge-grade-buttons, .ge-mood-buttons { justify-content: flex-start; flex-wrap: wrap; }
+  .ge-student-note { grid-column: 1; }
+}
