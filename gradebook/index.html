@@ -101,8 +101,6 @@
                 <div class="gradebook-subtitle" id="gradebook-class-label">Одељење није изабрано</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
-                <a class="ref-save-btn" href="/gradebook/group-entry/grades">＋ Групни унос оцена</a>
-                <a class="ref-save-btn" href="/gradebook/group-entry/absences">＋ Групни унос изостанака</a>
                 <button type="button" class="ref-save-btn" id="open-add-student-roster-btn" style="display:none">＋ Додај ученика</button>
             </div>
         </div>
@@ -225,7 +223,6 @@
         document.addEventListener('DOMContentLoaded', async () => {
             await window.waitForFiltersReady();
             updateAddStudentPermission();
-            updateBulkGradePermission();
             await loadGradebookData();
         });
     </script>
