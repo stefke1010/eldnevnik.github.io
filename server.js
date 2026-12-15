@@ -295,7 +295,9 @@ const pages = {
   "/dnevnik": [path.join("workbook", "index.html"), "workbook.html"],
   "/dnevnik/novi.cas": [path.join("workbook", "novi-cas", "index.html"), "novi-cas.html"],
   "/support": [path.join("support", "index.html"), "support.html"],
-  "/reports": [path.join("reports", "index.html"), "reports.html"]
+  "/reports": [path.join("reports", "index.html"), "reports.html"],
+  "/assesments/view": [path.join("assesments", "view", "index.html")],
+  "/assesments/new": [path.join("assesments", "new", "index.html")]
 };
 
 for (const [routePath, candidates] of Object.entries(pages)) {
@@ -1534,6 +1536,132 @@ app.post("/api/absences/bulk", requireUser, async (req, res) => {
     return res.status(400).json({ error: "Групни унос изостанака није сачуван. Проверите податке и покушајте поново." });
   }
   return res.status(201).json({ success: true, inserted: data?.length || rows.length, absences: data || [] });
+});
+
+
+// ============================================================================
+// PROVERE ZNANJA (ASSESSMENTS)
+// ============================================================================
+const ASSESSMENT_TYPES = new Set([
+  "писмени задатак", "контролни задатак", "тестирање", "блиц тест",
+  "усмено одговарање", "квиз"
+]);
+
+app.get("/api/assessments", requireUser, async (req, res) => {
+  const subjectId = String(req.query.subject_id || "").trim();
+  const { data, error } = await supabase.from("assessments").select("*").order("assessment_date", { ascending: false }).order("created_at", { ascending: false }).limit(500);
+  if (error) return res.status(503).json({ error: "Провере знања нису учитане. Проверите да ли је SQL миграција примењена." });
+  const visible = [];
+  for (const item of (data || [])) {
+    if (subjectId && String(item.subject_id) !== subjectId) continue;
+    if (await canAccessClass(req.user, item.class_id)) visible.push(item);
+  }
+  const subjectIds = [...new Set(visible.map(x => String(x.subject_id)))];
+  const teacherIds = [...new Set(visible.map(x => String(x.teacher_id)))];
+  const classIds = [...new Set(visible.map(x => String(x.class_id)))];
+  const [subjectsRes, teachersRes, classesRes] = await Promise.all([
+    subjectIds.length ? supabase.from("subjects").select("id,name").in("id", subjectIds) : Promise.resolve({ data: [] }),
+    teacherIds.length ? supabase.from("profiles").select("id,full_name,username").in("id", teacherIds) : Promise.resolve({ data: [] }),
+    classIds.length ? supabase.from("classes").select("id,name").in("id", classIds) : Promise.resolve({ data: [] })
+  ]);
+  const byId = rows => new Map((rows || []).map(x => [String(x.id), x]));
+  const subjects = byId(subjectsRes.data), teachers = byId(teachersRes.data), classes = byId(classesRes.data);
+  return res.json({ assessments: visible.map(x => ({
+    ...x, subject_name: subjects.get(String(x.subject_id))?.name || "Предмет",
+    teacher_name: teachers.get(String(x.teacher_id))?.full_name || teachers.get(String(x.teacher_id))?.username || "Наставник",
+    class_name: classes.get(String(x.class_id))?.name || "Одељење",
+    is_owner: String(x.teacher_id) === String(req.user.id)
+  })) });
+});
+
+app.post("/api/assessments", requireUser, async (req, res) => {
+  const classId = String(req.body?.class_id || "").trim();
+  const subjectId = String(req.body?.subject_id || "").trim();
+  const content = String(req.body?.content || "").trim();
+  const date = String(req.body?.assessment_date || "").trim();
+  const types = Array.isArray(req.body?.types) ? [...new Set(req.body.types.map(x => String(x).trim()).filter(x => ASSESSMENT_TYPES.has(x)))] : [];
+  if (!classId || !subjectId || !content || content.length > 10000 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !types.length) {
+    return res.status(400).json({ error: "Попуните предмет, садржај, врсту провере и исправан датум." });
+  }
+  if (!(await canTeachSubject(req.user, classId, subjectId))) return res.status(403).json({ error: "Немате дозволу да додајете провере за овај предмет и одељење." });
+  const { data, error } = await supabase.from("assessments").insert([{
+    class_id: classId, subject_id: subjectId, teacher_id: req.user.id,
+    content, types, assessment_date: date, grading_mode: "numeric"
+  }]).select().single();
+  if (error) return res.status(400).json({ error: "Провера није сачувана: " + error.message });
+  return res.status(201).json({ assessment: { ...data, is_owner: true } });
+});
+
+app.delete("/api/assessments/:assessmentId", requireUser, async (req, res) => {
+  const { data: assessment, error: findError } = await supabase.from("assessments").select("*").eq("id", req.params.assessmentId).maybeSingle();
+  if (findError) return res.status(503).json({ error: findError.message });
+  if (!assessment) return res.status(404).json({ error: "Провера није пронађена." });
+  if (String(assessment.teacher_id) !== String(req.user.id)) return res.status(403).json({ error: "Можете обрисати само провере које сте ви унели." });
+  if (!(await canTeachSubject(req.user, assessment.class_id, assessment.subject_id))) return res.status(403).json({ error: "Немате приступ овом предмету." });
+  const { error } = await supabase.from("assessments").delete().eq("id", assessment.id).eq("teacher_id", req.user.id);
+  if (error) return res.status(400).json({ error: "Провера није обрисана: " + error.message });
+  return res.json({ success: true });
+});
+
+app.get("/api/assessments/:assessmentId/entry", requireUser, async (req, res) => {
+  const { data: assessment, error } = await supabase.from("assessments").select("*").eq("id", req.params.assessmentId).maybeSingle();
+  if (error) return res.status(503).json({ error: error.message });
+  if (!assessment) return res.status(404).json({ error: "Провера није пронађена." });
+  if (String(assessment.teacher_id) !== String(req.user.id)) return res.status(403).json({ error: "Оцењивање је доступно само наставнику који је унео проверу." });
+  if (!(await canTeachSubject(req.user, assessment.class_id, assessment.subject_id))) return res.status(403).json({ error: "Немате приступ овом предмету." });
+  const { data: students, error: studentsError } = await supabase.from("students").select("id,first_name,last_name,full_name,gender").eq("class_id", assessment.class_id).order("last_name").order("first_name");
+  if (studentsError) return res.status(503).json({ error: studentsError.message });
+  const { data: subject } = await supabase.from("subjects").select("id,name").eq("id", assessment.subject_id).maybeSingle();
+  const { data: existingGrades } = await supabase.from("grades").select("student_id,value,note").eq("assessment_id", assessment.id);
+  const { data: existingActivities } = await supabase.from("student_activities").select("student_id,mood,note").eq("assessment_id", assessment.id);
+  return res.json({ assessment: { ...assessment, subject_name: subject?.name || "Предмет" }, students: students || [], entries: existingGrades || [], activities: existingActivities || [] });
+});
+
+app.post("/api/assessments/:assessmentId/entries", requireUser, async (req, res) => {
+  const { data: assessment, error: findError } = await supabase.from("assessments").select("*").eq("id", req.params.assessmentId).maybeSingle();
+  if (findError) return res.status(503).json({ error: findError.message });
+  if (!assessment) return res.status(404).json({ error: "Провера није пронађена." });
+  if (String(assessment.teacher_id) !== String(req.user.id)) return res.status(403).json({ error: "Само наставник који је унео проверу може да оцењује." });
+  if (!(await canTeachSubject(req.user, assessment.class_id, assessment.subject_id))) return res.status(403).json({ error: "Немате приступ овом предмету." });
+  if (assessment.grading_mode === "numeric") {
+    const sharedNote = String(req.body?.shared_note || "").slice(0, 1000);
+    const entries = Array.isArray(req.body?.entries) ? req.body.entries : [];
+    if (!entries.length || entries.length > 60) return res.status(400).json({ error: "Нема ученика за упис." });
+    const rows = [];
+    const seen = new Set();
+    for (const item of entries) {
+      const studentId = String(item?.student_id || "").trim();
+      const value = Number(item?.value);
+      if (!studentId || seen.has(studentId) || !Number.isInteger(value) || value < 1 || value > 5) return res.status(400).json({ error: "Проверите оцене ученика (1–5)." });
+      seen.add(studentId);
+      if (String(await getStudentClassId(studentId)) !== String(assessment.class_id)) return res.status(400).json({ error: "Ученик не припада одељењу ове провере." });
+      rows.push({
+        student_id: studentId, subject_id: assessment.subject_id, teacher_id: req.user.id,
+        month_key: (["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"][Math.max(1, Math.min(12, Number(String(assessment.assessment_date).split("-")[1]) || 1)) - 1]),
+        value, grade_date: assessment.assessment_date, grade_type: (assessment.types || []).join(", ").slice(0, 80),
+        note: String(item?.note || sharedNote).slice(0, 1000), assessment_id: assessment.id
+      });
+    }
+    const { data, error } = await supabase.from("grades").insert(rows).select();
+    if (error) return res.status(400).json({ error: "Оцене нису сачуване: " + error.message });
+    await supabase.from("assessments").update({ grading_mode: "numeric", graded_at: new Date().toISOString() }).eq("id", assessment.id);
+    return res.status(201).json({ success: true, inserted: data?.length || rows.length });
+  }
+  const entries = Array.isArray(req.body?.entries) ? req.body.entries : [];
+  if (!entries.length || entries.length > 60) return res.status(400).json({ error: "Нема ученика за упис." });
+  const rows = [], seen = new Set();
+  for (const item of entries) {
+    const studentId = String(item?.student_id || "").trim();
+    const mood = String(item?.mood || "");
+    if (!studentId || seen.has(studentId) || !["позитивна","неутрална","негативна"].includes(mood)) return res.status(400).json({ error: "Изаберите активност за сваког ученика." });
+    seen.add(studentId);
+    if (String(await getStudentClassId(studentId)) !== String(assessment.class_id)) return res.status(400).json({ error: "Ученик не припада одељењу ове провере." });
+    rows.push({ student_id: studentId, subject_id: assessment.subject_id, mood, activity_date: assessment.assessment_date, note: String(item?.note || req.body?.shared_note || "").slice(0, 1000), assessment_id: assessment.id });
+  }
+  const { data, error } = await supabase.from("student_activities").insert(rows).select();
+  if (error) return res.status(400).json({ error: "Формативне активности нису сачуване: " + error.message });
+  await supabase.from("assessments").update({ grading_mode: "formative", graded_at: new Date().toISOString() }).eq("id", assessment.id);
+  return res.status(201).json({ success: true, inserted: data?.length || rows.length });
 });
 
 app.post("/api/grades", requireUser, async (req, res) => {
