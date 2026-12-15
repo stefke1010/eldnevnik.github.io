@@ -93,150 +93,28 @@
         </div>
     </nav>
 
-    <main class="main-container home-dashboard">
+    <main class="main-container">
         <section class="home-welcome-card">
-            <div class="home-welcome-copy">
-                <span class="home-eyebrow">ЕЛЕКТРОНСКИ ДНЕВНИК</span>
-                <h1 id="welcome-title">Добродошли у elDnevnik</h1>
-                <p id="welcome-subtitle">Све важне информације о настави и одељењима на једном месту.</p>
-            </div>
+            <h1 id="welcome-title">Добродошли у elDnevnik</h1>
+            <p id="welcome-subtitle">Одаберите школу, годину, одељење и предмет у горњем менију за брз преглед дневника и именика.</p>
             <div class="home-quick-links">
-                <a href="/dnevnik" class="action-btn primary">Отвори Дневник <span aria-hidden="true">→</span></a>
-                <a href="/gradebook" class="action-btn">Отвори Именик <span aria-hidden="true">→</span></a>
-            </div>
-        </section>
-
-        <section class="home-section" aria-labelledby="overview-heading">
-            <div class="home-section-heading">
-                <div>
-                    <span class="home-section-kicker">ВАШ РАДНИ ПРОСТОР</span>
-                    <h2 id="overview-heading">Брзи преглед</h2>
-                </div>
-                <span class="home-live-indicator"><i></i> Подаци из система</span>
-            </div>
-            <div class="home-stats-grid">
-                <article class="home-stat-card">
-                    <span class="home-stat-icon">⌂</span>
-                    <span class="home-stat-label">Школе</span>
-                    <strong id="stat-schools">—</strong>
-                    <small>Доступне школе</small>
-                </article>
-                <article class="home-stat-card">
-                    <span class="home-stat-icon">▤</span>
-                    <span class="home-stat-label">Одељења</span>
-                    <strong id="stat-classes">—</strong>
-                    <small>Доступна одељења</small>
-                </article>
-                <article class="home-stat-card">
-                    <span class="home-stat-icon">▧</span>
-                    <span class="home-stat-label">Предмети</span>
-                    <strong id="stat-subjects">—</strong>
-                    <small>У доступним одељењима</small>
-                </article>
-                <article class="home-stat-card home-stat-highlight">
-                    <span class="home-stat-icon">♙</span>
-                    <span class="home-stat-label">Ученици</span>
-                    <strong id="stat-students">—</strong>
-                    <small id="stat-students-caption">Изаберите одељење</small>
-                </article>
-            </div>
-        </section>
-
-        <section class="home-section home-context-section" aria-labelledby="context-heading">
-            <div class="home-section-heading">
-                <div>
-                    <span class="home-section-kicker">ТРЕНУТНИ ИЗБОР</span>
-                    <h2 id="context-heading">Изабрани подаци</h2>
-                </div>
-            </div>
-            <div class="home-context-card">
-                <div class="home-context-item"><span>Школа</span><strong id="context-school">Није изабрана</strong></div>
-                <div class="home-context-item"><span>Школска година</span><strong id="context-year">Није изабрана</strong></div>
-                <div class="home-context-item"><span>Одељење</span><strong id="context-class">Није изабрано</strong></div>
-                <div class="home-context-item"><span>Предмет</span><strong id="context-subject">Није изабран</strong></div>
-            </div>
-            <p class="home-context-hint">Избор можете променити у горњем менију. Преглед ће се аутоматски ажурирати.</p>
-        </section>
-
-        <section class="home-section" aria-labelledby="shortcuts-heading">
-            <div class="home-section-heading">
-                <div>
-                    <span class="home-section-kicker">НАЈЧЕШЋЕ КОРИШЋЕНО</span>
-                    <h2 id="shortcuts-heading">Брзе пречице</h2>
-                </div>
-            </div>
-            <div class="home-shortcuts-grid">
-                <a class="home-shortcut-card" href="/dnevnik">
-                    <span class="home-shortcut-icon">▤</span><span class="home-shortcut-copy"><strong>Дневник</strong><small>Преглед часова и наставе</small></span><span class="home-shortcut-arrow">→</span>
-                </a>
-                <a class="home-shortcut-card" href="/gradebook">
-                    <span class="home-shortcut-icon">▦</span><span class="home-shortcut-copy"><strong>Именик</strong><small>Оцене и подаци о ученицима</small></span><span class="home-shortcut-arrow">→</span>
-                </a>
-                <a class="home-shortcut-card" href="/reports">
-                    <span class="home-shortcut-icon">▥</span><span class="home-shortcut-copy"><strong>Извештаји</strong><small>Преглед и анализа података</small></span><span class="home-shortcut-arrow">→</span>
-                </a>
-                <a class="home-shortcut-card" href="/profile">
-                    <span class="home-shortcut-icon">♙</span><span class="home-shortcut-copy"><strong>Мој профил</strong><small>Лични подаци и подешавања</small></span><span class="home-shortcut-arrow">→</span>
-                </a>
+                <a href="/dnevnik" class="action-btn primary">Отвори Дневник</a>
+                <a href="/gradebook" class="action-btn">Отвори Именик</a>
             </div>
         </section>
 
         <footer class="system-footer">
-            <span>elDnevnik • Школска 2026/2027. година</span>
+            <span>Школска 2026/2027. година • I полугодиште</span>
         </footer>
     </main>
 
     <script>
-        document.addEventListener('DOMContentLoaded', async () => {
+        document.addEventListener('DOMContentLoaded', () => {
             const user = ELDNEVNIK_API.getSession().user;
-            if (user) {
-                const prefs = ELDNEVNIK_LAYOUT.getPrefs();
-                const name = ELDNEVNIK_LAYOUT.formatNameByOrder(user.full_name || user.username || '', prefs.selfNameOrder || 'first_last') || 'Корисник';
-                document.getElementById('welcome-title').textContent = `Добродошли, ${name}`;
-            }
-
-            let overview = { schools: [], school_years: [], classes: [], subjects: [] };
-            const byId = (items, id) => (items || []).find(item => String(item.id) === String(id));
-            const label = (item) => item ? (item.name || item.label || '—') : '—';
-            const put = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
-
-            const updateSelection = async () => {
-                const filters = window.getSelectedFilters ? window.getSelectedFilters() : {};
-                put('context-school', label(byId(overview.schools, filters.schoolId)) === '—' ? 'Није изабрана' : label(byId(overview.schools, filters.schoolId)));
-                put('context-year', label(byId(overview.school_years, filters.yearId)) === '—' ? 'Није изабрана' : label(byId(overview.school_years, filters.yearId)));
-                put('context-class', label(byId(overview.classes, filters.classId)) === '—' ? 'Није изабрано' : label(byId(overview.classes, filters.classId)));
-                const subject = (overview.subjects || []).find(item => String(item.id) === String(filters.subjectId));
-                put('context-subject', subject ? label(subject) : 'Није изабран');
-
-                put('stat-students', '—');
-                put('stat-students-caption', filters.classId ? 'У изабраном одељењу' : 'Изаберите одељење');
-                if (!filters.classId || !window.fetchStudentsList) return;
-                try {
-                    const students = await window.fetchStudentsList();
-                    put('stat-students', String(students.length));
-                } catch (error) {
-                    console.warn('Број ученика није учитан:', error);
-                    put('stat-students', '—');
-                    put('stat-students-caption', 'Подаци тренутно нису доступни');
-                }
-            };
-
-            try {
-                await window.waitForFiltersReady?.();
-                overview = await ELDNEVNIK_API.getGradebookOverview();
-                const schools = overview.schools || [];
-                const classes = overview.classes || [];
-                const subjects = overview.subjects || [];
-                put('stat-schools', String(schools.length));
-                put('stat-classes', String(classes.length));
-                put('stat-subjects', String(new Set(subjects.map(item => String(item.id))).size));
-                await updateSelection();
-            } catch (error) {
-                console.error('Грешка при учитавању почетног прегледа:', error);
-                ['stat-schools', 'stat-classes', 'stat-subjects'].forEach(id => put(id, '—'));
-            }
-
-            document.addEventListener('eldnevnik:filtersChanged', updateSelection);
+            if (!user) return;
+            const prefs = ELDNEVNIK_LAYOUT.getPrefs();
+            const name = ELDNEVNIK_LAYOUT.formatNameByOrder(user.full_name || user.username || '', prefs.selfNameOrder || 'first_last') || 'Корисник';
+            document.getElementById('welcome-title').textContent = `Добродошли, ${name}`;
         });
     </script>
 </body>
