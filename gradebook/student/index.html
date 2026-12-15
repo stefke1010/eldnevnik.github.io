@@ -98,7 +98,7 @@
     <nav class="subnav" aria-label="Главна навигација">
         <div class="subnav-inner">
             <a href="/home" class="subnav-link">Почетна</a>
-            <a href="/workbook" class="subnav-link">Дневник</a>
+            <a href="/dnevnik" class="subnav-link">Дневник</a>
             <a href="/gradebook" class="subnav-link active">Именик</a>
             <a href="/settings" class="subnav-link">Подешавања</a>
         </div>
@@ -764,6 +764,8 @@
                         behaviorGrades: migratedBehaviorGrades,
                         concluded: { ...state.concluded, ...(payload.concluded || {}) }
                     };
+                    activeSubjKey = null;
+                    if (window.__filtersAreReady) activateSubject(currentSubjKey());
                     try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {}
                 }
             } catch (err) {
@@ -824,22 +826,60 @@
             return window.ELDNEVNIK_LAYOUT?.formatShortName?.(full) || full || '—';
         }
 
-        function syncSubjectOnesSnapshot() {
-            const subjSel = document.getElementById('subject');
-            const subjKey = subjSel?.value || subjSel?.options?.[subjSel.selectedIndex]?.textContent?.trim() || 'default_subject';
-            const allGrades = [];
-            Object.values(state.gradesByMonth || {}).forEach(arr => {
-                if (Array.isArray(arr)) {
-                    arr.forEach(g => allGrades.push(Number(g?.value ?? g)));
-                }
-            });
-            if (!state.gradesBySubject || typeof state.gradesBySubject !== 'object') {
-                state.gradesBySubject = {};
+        // ---- Оцене, закључне оцене и активности су ПО ПРЕДМЕТУ; владање и изостанци су заједнички ----
+        const emptyConcluded = () => ({
+            kp1: { grade: '-', note: '', date: '' }, kp2: { grade: '-', note: '', date: '' },
+            sem1: { grade: '-', note: '', date: '' }, sem2: { grade: '-', note: '', date: '' }
+        });
+        let activeSubjKey = null;
+        const currentSubjKey = () => String(document.getElementById('subject')?.value || '');
+
+        function flushSubjectView() {
+            if (activeSubjKey === null || !activeSubjKey) return;
+            if (!state.bySubject || typeof state.bySubject !== 'object') state.bySubject = {};
+            state.bySubject[activeSubjKey] = { gradesByMonth: state.gradesByMonth, activities: state.activities, concluded: state.concluded };
+        }
+
+        function activateSubject(key) {
+            key = String(key || '');
+            flushSubjectView();
+            if (!state.bySubject || typeof state.bySubject !== 'object') {
+                // старији запис (без поделе по предметима): чува се док се не изабере предмет
+                state.bySubject = {};
+                const hasLegacy = Object.values(state.gradesByMonth || {}).some(a => Array.isArray(a) && a.length)
+                    || (state.activities || []).length
+                    || Object.values(state.concluded || {}).some(c => c && c.grade && c.grade !== '-');
+                if (hasLegacy) state.legacy = { gradesByMonth: state.gradesByMonth, activities: state.activities, concluded: state.concluded };
             }
-            state.gradesBySubject[subjKey] = allGrades;
+            if (key && state.legacy) {
+                if (!state.bySubject[key]) state.bySubject[key] = state.legacy;
+                delete state.legacy;
+            }
+            const view = (key && state.bySubject[key]) || {};
+            state.gradesByMonth = view.gradesByMonth || {};
+            state.activities = view.activities || [];
+            state.concluded = { ...emptyConcluded(), ...(view.concluded || {}) };
+            activeSubjKey = key;
+        }
+
+        function requireSubject() {
+            if (currentSubjKey()) return true;
+            alert('Прво одаберите предмет у заглављу.');
+            return false;
+        }
+
+        function syncSubjectOnesSnapshot() {
+            const snap = {};
+            Object.entries(state.bySubject || {}).forEach(([k, v]) => {
+                const list = [];
+                Object.values(v?.gradesByMonth || {}).forEach(arr => { if (Array.isArray(arr)) arr.forEach(g => list.push(Number(g?.value ?? g))); });
+                snap[k] = list;
+            });
+            state.gradesBySubject = snap;
         }
 
         function saveState() {
+            flushSubjectView();
             syncSubjectOnesSnapshot();
             try {
                 localStorage.setItem(storageKey, JSON.stringify(state));
@@ -1193,6 +1233,59 @@
             renderActivitiesTable();
         }
 
+        // ---- Tab "Предмети": предмети одељења + додати - уклоњени ----
+        async function renderSubjectsTab(box) {
+            box.innerHTML = '<div class="absence-empty">Учитавање предмета...</div>';
+            let data;
+            try { data = await ELDNEVNIK_API.getStudentSubjects(studentId); }
+            catch (err) { box.innerHTML = `<div class="absence-empty">${escapeHtml(err.message || 'Грешка при учитавању предмета.')}</div>`; return; }
+            if (activeTab !== 'subjects') return;
+
+            const canEdit = Boolean(data.can_edit);
+            const subjects = data.subjects || [];
+            const available = data.available || [];
+            const label = (x) => x.class_name ? `${x.name} (${x.class_name})` : x.name;
+
+            const items = subjects.length ? subjects.map(x => `
+                <div class="subj-item">
+                    <div>
+                        <div class="subj-item-name">${escapeHtml(x.name)}</div>
+                        <div class="subj-item-sub">${x.source === 'added' ? 'Додат из одељења ' + escapeHtml(x.class_name || '') : 'Предмет одељења'}</div>
+                    </div>
+                    ${canEdit ? `<button type="button" class="subj-remove" data-remove-subject="${escapeHtml(String(x.id))}" title="Уклони предмет">&times;</button>` : ''}
+                </div>`).join('') : '<div class="absence-empty">Ученик нема ниједан предмет.</div>';
+
+            const addBlock = canEdit ? `
+                <div class="subj-add">
+                    <select id="subj-add-select">
+                        <option value="">Додај предмет...</option>
+                        ${available.map(x => `<option value="${escapeHtml(String(x.id))}">${escapeHtml(label(x))}${x.restore ? ' — враћање' : ''}</option>`).join('')}
+                    </select>
+                    <button type="button" class="action-btn primary" id="subj-add-btn">Додај</button>
+                </div>` : '';
+
+            box.innerHTML = `
+                <div class="subj-head"><h4>Предмети ученика (${subjects.length})</h4></div>
+                <div class="subj-list">${items}</div>
+                ${addBlock}
+                <p class="subj-note">Наставник уклоњеног предмета више неће видети овог ученика при упису часа, нити ће се појављивати у именику када је тај предмет изабран у заглављу.${data.table_missing ? ' <strong>Табела student_subjects не постоји — покрените SQL из supabase-migracija.sql.</strong>' : ''}</p>`;
+
+            const apply = async (fn, errPrefix) => {
+                try { await fn(); await renderSubjectsTab(box); }
+                catch (err) { alert(errPrefix + (err.message || err)); }
+            };
+            box.querySelectorAll('[data-remove-subject]').forEach(btn => btn.addEventListener('click', () => {
+                const name = btn.closest('.subj-item')?.querySelector('.subj-item-name')?.textContent || 'предмет';
+                if (!confirm(`Уклонити предмет „${name}" овом ученику?`)) return;
+                apply(() => ELDNEVNIK_API.removeStudentSubject(studentId, btn.dataset.removeSubject), 'Уклањање није успело: ');
+            }));
+            box.querySelector('#subj-add-btn')?.addEventListener('click', () => {
+                const val = box.querySelector('#subj-add-select').value;
+                if (!val) return alert('Изаберите предмет.');
+                apply(() => ELDNEVNIK_API.addStudentSubject(studentId, val), 'Додавање није успело: ');
+            });
+        }
+
         function renderSecondaryTab(tab) {
             const box = document.getElementById('tab-content-secondary');
             if (!box) return;
@@ -1449,6 +1542,7 @@
 
             if (tab === 'contacts') { renderContactsTab(box); return; }
             if (tab === 'success') { renderSuccessTab(box); return; }
+            if (tab === 'subjects') { renderSubjectsTab(box); return; }
 
             const labels = {
                 contacts: 'Контакти',
@@ -1631,6 +1725,9 @@
             applyStudentInfo(current || { id: studentId, fullName: 'Ученик', subtitle: 'Основно образовање' });
 
             await statePromise;
+            window.__filtersAreReady = true;
+            activeSubjKey = null;
+            activateSubject(currentSubjKey());
             await fetchStudentDossierAbsences(dossierPromise);
             await rolePromise;
             const res = await listPromise;
@@ -1763,6 +1860,7 @@
             const typeVal = document.getElementById('grade-type-select').value;
             const noteVal = document.getElementById('grade-note-input').value.trim();
 
+            if (!requireSubject()) return;
             if (!selectedGradeValue) {
                 alert('Изаберите оцену (1–5).');
                 return;
@@ -1818,6 +1916,7 @@
             const dateVal = document.getElementById('activity-date-input').value || todayIsoDate();
             const noteVal = document.getElementById('activity-note-input').value.trim();
 
+            if (!requireSubject()) return;
             if (!selectedMoodValue) {
                 alert('Изаберите активност.');
                 return;
@@ -1874,6 +1973,7 @@
             const dateVal = document.getElementById('conclude-date-input').value || todayIsoDate();
             const noteVal = document.getElementById('conclude-note-input').value.trim();
 
+            if (!requireSubject()) return;
             if (!selectedConcludeGrade) {
                 alert('Изаберите закључну оцену (1–5).');
                 return;
@@ -2055,7 +2155,11 @@
         document.addEventListener('DOMContentLoaded', loadStudentDetails);
         document.addEventListener('eldnevnik:filtersChanged', async (e) => {
             // промена одељења/предмета у хедеру не мења ученика; само освежи приказ
-            if (e.detail?.changed === 'subject') renderMonthsAndAverages();
+            // оцене/активности су по предмету: пребаци приказ на изабрани предмет
+            activateSubject(currentSubjKey());
+            renderMonthsAndAverages();
+            renderActivitiesTable();
+            if (activeTab !== 'grades') renderSecondaryTab(activeTab);
         });
     
     </script>

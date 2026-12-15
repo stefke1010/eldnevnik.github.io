@@ -303,11 +303,39 @@ const ELDNEVNIK_API = {
     try { localStorage.removeItem(this._studentsKey(key)); } catch { /* ignore */ }
   },
 
+  // Briše sve sačuvane liste učenika (svi predmeti) — posle izmene predmeta učenika
+  _clearAllStudentsCache() {
+    this._classStudentsCache.clear();
+    try {
+      const prefix = this._studentsKey("");
+      Object.keys(localStorage).filter((k) => k.startsWith(prefix)).forEach((k) => localStorage.removeItem(k));
+    } catch { /* ignore */ }
+  },
+
+  async getStudentSubjects(studentId) {
+    return this.request(`/api/students/${encodeURIComponent(studentId)}/subjects`);
+  },
+  async addStudentSubject(studentId, subjectId) {
+    const res = await this.request(`/api/students/${encodeURIComponent(studentId)}/subjects`, {
+      method: "POST", body: JSON.stringify({ subject_id: subjectId })
+    });
+    this._clearAllStudentsCache();
+    return res;
+  },
+  async removeStudentSubject(studentId, subjectId) {
+    const res = await this.request(`/api/students/${encodeURIComponent(studentId)}/subjects/${encodeURIComponent(subjectId)}`, { method: "DELETE" });
+    this._clearAllStudentsCache();
+    return res;
+  },
+
   async getClassStudents(classId, options = {}) {
-    const key = String(classId);
+    // Kada je izabran predmet, lista se filtrira (izuzeti učenici nestaju, dodati se pojavljuju)
+    const subjectId = options.subjectId ? String(options.subjectId) : "";
+    const key = subjectId ? `${classId}::${subjectId}` : String(classId);
+    const query = subjectId ? `?subjectId=${encodeURIComponent(subjectId)}` : "";
     const fetchFresh = () => {
       if (this._classStudentsPending.has(key)) return this._classStudentsPending.get(key);
-      const pending = this.request(`/api/classes/${encodeURIComponent(key)}/students`)
+      const pending = this.request(`/api/classes/${encodeURIComponent(classId)}/students${query}`)
         .then(data => {
           this._classStudentsCache.set(key, { at: Date.now(), data });
           try { localStorage.setItem(this._studentsKey(key), JSON.stringify({ at: Date.now(), data })); } catch { /* ignore */ }

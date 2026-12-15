@@ -397,6 +397,7 @@
         const classId = window.getSelectedClassId();
         if (!classId) return [];
         const res = await ELDNEVNIK_API.getClassStudents(classId, {
+            subjectId: window.getSelectedSubjectId(),
             onFresh: () => document.dispatchEvent(new CustomEvent('eldnevnik:studentsUpdated', { detail: { classId } }))
         });
         return (Array.isArray(res?.students) ? res.students : []).map((st) => ({
@@ -431,13 +432,13 @@
         if (!header || document.querySelector('.sidebar')) return;
         const ICONS = {
             '/home': '<path d="M3 11 12 3l9 8v10h-6v-6H9v6H3V11Z"/>',
-            '/workbook': '<path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2V3Z"/><path d="M5 17h14"/>',
+            '/dnevnik': '<path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2V3Z"/><path d="M5 17h14"/>',
             '/gradebook': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5a3.2 3.2 0 0 1 0 6M18 14c2.2.7 3.5 2.6 3.5 5"/>',
             '/settings': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
             '/support': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>'
         };
         const items = [
-            ['/home', 'Почетна'], ['/workbook', 'Дневник'], ['/gradebook', 'Именик'],
+            ['/home', 'Почетна'], ['/dnevnik', 'Дневник'], ['/gradebook', 'Именик'],
             ['/settings', 'Подешавања'], ['/support', 'Подршка']
         ];
         const path = location.pathname.replace(/\/+$/, '') || '/';

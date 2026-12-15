@@ -87,7 +87,7 @@
     <nav class="subnav" aria-label="Главна навигација">
         <div class="subnav-inner">
             <a href="/home" class="subnav-link">Почетна</a>
-            <a href="/workbook" class="subnav-link">Дневник</a>
+            <a href="/dnevnik" class="subnav-link">Дневник</a>
             <a href="/gradebook" class="subnav-link active">Именик</a>
             <a href="/settings" class="subnav-link">Подешавања</a>
         </div>
@@ -183,7 +183,9 @@
         }
         document.addEventListener('eldnevnik:studentsUpdated', () => loadGradebookData(true));
         document.addEventListener('eldnevnik:filtersChanged', (e) => {
-            if (e.detail.changed !== 'subject') { loadGradebookData(); updateAddStudentPermission(); }
+            // Promena predmeta takođe menja listu (izuzeti učenici se ne vide, dodati se vide)
+            loadGradebookData();
+            if (e.detail.changed !== 'subject') updateAddStudentPermission();
         });
         document.addEventListener('DOMContentLoaded', async () => {
             await window.waitForFiltersReady();

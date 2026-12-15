@@ -121,6 +121,7 @@ const permissionsCache = makeCache(60 * 1000);
 const overviewCache = makeCache(60 * 1000, 50);
 const studentClassCache = makeCache(5 * 60 * 1000, 20000);
 const classStudentsCache = makeCache(15 * 1000, 500);
+const subjectRulesCache = makeCache(15 * 1000, 1000);
 
 // Dozvoli Google popup / postMessage komunikaciju
 app.use((req, res, next) => {
@@ -195,6 +196,11 @@ function resolveHtmlPage(pageCandidates) {
 // ============================================================================
 app.get("/", (req, res) => res.redirect("/login"));
 app.get("/logout", (req, res) => res.redirect("/login"));
+// Stari naziv rute -> novi (/dnevnik)
+app.get(["/workbook", "/workbook/"], (req, res) => {
+  const qs = req.originalUrl.includes("?") ? req.originalUrl.slice(req.originalUrl.indexOf("?")) : "";
+  res.redirect("/dnevnik" + qs);
+});
 
 const pages = {
   "/login": [path.join("login", "index.html"), "login.html"],
@@ -204,7 +210,8 @@ const pages = {
   "/gradebook": [path.join("gradebook", "index.html"), "gradebook.html"],
   "/gradebook/student": [path.join("gradebook", "student", "index.html"), "student.html"],
   "/student": [path.join("gradebook", "student", "index.html"), "student.html", path.join("student", "index.html")],
-  "/workbook": [path.join("workbook", "index.html"), "workbook.html"],
+  "/dnevnik": [path.join("workbook", "index.html"), "workbook.html"],
+  "/dnevnik/novi.cas": [path.join("workbook", "novi-cas", "index.html"), "novi-cas.html"],
   "/support": [path.join("support", "index.html"), "support.html"]
 };
 
@@ -758,14 +765,32 @@ app.post("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
   return res.status(201).json({ success: true, user: createdUser, assignments: assignmentRows.length });
 });
 
+// Pravila predmeta: ko je izuzet sa predmeta (excluded) i ko je dodat spolja (added).
+// Tabela student_subjects (vidi supabase-migracija.sql). Ako ne postoji, filter se tiho preskače.
+async function loadSubjectRules(subjectId) {
+  return subjectRulesCache.wrap(String(subjectId), async () => {
+    const [subjRes, rulesRes] = await Promise.all([
+      supabase.from("subjects").select("id, class_id").eq("id", subjectId).maybeSingle(),
+      supabase.from("student_subjects").select("student_id, mode").eq("subject_id", subjectId)
+    ]);
+    const rows = rulesRes.error ? [] : (rulesRes.data || []);
+    return {
+      classId: subjRes.data ? String(subjRes.data.class_id) : null,
+      excluded: new Set(rows.filter((r) => r.mode === "excluded").map((r) => String(r.student_id))),
+      added: rows.filter((r) => r.mode === "added").map((r) => String(r.student_id))
+    };
+  });
+}
+
 app.get("/api/classes/:classId/students", requireUser, async (req, res) => {
   const { classId } = req.params;
+  const subjectId = String(req.query.subjectId || "").trim();
   if (!(await canAccessClass(req.user, classId))) {
     return res.status(403).json({ error: "Немате приступ овом одељењу." });
   }
 
   try {
-    const students = await classStudentsCache.wrap(String(classId), async () => {
+    let students = await classStudentsCache.wrap(String(classId), async () => {
       const { data, error } = await supabase
         .from("students")
         .select("*")
@@ -774,6 +799,21 @@ app.get("/api/classes/:classId/students", requireUser, async (req, res) => {
       if (error) throw error;
       return data || [];
     });
+
+    // Filter po izabranom predmetu: izuzeti učenici se ne vide, a dodati (iz drugih odeljenja) se vide.
+    if (subjectId) {
+      const rules = await loadSubjectRules(subjectId);
+      if (rules.classId && rules.classId === String(classId)) {
+        if (rules.excluded.size) students = students.filter((st) => !rules.excluded.has(String(st.id)));
+        const have = new Set(students.map((st) => String(st.id)));
+        const missing = rules.added.filter((id) => !have.has(id));
+        if (missing.length) {
+          const { data: extra } = await supabase.from("students").select("*").in("id", missing);
+          students = [...students, ...(extra || [])].sort((a, b) =>
+            String(a.full_name || "").localeCompare(String(b.full_name || ""), "sr"));
+        }
+      }
+    }
     return res.json({ students: students.map(withoutPrivateFields) });
   } catch (error) {
     return res.status(500).json({ error: error.message });
@@ -1026,6 +1066,124 @@ app.put("/api/students/:studentId/state", requireUser, async (req, res) => {
 
   if (error) return res.status(503).json({ error: "Чување није успело: " + error.message });
   return res.json({ success: true });
+});
+
+// ----------------------------------------------------------------------------
+// PREDMETI UČENIKA: predmeti odeljenja + dodati - izuzeti. Menja администратор ili старешина.
+// ----------------------------------------------------------------------------
+async function canEditStudentSubjects(user, classId) {
+  return isAdmin(user) || (await isClassHomeroomOnly(user, classId));
+}
+
+async function buildStudentSubjects(studentId, classId) {
+  const { data: student } = await supabase.from("students").select("id, class_id").eq("id", studentId).maybeSingle();
+  const { data: cls } = await supabase.from("classes").select("id, name, school_id").eq("id", classId).maybeSingle();
+  const schoolId = cls ? cls.school_id : null;
+
+  const [ownRes, rulesRes, schoolSubjRes, classesRes] = await Promise.all([
+    supabase.from("subjects").select("id, name, class_id").eq("class_id", classId).order("name"),
+    supabase.from("student_subjects").select("subject_id, mode").eq("student_id", studentId),
+    schoolId ? supabase.from("subjects").select("id, name, class_id").eq("school_id", schoolId).order("name") : Promise.resolve({ data: [] }),
+    schoolId ? supabase.from("classes").select("id, name").eq("school_id", schoolId) : Promise.resolve({ data: [] })
+  ]);
+  const tableMissing = Boolean(rulesRes.error);
+  const rules = rulesRes.error ? [] : (rulesRes.data || []);
+  const classNames = new Map((classesRes.data || []).map((c) => [String(c.id), c.name]));
+  const excluded = new Set(rules.filter((r) => r.mode === "excluded").map((r) => String(r.subject_id)));
+  const added = new Set(rules.filter((r) => r.mode === "added").map((r) => String(r.subject_id)));
+  const withClass = (x) => ({ id: x.id, name: x.name, class_id: x.class_id, class_name: classNames.get(String(x.class_id)) || "" });
+
+  const own = ownRes.data || [];
+  const schoolSubjects = schoolSubjRes.data || [];
+  const subjects = [
+    ...own.filter((x) => !excluded.has(String(x.id))).map((x) => ({ ...withClass(x), source: "class" })),
+    ...schoolSubjects.filter((x) => added.has(String(x.id))).map((x) => ({ ...withClass(x), source: "added" }))
+  ];
+  const available = [
+    ...own.filter((x) => excluded.has(String(x.id))).map((x) => ({ ...withClass(x), restore: true })),
+    ...schoolSubjects
+      .filter((x) => String(x.class_id) !== String(classId) && !added.has(String(x.id)))
+      .map(withClass)
+  ];
+  return { subjects, available, table_missing: tableMissing, student_class_id: student ? student.class_id : classId };
+}
+
+app.get("/api/students/:studentId/subjects", requireUser, async (req, res) => {
+  const { studentId } = req.params;
+  const classId = await requireStudentAccess(req, res, studentId);
+  if (!classId) return;
+  try {
+    const data = await buildStudentSubjects(studentId, classId);
+    return res.json({ ...data, can_edit: await canEditStudentSubjects(req.user, classId) });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+});
+
+app.post("/api/students/:studentId/subjects", requireUser, async (req, res) => {
+  const { studentId } = req.params;
+  const classId = await requireStudentAccess(req, res, studentId);
+  if (!classId) return;
+  if (!(await canEditStudentSubjects(req.user, classId))) {
+    return res.status(403).json({ error: "Предмете ученика може да мења само администратор или одељенски старешина." });
+  }
+  const subjectId = String(req.body.subject_id || "").trim();
+  if (!subjectId) return res.status(400).json({ error: "Изаберите предмет." });
+
+  const { data: subject } = await supabase.from("subjects").select("id, class_id, school_id").eq("id", subjectId).maybeSingle();
+  if (!subject) return res.status(404).json({ error: "Предмет није пронађен." });
+
+  const homeClassPromise = supabase.from("classes").select("school_id").eq("id", classId).maybeSingle();
+  const { data: homeClass } = await homeClassPromise;
+  if (homeClass && subject.school_id && String(homeClass.school_id) !== String(subject.school_id)) {
+    return res.status(400).json({ error: "Предмет мора припадати истој школи." });
+  }
+
+  try {
+    if (String(subject.class_id) === String(classId)) {
+      // Предмет свог одељења: само се уклања изузимање
+      const { error } = await supabase.from("student_subjects").delete().eq("student_id", studentId).eq("subject_id", subjectId);
+      if (error) throw error;
+    } else {
+      const { error } = await supabase.from("student_subjects").upsert(
+        [{ student_id: studentId, subject_id: subjectId, mode: "added" }],
+        { onConflict: "student_id,subject_id" }
+      );
+      if (error) throw error;
+    }
+    subjectRulesCache.clear();
+    return res.status(201).json({ success: true });
+  } catch (error) {
+    return res.status(503).json({ error: "Чување није успело (да ли је покренута SQL миграција student_subjects?): " + error.message });
+  }
+});
+
+app.delete("/api/students/:studentId/subjects/:subjectId", requireUser, async (req, res) => {
+  const { studentId, subjectId } = req.params;
+  const classId = await requireStudentAccess(req, res, studentId);
+  if (!classId) return;
+  if (!(await canEditStudentSubjects(req.user, classId))) {
+    return res.status(403).json({ error: "Предмете ученика може да мења само администратор или одељенски старешина." });
+  }
+  const { data: subject } = await supabase.from("subjects").select("id, class_id").eq("id", subjectId).maybeSingle();
+  if (!subject) return res.status(404).json({ error: "Предмет није пронађен." });
+
+  try {
+    if (String(subject.class_id) === String(classId)) {
+      const { error } = await supabase.from("student_subjects").upsert(
+        [{ student_id: studentId, subject_id: subjectId, mode: "excluded" }],
+        { onConflict: "student_id,subject_id" }
+      );
+      if (error) throw error;
+    } else {
+      const { error } = await supabase.from("student_subjects").delete().eq("student_id", studentId).eq("subject_id", subjectId);
+      if (error) throw error;
+    }
+    subjectRulesCache.clear();
+    return res.json({ success: true });
+  } catch (error) {
+    return res.status(503).json({ error: "Чување није успело (да ли је покренута SQL миграција student_subjects?): " + error.message });
+  }
 });
 
 app.get("/api/students/:studentId/dossier", requireUser, async (req, res) => {

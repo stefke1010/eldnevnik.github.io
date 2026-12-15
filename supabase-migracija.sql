@@ -14,3 +14,16 @@ create index if not exists idx_behavior_measures_student    on public.behavior_m
 create index if not exists idx_behavior_notes_student       on public.behavior_notes (student_id);
 create index if not exists idx_teacher_assignments_teacher  on public.teacher_assignments (teacher_id, class_id);
 create index if not exists idx_profiles_username            on public.profiles (username);
+
+-- 3) Predmeti učenika: "excluded" = učenik je izuzet sa predmeta svog odeljenja,
+--    "added" = učenik je dodat na predmet iz drugog odeljenja.
+create table if not exists public.student_subjects (
+  id bigint generated always as identity primary key,
+  student_id text not null,
+  subject_id text not null,
+  mode text not null check (mode in ('excluded', 'added')),
+  created_at timestamptz not null default now(),
+  unique (student_id, subject_id)
+);
+create index if not exists idx_student_subjects_subject on public.student_subjects (subject_id);
+create index if not exists idx_student_subjects_student on public.student_subjects (student_id);

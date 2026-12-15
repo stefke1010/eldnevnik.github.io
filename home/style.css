@@ -2914,3 +2914,87 @@ body.sidebar-collapsed .sidebar-item span { opacity: 0; }
   body.sidebar-open .sidebar { transform: translateX(0); }
   body.sidebar-open .sidebar-backdrop { display: block; position: fixed; inset: 0; background: rgba(15, 23, 42, .5); z-index: 1100; }
 }
+
+/* ============================================================================
+   FIKSNI HEADER I SIDEBAR — pri skrolovanju se pomera samo sadržaj ispod headera
+   i pored sidebara. Header je "sticky" (ostaje na vrhu), sidebar je "fixed".
+   ============================================================================ */
+header.topbar, body header.topbar, body.has-sidebar > header.topbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 1000 !important;
+}
+.sidebar { top: var(--header-h); z-index: 900; }
+
+/* ============================================================================
+   HEADER NA TELEFONU: hamburger | "Избор података" | ikona profila (čovečuljak)
+   ============================================================================ */
+@media (max-width: 768px) {
+  .topbar, header.topbar {
+    flex-wrap: wrap;
+    align-items: center !important;
+    min-height: 56px;
+    padding: 8px 12px !important;
+    gap: 0 8px;
+  }
+  .hamburger-btn { margin-right: 0 !important; flex: 0 0 auto; }
+  .topbar .mobile-controls { display: flex; align-items: center; margin-right: auto; }
+  .topbar .mobile-filters-btn {
+    height: 40px; padding: 0 14px; border-radius: 8px; font-size: 14px; font-weight: 600;
+    background: rgba(255, 255, 255, .14) !important; border: 1px solid rgba(255, 255, 255, .3);
+  }
+  .topbar .user-profile { align-self: center !important; margin-left: 0 !important; padding: 0 !important; }
+  .topbar .user-info { display: none !important; }
+
+  /* Umesto slike/inicijala: ikona osobe */
+  .topbar .profile-circle {
+    width: 40px !important; height: 40px !important;
+    margin: 0 !important;
+    border: 2px solid rgba(255, 255, 255, .85) !important;
+    background-color: rgba(255, 255, 255, .14) !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/%3E%3C/svg%3E") !important;
+    background-size: 24px 24px !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    font-size: 0 !important;
+    color: transparent !important;
+    box-shadow: none !important;
+  }
+  .topbar .profile-dropdown { top: calc(100% + 10px) !important; right: 0; }
+  .filters-wrapper { order: 4; }
+}
+
+/* ============================================================================
+   NOVI ČAS (/dnevnik/novi.cas) — forma na posebnoj stranici
+   ============================================================================ */
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.page-head h1 { margin: 0; font-size: 22px; color: #082b66; }
+.back-link { color: #082b66; text-decoration: none; font-weight: 600; font-size: 14px; }
+.back-link:hover { text-decoration: underline; }
+.lesson-page-card { background: #fff; border: 1px solid #d9e2ef; max-width: 820px; }
+.lesson-page-card-head { background: #082b66; color: #fff; padding: 12px 18px; font-weight: 600; }
+#lesson-page-form { padding: 18px; }
+#lesson-page-form .lesson-form-grid { grid-template-columns: 170px 170px 1fr; }
+.form-group input[type="date"] { padding: 7px 10px; border: 1px solid #d1d5db; font-size: 14px; }
+.lesson-ctx { font-size: 13px; color: #475569; margin-bottom: 12px; }
+.lesson-ctx strong { color: #082b66; }
+@media (max-width: 768px) {
+  #lesson-page-form .lesson-form-grid { grid-template-columns: 1fr; }
+  #lesson-page-form .modal-footer { flex-direction: column-reverse; }
+  #lesson-page-form .modal-footer .action-btn { width: 100%; }
+}
+
+/* ============================================================================
+   TAB "PREDMETI" kod učenika
+   ============================================================================ */
+.subj-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.subj-head h4 { margin: 0; color: #082b66; }
+.subj-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.subj-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border: 1px solid #d9e2ef; background: #fff; }
+.subj-item-name { font-size: 14px; font-weight: 600; color: #0f172a; }
+.subj-item-sub { font-size: 12px; color: #64748b; }
+.subj-remove { border: 1px solid #fca5a5; background: #fff; color: #b91c1c; width: 30px; height: 30px; cursor: pointer; font-size: 16px; line-height: 1; flex: 0 0 auto; }
+.subj-remove:hover { background: #fee2e2; }
+.subj-add { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 16px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
+.subj-add select { flex: 1 1 240px; min-width: 0; padding: 8px 10px; border: 1px solid #d1d5db; font-size: 14px; background: #fff; }
+.subj-note { font-size: 13px; color: #64748b; margin: 8px 0 0; }
