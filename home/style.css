@@ -3358,3 +3358,39 @@ header.topbar {
     overflow-y: auto !important;
   }
 }
+
+
+/* Grupni unosi — pregledna početna stranica i brži unos učenika. */
+.group-select-page { max-width: 1040px; margin: 0 auto; padding: 8px 0 28px; }
+.group-select-heading { margin: 18px 0 22px; }
+.group-select-kicker { color: #1d5fa3; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; }
+.group-select-heading h1 { margin: 5px 0 7px; color: #082b66; font-size: 27px; }
+.group-select-heading p { margin: 0; color: #64748b; font-size: 14px; }
+.group-select-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.group-select-card { display: flex; align-items: center; gap: 14px; min-height: 112px; padding: 18px; color: #173b72; text-decoration: none; background: #fff; border: 1px solid #d9e2ef; border-radius: 12px; box-shadow: 0 3px 12px rgba(8,43,102,.045); transition: transform .16s ease,border-color .16s ease,box-shadow .16s ease; }
+.group-select-card:hover { transform: translateY(-2px); border-color: #8fb3df; box-shadow: 0 8px 22px rgba(8,43,102,.10); }
+.group-select-card > span:nth-child(2) { display: grid; gap: 5px; flex: 1; min-width: 0; }
+.group-select-card strong { color: #082b66; font-size: 15px; }
+.group-select-card small { color: #64748b; font-size: 12px; line-height: 1.5; }
+.group-select-icon { display: flex; flex: 0 0 46px; width: 46px; height: 46px; align-items: center; justify-content: center; border-radius: 11px; background: #edf4fc; color: #164b88; font-size: 23px; font-weight: 800; }
+.group-select-icon svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.group-select-arrow { color: #3975b4; font-size: 22px; }
+.group-select-help { margin-top: 18px; padding: 12px 14px; border: 1px solid #dce7f4; border-radius: 9px; background: #f7faff; }
+.group-entry-section-title { margin: 0 0 14px; color: #173b72; font-size: 17px; }
+.group-entry-field.full { grid-column: 1 / -1; display: grid; gap: 7px; }
+.group-entry-fields textarea { min-height: 88px; resize: vertical; }
+.group-entry-search { width: 100%; min-height: 42px; margin: 12px 0; padding: 9px 12px; border: 1px solid #c7d3e3; border-radius: 8px; background: #fff; color: #172033; }
+.group-entry-search:focus { outline: none; border-color: #1d5fa3; box-shadow: 0 0 0 3px rgba(29,95,163,.12); }
+.group-entry-toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.group-entry-student { min-height: 48px; }
+.group-entry-student input { accent-color: #164b88; width: 17px; height: 17px; }
+@media (max-width: 700px) {
+ .group-select-grid { grid-template-columns: 1fr; gap: 10px; }
+ .group-select-card { min-height: 94px; padding: 14px; }
+ .group-select-heading h1 { font-size: 23px; }
+ .group-entry-toolbar { align-items: flex-start; flex-direction: column; }
+ .group-entry-toolbar-actions { width: 100%; }
+ .group-entry-toolbar-actions .action-btn { flex: 1; }
+ .group-entry-fields { grid-template-columns: 1fr !important; }
+ .group-entry-field.full { grid-column: 1 !important; }
+}
