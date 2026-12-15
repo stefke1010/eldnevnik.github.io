@@ -1369,19 +1369,23 @@ app.get("/api/students/:studentId/dossier", requireUser, async (req, res) => {
 
 
 app.post("/api/group-entries/activities", requireUser, async (req, res) => {
-  const { class_id, subject_id, student_ids, mood, activity_date, note } = req.body || {};
+  const { class_id, subject_id, activities, student_ids, mood, activity_date } = req.body || {};
   const classId = String(class_id || "").trim();
   const subjectId = String(subject_id || "").trim();
-  const ids = Array.isArray(student_ids) ? [...new Set(student_ids.map(x => String(x || "").trim()).filter(Boolean))] : [];
+  const items = Array.isArray(activities) ? activities : (Array.isArray(student_ids) ? student_ids.map(student_id => ({ student_id, mood })) : []);
   const allowedMoods = new Set(["позитивна", "негативна", "неутрална"]);
-  if (!classId || !subjectId || !ids.length || ids.length > 60 || !allowedMoods.has(mood) || !String(note || "").trim()) {
-    return res.status(400).json({ error: "Проверите предмет, ученике, врсту и опис активности." });
+  if (!classId || !subjectId || !items.length || items.length > 60 || items.some(x => !String(x?.student_id || "").trim() || !allowedMoods.has(x?.mood))) {
+    return res.status(400).json({ error: "Изаберите одељење и за сваког ученика означите једну од три активности." });
   }
   if (!(await canAccessClass(req.user, classId)) || !(await canTeachSubject(req.user, classId, subjectId))) {
     return res.status(403).json({ error: "Немате дозволу за унос активности у овом одељењу и предмету." });
   }
+  const seen = new Set();
   const rows = [];
-  for (const studentId of ids) {
+  for (const item of items) {
+    const studentId = String(item.student_id).trim();
+    if (seen.has(studentId)) return res.status(400).json({ error: "Ученик је наведен више пута." });
+    seen.add(studentId);
     if (String(await getStudentClassId(studentId) || "") !== classId) {
       return res.status(400).json({ error: "Један или више ученика не припадају изабраном одељењу." });
     }
@@ -1394,7 +1398,7 @@ app.post("/api/group-entries/activities", requireUser, async (req, res) => {
     }
     const view = bySubject[subjectId] && typeof bySubject[subjectId] === "object" ? { ...bySubject[subjectId] } : {};
     view.activities = [...(Array.isArray(view.activities) ? view.activities : []), {
-      mood, date: activity_date || todayIso(), note: String(note).trim().slice(0, 1000),
+      mood: item.mood, date: activity_date || todayIso(), note: "",
       teacher: String(req.user.full_name || req.user.username || "").trim()
     }];
     bySubject[subjectId] = view;
@@ -1403,38 +1407,41 @@ app.post("/api/group-entries/activities", requireUser, async (req, res) => {
   }
   const { error } = await supabase.from("student_states").upsert(rows, { onConflict: "student_id" });
   if (error) return res.status(503).json({ error: "Групни унос активности није сачуван: " + error.message });
-  return res.json({ success: true, inserted: ids.length });
+  return res.json({ success: true, inserted: rows.length });
 });
 
 app.post("/api/group-entries/behavior-notes", requireUser, async (req, res) => {
-  const { class_id, student_ids, note_date, subject_name, last_lesson_number, note_text } = req.body || {};
+  const { class_id, notes, student_ids, note_date, subject_name, last_lesson_number, note_text } = req.body || {};
   const classId = String(class_id || "").trim();
-  const ids = Array.isArray(student_ids) ? [...new Set(student_ids.map(x => String(x || "").trim()).filter(Boolean))] : [];
-  if (!classId || !ids.length || ids.length > 60 || !String(note_text || "").trim()) {
-    return res.status(400).json({ error: "Изаберите ученике и унесите текст напомене." });
+  const items = Array.isArray(notes) ? notes : (Array.isArray(student_ids) ? student_ids.map(student_id => ({ student_id, note_text })) : []);
+  const entries = items.map(x => ({ studentId: String(x?.student_id || "").trim(), text: String(x?.note_text || "").trim() })).filter(x => x.studentId && x.text);
+  if (!classId || !entries.length || entries.length > 60 || entries.some(x => x.text.length > 2000)) {
+    return res.status(400).json({ error: "Унесите напомену барем за једног ученика (највише 60)." });
   }
   if (!(await canAccessClass(req.user, classId)) || !(await isHomeroomTeacher(req.user, classId))) {
     return res.status(403).json({ error: "Групни унос напомена из владања дозвољен је само одељењском старешини." });
   }
+  const seen = new Set();
   const rows = [];
-  for (const studentId of ids) {
-    if (String(await getStudentClassId(studentId) || "") !== classId) {
+  for (const item of entries) {
+    if (seen.has(item.studentId)) return res.status(400).json({ error: "Ученик је наведен више пута." });
+    seen.add(item.studentId);
+    if (String(await getStudentClassId(item.studentId) || "") !== classId) {
       return res.status(400).json({ error: "Један или више ученика не припадају изабраном одељењу." });
     }
-    const { data } = await supabase.from("student_states").select("state").eq("student_id", studentId).maybeSingle();
+    const { data } = await supabase.from("student_states").select("state").eq("student_id", item.studentId).maybeSingle();
     const state = data?.state && typeof data.state === "object" ? { ...data.state } : {};
-    const notes = Array.isArray(state.behaviorNotes) ? [...state.behaviorNotes] : [];
-    notes.push({
+    const notesForStudent = Array.isArray(state.behaviorNotes) ? [...state.behaviorNotes] : [];
+    notesForStudent.push({
       date: note_date || todayIso(), subject: String(subject_name || "Предмет").slice(0, 120),
-      lastLessonNumber: String(last_lesson_number || "1"), enteredDate: todayIso(),
-      text: String(note_text).trim().slice(0, 2000)
+      lastLessonNumber: String(last_lesson_number || "1"), enteredDate: todayIso(), text: item.text
     });
-    state.behaviorNotes = notes;
-    rows.push({ student_id: studentId, state, updated_by: req.user.id, updated_at: new Date().toISOString() });
+    state.behaviorNotes = notesForStudent;
+    rows.push({ student_id: item.studentId, state, updated_by: req.user.id, updated_at: new Date().toISOString() });
   }
   const { error } = await supabase.from("student_states").upsert(rows, { onConflict: "student_id" });
   if (error) return res.status(503).json({ error: "Групне напомене нису сачуване: " + error.message });
-  return res.json({ success: true, inserted: ids.length });
+  return res.json({ success: true, inserted: rows.length });
 });
 
 app.post("/api/grades/bulk", requireUser, async (req, res) => {
