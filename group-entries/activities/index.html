@@ -128,7 +128,7 @@
    const f=filters();$('entry-class-label').textContent=f.classId?'Изабрано одељење':'Одељење није изабрано';
    if(!f.classId||!f.subjectId){$('entry-students').innerHTML='<div class="gradebook-empty">Изаберите одељење и предмет у заглављу.</div>';return;}
    if(true&&!ELDNEVNIK_API.canTeach(f.classId,f.subjectId)){$('entry-students').innerHTML='<div class="gradebook-empty">Немате овлашћење за унос активности из овог предмета.</div>';return;}
-   $('entry-students').innerHTML='<div class="gradebook-empty">Учитавање ученика...</div>';
+   $('entry-students').innerHTML='<div class="gradebook-empty">Учитавање ученика...</div>'; selectedIds.clear();
    try{students=await window.fetchStudentsList();students.forEach(st=>selectedIds.add(String(st.id)));render();}catch(e){$('entry-students').textContent=e.message||'Грешка при учитавању.';}
   }
   $('student-search').addEventListener('input',render);
