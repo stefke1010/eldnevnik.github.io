@@ -673,6 +673,8 @@
         let editingBehaviorGradeIndex = null;
         let currentStudentName = 'Ученик';
         let currentStudentAvatarUrl = '';
+        let currentStudentDefaultAvatar = '';
+        const shownStudentAvatar = () => currentStudentAvatarUrl || currentStudentDefaultAvatar;
         let activeTab = 'grades';
         let isHomeroomStaresina = false;
         let defaultUserRole = '';
@@ -1045,8 +1047,8 @@
                 el.textContent = currentStudentName;
             });
             document.querySelectorAll('[data-modal-avatar]').forEach(el => {
-                if (currentStudentAvatarUrl) {
-                    el.style.backgroundImage = `url("${currentStudentAvatarUrl}")`;
+                if (shownStudentAvatar()) {
+                    el.style.backgroundImage = `url("${shownStudentAvatar()}")`;
                     el.classList.add('has-photo');
                 } else {
                     el.style.backgroundImage = '';
@@ -1558,6 +1560,7 @@
             const nameOrder = window.ELDNEVNIK_LAYOUT?.getPrefs?.().studentsNameOrder || 'first_last';
             currentStudentName = window.ELDNEVNIK_LAYOUT?.formatNameByOrder?.(rawName, nameOrder) || rawName;
             currentStudentAvatarUrl = student.avatarUrl || '';
+            currentStudentDefaultAvatar = window.ELDNEVNIK_LAYOUT?.defaultAvatar?.(student.gender) || '';
 
             document.title = `${currentStudentName} - elDnevnik`;
             document.getElementById('student-full-name').textContent = currentStudentName;
@@ -1565,8 +1568,8 @@
             document.getElementById('student-subtitle').textContent = student.subtitle || 'Основно образовање';
 
             const avatarEl = document.getElementById('student-avatar');
-            if (currentStudentAvatarUrl && avatarEl) {
-                avatarEl.style.backgroundImage = `url("${currentStudentAvatarUrl}")`;
+            if (shownStudentAvatar() && avatarEl) {
+                avatarEl.style.backgroundImage = `url("${shownStudentAvatar()}")`;
                 avatarEl.innerHTML = '';
             }
             syncModalStudentHeader();
@@ -1707,7 +1710,8 @@
                             id: st.id,
                             fullName: st.full_name || st.fullName || st.name || 'Ученик',
                             subtitle: st.note || 'Основно образовање',
-                            avatarUrl: st.avatar_url || ''
+                            avatarUrl: st.avatar_url || '',
+                            gender: st.gender || ''
                         };
                     }
                 } catch (err) {
@@ -1778,8 +1782,8 @@
                 }
                 currentStudentAvatarUrl = result?.student?.avatar_url || '';
                 const avatarEl = document.getElementById('student-avatar');
-                if (currentStudentAvatarUrl) {
-                    avatarEl.style.backgroundImage = `url("${currentStudentAvatarUrl}")`;
+                if (shownStudentAvatar()) {
+                    avatarEl.style.backgroundImage = `url("${shownStudentAvatar()}")`;
                     avatarEl.querySelector('svg')?.remove();
                 } else {
                     avatarEl.style.backgroundImage = '';

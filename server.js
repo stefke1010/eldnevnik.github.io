@@ -122,6 +122,28 @@ const overviewCache = makeCache(60 * 1000, 50);
 const studentClassCache = makeCache(5 * 60 * 1000, 20000);
 const classStudentsCache = makeCache(15 * 1000, 500);
 const subjectRulesCache = makeCache(15 * 1000, 1000);
+const genderCache = makeCache(60 * 1000, 2000);
+
+// Pol: "female" | "male" (prihvata i ženski/muški, Ж/М). Vraća null ako nije prepoznat.
+function normalizeGender(value) {
+  const v = String(value || "").trim().toLowerCase();
+  if (["female", "f", "z", "ž", "zensko", "žensko", "женски", "женско", "ж"].includes(v)) return "female";
+  if (["male", "m", "musko", "muško", "мушки", "мушко", "м"].includes(v)) return "male";
+  return null;
+}
+
+// Dodaje pol korisniku u odgovoru (tolerantno: ako kolona ne postoji, jednostavno se preskače)
+async function attachGender(user) {
+  if (!user || !user.id) return user;
+  const key = String(user.id);
+  let gender = genderCache.get(key);
+  if (gender === undefined) {
+    const { data, error } = await supabase.from("profiles").select("gender").eq("id", user.id).maybeSingle();
+    gender = !error && data ? (normalizeGender(data.gender) || null) : null;
+    genderCache.set(key, gender);
+  }
+  return { ...user, gender };
+}
 
 // Dozvoli Google popup / postMessage komunikaciju
 app.use((req, res, next) => {
@@ -407,7 +429,7 @@ app.post("/api/login", async (req, res) => {
     }
 
     const { password_hash, ...safeUser } = user;
-    return res.json({ user: safeUser, permissions, token: signToken(user.id) });
+    return res.json({ user: await attachGender(safeUser), permissions, token: signToken(user.id) });
   } catch (err) {
     console.error("Login error:", err);
     return res.status(500).json({ error: "Грешка на серверу при пријави." });
@@ -467,7 +489,7 @@ app.post("/api/login/google", async (req, res) => {
       return res.status(500).json({ error: "Грешка при учитавању дозвола." });
     }
 
-    return res.json({ user, permissions, token: signToken(user.id) });
+    return res.json({ user: await attachGender(user), permissions, token: signToken(user.id) });
   } catch (err) {
     console.error("Google login error:", err);
     return res.status(500).json({ error: "Грешка на серверу при Google пријави." });
@@ -522,7 +544,7 @@ app.post("/api/login/sso", async (req, res) => {
     if (!user.is_active) return res.status(403).json({ error: "Ваш налог је деактивиран." });
     const { permissions, error: permError } = await loadPermissions(user.id);
     if (permError) return res.status(500).json({ error: "Грешка при учитавању дозвола." });
-    return res.json({ user, permissions, token: signToken(user.id) });
+    return res.json({ user: await attachGender(user), permissions, token: signToken(user.id) });
   } catch (err) {
     console.error("SSO login error:", err);
     return res.status(500).json({ error: "Грешка на серверу при пријави." });
@@ -558,7 +580,7 @@ app.get("/auth/callback", (req, res) => res.sendFile(path.join(__dirname, "auth"
 app.get("/api/profile", requireUser, async (req, res) => {
   const { permissions, error } = await loadPermissions(req.user.id);
   if (error) return res.status(500).json({ error: error.message });
-  return res.json({ user: req.user, permissions });
+  return res.json({ user: await attachGender(req.user), permissions });
 });
 
 app.patch("/api/profile", requireUser, async (req, res) => {
@@ -656,12 +678,16 @@ app.post("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
   const schoolId = String(req.body.school_id || "").trim();
   const userJmbg = String(req.body.jmbg || "").replace(/\s/g, "");
   const userEmail = String(req.body.email || "").trim().toLowerCase();
+  const userGender = normalizeGender(req.body.gender);
   const assignments = Array.isArray(req.body.assignments) ? req.body.assignments : [];
   const homeroomClassId = req.body.homeroom_class_id ? String(req.body.homeroom_class_id) : null;
   const allowedRoles = new Set(["НАСТАВНИК", "АДМИНИСТРАТОР", "ДИРЕКТОР"]);
 
   if (!fullName || !username || !password || !schoolId || !assignments.length) {
     return res.status(400).json({ error: "Попуните име, корисничко име, лозинку, школу, одељења и предмете." });
+  }
+  if (!userGender) {
+    return res.status(400).json({ error: "Изаберите пол корисника (женски или мушки)." });
   }
   if (userJmbg && !/^\d{13}$/.test(userJmbg)) {
     return res.status(400).json({ error: "ЈМБГ мора имати тачно 13 цифара." });
@@ -726,6 +752,7 @@ app.post("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
       role,
       password_hash: passwordHash,
       is_active: true,
+      gender: userGender,
       ...(userJmbg ? { jmbg: userJmbg } : {}),
       ...(userEmail ? { email: userEmail } : {})
     })
@@ -733,7 +760,8 @@ app.post("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
     .single();
 
   if (createError || !createdUser) {
-    return res.status(500).json({ error: createError?.message || "Креирање корисника није успело." });
+    const hint = /gender/i.test(createError?.message || "") ? " (покрените SQL из supabase-migracija.sql — недостаје колона gender)" : "";
+    return res.status(500).json({ error: (createError?.message || "Креирање корисника није успело.") + hint });
   }
 
   const assignmentRows = cleanAssignments.flatMap(item => item.subject_ids.map(subjectId => ({
@@ -923,16 +951,20 @@ app.post("/api/students", requireUser, async (req, res) => {
   if (!validateJmbg(privateFields.jmbg)) {
     return res.status(400).json({ error: "ЈМБГ мора имати тачно 13 цифара." });
   }
+  const studentGender = normalizeGender(req.body.gender);
+  if (!studentGender) {
+    return res.status(400).json({ error: "Изаберите пол ученика (женски или мушки)." });
+  }
 
   const { data, error } = await supabase
     .from("students")
-    .insert([{ full_name: fullName, class_id: classId, note, ...privateFields }])
+    .insert([{ full_name: fullName, class_id: classId, note, gender: studentGender, ...privateFields }])
     .select()
     .single();
 
   if (error) {
     const hint = /column|schema cache/i.test(error.message)
-      ? " (покрените SQL из supabase-migracija.sql — недостају колоне за ЈМБГ/родитеље)" : "";
+      ? " (покрените SQL из supabase-migracija.sql — недостају колоне за ЈМБГ/родитеље/пол)" : "";
     return res.status(400).json({ error: error.message + hint });
   }
   classStudentsCache.delete(String(classId));

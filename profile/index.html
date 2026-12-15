@@ -292,7 +292,7 @@
             $('sidebar-role').textContent = role.charAt(0) + role.slice(1).toLowerCase();
             L.renderHeaderUser();
 
-            const avatar = prefs.avatarUrl || user.avatar_url || '';
+            const avatar = prefs.avatarUrl || user.avatar_url || L.defaultAvatar(user.gender);
             const main = $('main-profile-avatar');
             if (avatar) { main.style.backgroundImage = `url("${encodeURI(avatar).replace(/"/g, '%22')}")`; main.textContent = ''; }
             else { main.style.backgroundImage = ''; main.textContent = L.getInitials(name); }

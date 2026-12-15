@@ -211,7 +211,7 @@
             let savedAvatars = {};
             try { savedAvatars = JSON.parse(localStorage.getItem('eldnevnik_student_avatars_v1') || '{}') || {}; } catch (_) {}
             const avatarStyle = (st) => {
-                const url = st.avatar_url || savedAvatars[String(st.id)] || '';
+                const url = st.avatar_url || savedAvatars[String(st.id)] || ELDNEVNIK_LAYOUT.defaultAvatar(st.gender);
                 return url ? `style="background-image:url('${escapeHtml(url.startsWith('data:') ? url : encodeURI(url))}')"` : '';
             };
             const initials = (st) => avatarStyle(st) ? '' : escapeHtml(ELDNEVNIK_LAYOUT.getInitials(st.fullName));

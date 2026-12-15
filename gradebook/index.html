@@ -134,7 +134,7 @@
 
             gradebookGrid.innerHTML = students.map(st => {
                 const name = ELDNEVNIK_LAYOUT.formatNameByOrder(st.fullName, order) || 'Ученик';
-                const avatar = st.avatar_url || avatarsMap[String(st.id)] || '';
+                const avatar = st.avatar_url || avatarsMap[String(st.id)] || ELDNEVNIK_LAYOUT.defaultAvatar(st.gender);
                 const avatarStyle = avatar ? `style="background-image: url('${escapeHtml(avatar.startsWith('data:') ? avatar : encodeURI(avatar))}')"` : '';
                 const indicators = window.elDnevnikStudentUI?.renderStudentIndicatorsHtml
                     ? window.elDnevnikStudentUI.renderStudentIndicatorsHtml(st.id) : '';

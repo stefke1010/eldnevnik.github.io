@@ -74,6 +74,14 @@
             .map((p) => p[0].toUpperCase()).join('') || 'ЕД';
     }
 
+    // Podrazumevana profilna slika po polu (nepoznat pol -> bez slike)
+    function defaultAvatar(gender) {
+        const g = String(gender || '').toLowerCase();
+        if (g === 'female') return '/avatar-zensko.png';
+        if (g === 'male') return '/avatar-musko.png';
+        return '';
+    }
+
     function setAvatar(el, url, initials) {
         if (!el) return;
         if (url) {
@@ -104,7 +112,7 @@
         if ($('dropdown-role')) $('dropdown-role').textContent = roleLabel;
 
         const initials = getInitials(displayName);
-        const avatar = prefs.avatarUrl || user.avatar_url || '';
+        const avatar = prefs.avatarUrl || user.avatar_url || defaultAvatar(user.gender);
         setAvatar($('profile-trigger'), avatar, initials);
         setAvatar($('dropdown-avatar'), avatar, initials);
     }
@@ -414,6 +422,7 @@
         formatShortName,
         getInitials,
         renderHeaderUser,
+        defaultAvatar,
         populateSelect,
         syncCustomDropdown,
         setRoleLabel(role, dropdownRole) {
@@ -512,6 +521,12 @@
             setupCustomDropdowns();
             setupHeaderInteractions();
             renderHeaderUser();
+
+            // Starije prijave nemaju sačuvan pol: jednom osveži profil u pozadini
+            if (user.gender === undefined && !sessionStorage.getItem('eldnevnik_profile_refreshed')) {
+                try { sessionStorage.setItem('eldnevnik_profile_refreshed', '1'); } catch (_) {}
+                ELDNEVNIK_API.getProfile().then(() => renderHeaderUser()).catch(() => {});
+            }
 
             // Brzi start: ako postoji sačuvan pregled, filteri se crtaju odmah, a sveže podatke
             // učitavamo u pozadini (stale-while-revalidate). Tek pri prvoj poseti čeka se server.

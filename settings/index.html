@@ -303,6 +303,14 @@
                         <input type="text" id="student-name-input" required maxlength="160" placeholder="нпр. Марко Марковић">
                     </div>
                     <div class="field-group">
+                        <label for="student-gender-select">Пол *</label>
+                        <select id="student-gender-select" required>
+                            <option value="">Изаберите пол</option>
+                            <option value="female">Женски</option>
+                            <option value="male">Мушки</option>
+                        </select>
+                    </div>
+                    <div class="field-group">
                         <label for="student-jmbg-input">ЈМБГ *</label>
                         <input type="text" id="student-jmbg-input" required inputmode="numeric" pattern="\d{13}" maxlength="13" placeholder="13 цифара">
                     </div>
@@ -353,6 +361,14 @@
                     <div class="field-group">
                         <label for="user-fullname-input">Име и презиме *</label>
                         <input type="text" id="user-fullname-input" required placeholder="нпр. Ана Николић">
+                    </div>
+                    <div class="field-group">
+                        <label for="user-gender-select">Пол *</label>
+                        <select id="user-gender-select" required>
+                            <option value="">Изаберите пол</option>
+                            <option value="female">Женски</option>
+                            <option value="male">Мушки</option>
+                        </select>
                     </div>
                     <div class="field-group">
                         <label for="user-jmbg-input">ЈМБГ *</label>
@@ -619,6 +635,7 @@
                 const payload = {
                     full_name: document.getElementById('user-fullname-input').value.trim(),
                     username: document.getElementById('user-username-input').value.trim(),
+                    gender: document.getElementById('user-gender-select').value,
                     jmbg: document.getElementById('user-jmbg-input').value.trim(),
                     email: document.getElementById('user-email-input').value.trim(),
                     password: document.getElementById('user-password-input').value,
@@ -683,6 +700,7 @@
                 const val = (id) => document.getElementById(id).value.trim();
                 const jmbg = val('student-jmbg-input');
                 if (!/^\d{13}$/.test(jmbg)) return showToast('ЈМБГ мора имати тачно 13 цифара.', true);
+                if (!document.getElementById('student-gender-select').value) return showToast('Изаберите пол ученика.', true);
                 if (!studentClass.value) return showToast('Изаберите одељење.', true);
                 btn.disabled = true; btn.textContent = 'Чување...';
                 try {
@@ -690,6 +708,7 @@
                         full_name: val('student-name-input'),
                         class_id: studentClass.value,
                         note: val('student-note-input') || 'Основно образовање',
+                        gender: val('student-gender-select'),
                         jmbg,
                         address: val('student-address-input'),
                         parent1_name: val('p1-name'), parent1_phone: val('p1-phone'), parent1_email: val('p1-email'),

@@ -27,3 +27,7 @@ create table if not exists public.student_subjects (
 );
 create index if not exists idx_student_subjects_subject on public.student_subjects (subject_id);
 create index if not exists idx_student_subjects_student on public.student_subjects (student_id);
+
+-- 4) Pol (za podrazumevanu profilnu sliku): 'female' | 'male'
+alter table public.students add column if not exists gender text;
+alter table public.profiles add column if not exists gender text;
