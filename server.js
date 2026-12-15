@@ -1480,7 +1480,7 @@ app.post("/api/grades/bulk", requireUser, async (req, res) => {
       value: numeric,
       grade_date: grade_date || todayIso(),
       grade_type: String(grade_type || "активност на часу").slice(0, 80),
-      note: String(note || "").slice(0, 1000)
+      note: String(item?.note ?? note ?? "").slice(0, 1000)
     });
   }
 
