@@ -3506,3 +3506,16 @@ header.topbar {
   .ge-grade-buttons, .ge-mood-buttons { justify-content: flex-start; flex-wrap: wrap; }
   .ge-student-note { grid-column: 1; }
 }
+
+/* Универзални custom select / multi-select ван заглавља */
+.ed-native-select { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+.ed-select-box { width:100%; min-height:36px; box-sizing:border-box; background:#fff; border:1px solid #d1d5db; }
+.ed-select-box:focus, .ed-select-box.open { border-color:#0b2d6b; outline:none; }
+.ed-select-box .multiselect-tags { flex:1; min-width:0; }
+.ed-select-box .multiselect-dropdown { max-height:220px; overflow-y:auto; }
+.ed-select-box .multiselect-option { cursor:pointer; }
+.ed-select-box .multiselect-option::after { content:'○'; float:right; color:#94a3b8; }
+.ed-select-box .multiselect-option.selected::after { content:'✓'; color:#0b2d6b; font-weight:700; }
+.ed-select-box .multiselect-tag { max-width:100%; }
+.ed-select-box .type-tag-remove { margin-left:3px; }
+.ed-select-box.open { z-index:61; }
