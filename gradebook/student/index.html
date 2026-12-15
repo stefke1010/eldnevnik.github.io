@@ -1194,8 +1194,8 @@
             const totalAvg = totalCount ? ((sem1Sum + sem2Sum) / totalCount).toFixed(2) : '–';
             grid.innerHTML = `${monthCards}<div class="month-summary-col" title="Просек свих оцена"><span class="month-summary-label">ПР.</span><span class="month-summary-value">${totalAvg}</span></div>`;
 
-            // На телефону: први додир приказује податке, други брзи додир отвара измену.
-            // На десктопу исто понашање важи за клик / двоклик.
+            // Mobilni: prvi dodir prikazuje tooltip, drugi brzi dodir otvara izmenu.
+            // Desktop: tooltip se prikazuje na hover, a običan klik odmah otvara modal.
             const openGradeEditor = (mKey, idx) => {
                 const g = state.gradesByMonth[mKey]?.[idx];
                 if (!g) return;
@@ -1208,8 +1208,7 @@
                 document.getElementById('grade-type-select').value = g.type || 'активност на часу';
                 document.getElementById('grade-note-input').value = g.note || '';
                 document.getElementById('delete-grade-modal-btn').style.display = 'inline-block';
-                const tip = document.getElementById('grade-info-tooltip');
-                if (tip) tip.remove();
+                document.getElementById('grade-info-tooltip')?.remove();
                 openModal('grade-modal');
             };
 
@@ -1237,28 +1236,43 @@
                 requestAnimationFrame(() => tip.classList.add('visible'));
             };
 
+            const isTouchDevice = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
             grid.querySelectorAll('.grade-pill[data-mkey]').forEach(pill => {
                 let lastTapAt = 0;
-                pill.setAttribute('aria-label', 'Оцена ' + pill.textContent.trim() + '. Додир за податке, двоструки додир за измену.');
-                pill.addEventListener('click', () => {
-                    const mKey = pill.dataset.mkey;
-                    const idx = Number(pill.dataset.gidx);
-                    const g = state.gradesByMonth[mKey]?.[idx];
-                    if (!g) return;
-                    const now = Date.now();
-                    if (now - lastTapAt < 420) {
+                const mKey = pill.dataset.mkey;
+                const idx = Number(pill.dataset.gidx);
+                pill.setAttribute('aria-label', isTouchDevice
+                    ? 'Оцена ' + pill.textContent.trim() + '. Први додир за податке, други додир за измену.'
+                    : 'Оцена ' + pill.textContent.trim() + '. Пређите мишем за податке, кликните за измену.');
+
+                if (isTouchDevice) {
+                    pill.addEventListener('click', () => {
+                        const g = state.gradesByMonth[mKey]?.[idx];
+                        if (!g) return;
+                        const now = Date.now();
+                        if (now - lastTapAt < 450) {
+                            lastTapAt = 0;
+                            openGradeEditor(mKey, idx);
+                            return;
+                        }
+                        lastTapAt = now;
+                        showGradeTooltip(pill, g);
+                    });
+                    pill.addEventListener('dblclick', e => {
+                        e.preventDefault();
                         lastTapAt = 0;
                         openGradeEditor(mKey, idx);
-                        return;
-                    }
-                    lastTapAt = now;
-                    showGradeTooltip(pill, g);
-                });
-                pill.addEventListener('dblclick', e => {
-                    e.preventDefault();
-                    lastTapAt = 0;
-                    openGradeEditor(pill.dataset.mkey, Number(pill.dataset.gidx));
-                });
+                    });
+                } else {
+                    pill.addEventListener('mouseenter', () => {
+                        const g = state.gradesByMonth[mKey]?.[idx];
+                        if (g) showGradeTooltip(pill, g);
+                    });
+                    pill.addEventListener('mouseleave', () => {
+                        document.getElementById('grade-info-tooltip')?.remove();
+                    });
+                    pill.addEventListener('click', () => openGradeEditor(mKey, idx));
+                }
             });
 
             document.getElementById('avg-sem1').textContent = sem1Count ? (sem1Sum / sem1Count).toFixed(2) : '0';
