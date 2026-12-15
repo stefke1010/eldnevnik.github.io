@@ -567,16 +567,33 @@ app.post("/api/sso/check", async (req, res) => {
 });
 
 async function findProfileByIdentity(jmbg, email) {
-  jmbg = String(jmbg).replace(/\s/g, "");
-  email = String(email).trim().toLowerCase();
-  if (!/^\d{13}$/.test(jmbg) || !email) return null;
-  const { data } = await supabase
+  // JMBG može biti unet sa razmacima/crticama, a email sa velikim slovima
+  // ili slučajnim razmacima. Normalizujemo obe strane pre poređenja.
+  const normalizeJmbg = (value) => String(value || "").replace(/\D/g, "");
+  const normalizeEmail = (value) => String(value || "").trim().toLowerCase();
+
+  const wantedJmbg = normalizeJmbg(jmbg);
+  const wantedEmail = normalizeEmail(email);
+  if (!/^\d{13}$/.test(wantedJmbg) || !wantedEmail) return null;
+
+  // Tražimo po email-u kao kandidatu, pa strogo proveravamo oba polja u JS-u.
+  // Wildcardi omogućavaju i slučajne razmake oko email adrese u bazi.
+  const escapedEmail = wantedEmail.replace(/[\\%_]/g, (c) => "\\" + c);
+  const { data, error } = await supabase
     .from("profiles")
     .select("id, username, full_name, role, avatar_url, is_active, email, jmbg")
-    .eq("jmbg", jmbg)
-    .ilike("email", email.replace(/[%_]/g, (c) => "\\" + c))
-    .maybeSingle();
-  return data || null;
+    .ilike("email", "%" + escapedEmail + "%")
+    .limit(50);
+
+  if (error) {
+    console.error("SSO identity lookup failed:", error.code || "", error.message || "");
+    throw new Error("Провера идентитета у бази није успела.");
+  }
+
+  return (data || []).find((profile) =>
+    normalizeJmbg(profile.jmbg) === wantedJmbg &&
+    normalizeEmail(profile.email) === wantedEmail
+  ) || null;
 }
 
 app.get("/auth/callback", (req, res) => res.sendFile(path.join(__dirname, "auth", "callback", "index.html")));
