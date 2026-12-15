@@ -3394,3 +3394,23 @@ header.topbar {
  .group-entry-fields { grid-template-columns: 1fr !important; }
  .group-entry-field.full { grid-column: 1 !important; }
 }
+
+
+/* Групни унос — контрола по ученику */
+.ge-student-row { padding: 14px 16px; border-bottom: 1px solid #e6ebf2; background: #fff; }
+.ge-student-row:last-child { border-bottom: 0; }
+.ge-student-main { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ge-student-name { color: #173b72; font-size: 15px; font-weight: 600; min-width: 180px; }
+.ge-controls { display: flex; align-items: center; gap: 8px; }
+.ge-choice { width: 38px; height: 38px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #173b72; font-weight: 700; font-size: 15px; cursor: pointer; }
+.ge-choice:hover, .ge-choice.selected { background: #082b66; border-color: #082b66; color: #fff; }
+.ge-mood { width: 46px; height: 46px; padding: 4px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #64748b; cursor: pointer; }
+.ge-mood svg { width: 34px; height: 34px; display: block; }
+.ge-mood:hover { background: #f1f5f9; }
+.ge-mood[data-value="позитивна"].selected { color: #15803d; border: 2px solid #16a34a; background: #f0fdf4; }
+.ge-mood[data-value="неутрална"].selected { color: #64748b; border: 2px solid #64748b; background: #f8fafc; }
+.ge-mood[data-value="негативна"].selected { color: #dc2626; border: 2px solid #dc2626; background: #fef2f2; }
+.ge-student-note { display: block; width: 100%; min-height: 54px; margin-top: 10px; padding: 9px 11px; border: 1px solid #d5dce6; border-radius: 6px; resize: vertical; font: inherit; font-size: 13px; }
+.ge-behavior-note { min-height: 66px; max-width: 100%; }
+.ge-student-note:focus { outline: 2px solid rgba(8,43,102,.16); border-color: #426da7; }
+@media (max-width: 600px) { .ge-student-main { align-items: flex-start; flex-direction: column; gap: 10px; } .ge-student-name { min-width: 0; } }
