@@ -285,6 +285,8 @@ const pages = {
   "/profile": [path.join("profile", "index.html"), "profile.html"],
   "/settings": [path.join("settings", "index.html"), "settings.html"],
   "/gradebook": [path.join("gradebook", "index.html"), "gradebook.html"],
+  "/gradebook/group-entry/grades": [path.join("gradebook", "group-entry", "grades", "index.html")],
+  "/gradebook/group-entry/absences": [path.join("gradebook", "group-entry", "absences", "index.html")],
   "/gradebook/student": [path.join("gradebook", "student", "index.html"), "student.html"],
   "/student": [path.join("gradebook", "student", "index.html"), "student.html", path.join("student", "index.html")],
   "/dnevnik": [path.join("workbook", "index.html"), "workbook.html"],
@@ -1408,6 +1410,50 @@ app.post("/api/grades/bulk", requireUser, async (req, res) => {
     return res.status(400).json({ error: "Групни унос није сачуван. Проверите податке и покушајте поново." });
   }
   return res.status(201).json({ success: true, inserted: data?.length || rows.length, grades: data || [] });
+});
+
+app.post("/api/absences/bulk", requireUser, async (req, res) => {
+  const {
+    class_id, student_ids, school_year, absence_date, subject_name,
+    lesson_number, lesson_topic, status, note
+  } = req.body || {};
+  const classId = String(class_id || "").trim();
+  const ids = Array.isArray(student_ids) ? [...new Set(student_ids.map(x => String(x || "").trim()).filter(Boolean))] : [];
+
+  if (!classId || !ids.length || ids.length > 60) {
+    return res.status(400).json({ error: "Изаберите одељење и најмање једног ученика (највише 60)." });
+  }
+  if (!(await canAccessClass(req.user, classId))) {
+    return res.status(403).json({ error: "Немате приступ овом одељењу." });
+  }
+
+  const rows = [];
+  for (const studentId of ids) {
+    const actualClassId = await getStudentClassId(studentId);
+    if (!actualClassId || String(actualClassId) !== classId) {
+      return res.status(400).json({ error: "Један или више ученика не припадају изабраном одељењу." });
+    }
+    rows.push({
+      student_id: studentId,
+      class_id: classId,
+      school_year: String(school_year || "2026/2027").slice(0, 20),
+      absence_date: absence_date || todayIso(),
+      subject_name: String(subject_name || "Предмет").slice(0, 120),
+      lesson_number: Math.max(1, Math.min(12, Number(lesson_number) || 1)),
+      lesson_topic: String(lesson_topic || "Редовна настава").slice(0, 200),
+      teacher_name: req.user.full_name || req.user.username,
+      status: String(status || "нерегулисан").slice(0, 40),
+      note: String(note || "").slice(0, 1000),
+      source_key: null
+    });
+  }
+
+  const { data, error } = await supabase.from("absences").insert(rows).select();
+  if (error) {
+    console.error("Bulk absence insert error:", error);
+    return res.status(400).json({ error: "Групни унос изостанака није сачуван. Проверите податке и покушајте поново." });
+  }
+  return res.status(201).json({ success: true, inserted: data?.length || rows.length, absences: data || [] });
 });
 
 app.post("/api/grades", requireUser, async (req, res) => {
