@@ -36,3 +36,9 @@ create index if not exists student_activities_assessment_id_idx
 
 -- Табела се користи преко серверског service-role клијента; директан приступ клијентима није потребан.
 alter table public.assessments enable row level security;
+
+-- Једна оцена/активност по ученику у оквиру једне провере; омогућава безбедно поновно чување.
+create unique index if not exists grades_assessment_student_unique
+  on public.grades (assessment_id, student_id);
+create unique index if not exists activities_assessment_student_unique
+  on public.student_activities (assessment_id, student_id);
