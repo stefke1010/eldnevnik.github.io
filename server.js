@@ -1552,6 +1552,49 @@ const ASSESSMENT_TYPES = new Set([
   "усмено одговарање", "квиз"
 ]);
 
+async function syncAssessmentEntriesToStudentState(assessment, entries, mode, teacherName) {
+  const studentIds = entries.map(x => String(x.student_id));
+  const { data: saved, error: readError } = await supabase
+    .from("student_states").select("student_id,state").in("student_id", studentIds);
+  if (readError) throw readError;
+  const savedByStudent = new Map((saved || []).map(x => [String(x.student_id), x.state || {}]));
+  const monthKey = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"][
+    Math.max(1, Math.min(12, Number(String(assessment.assessment_date).split("-")[1]) || 1)) - 1
+  ];
+  const typesLabel = (assessment.types || []).join(", ");
+  const rows = entries.map(item => {
+    const studentId = String(item.student_id);
+    const state = savedByStudent.get(studentId) || {};
+    if (!state.bySubject || typeof state.bySubject !== "object") state.bySubject = {};
+    const subjectState = state.bySubject[String(assessment.subject_id)] || {};
+    if (!subjectState.gradesByMonth || typeof subjectState.gradesByMonth !== "object") subjectState.gradesByMonth = {};
+    if (!Array.isArray(subjectState.activities)) subjectState.activities = [];
+    if (mode === "numeric") {
+      const monthGrades = Array.isArray(subjectState.gradesByMonth[monthKey]) ? subjectState.gradesByMonth[monthKey] : [];
+      subjectState.gradesByMonth[monthKey] = monthGrades.filter(g =>
+        String(g?.assessmentId || g?.assessment_id || "") !== String(assessment.id)
+      );
+      subjectState.gradesByMonth[monthKey].push({
+        value: Number(item.value), date: assessment.assessment_date, type: typesLabel,
+        note: String(item.note || ""), assessmentId: assessment.id
+      });
+    } else {
+      subjectState.activities = subjectState.activities.filter(a =>
+        String(a?.assessmentId || a?.assessment_id || "") !== String(assessment.id)
+      );
+      subjectState.activities.push({
+        mood: item.mood, date: assessment.assessment_date, note: String(item.note || ""),
+        teacher: teacherName || "—", assessmentId: assessment.id
+      });
+    }
+    state.bySubject[String(assessment.subject_id)] = subjectState;
+    return { student_id: studentId, state, updated_by: null, updated_at: new Date().toISOString() };
+  });
+  rows.forEach(row => { row.updated_by = null; });
+  const { error: writeError } = await supabase.from("student_states").upsert(rows, { onConflict: "student_id" });
+  if (writeError) throw writeError;
+}
+
 app.get("/api/assessments", requireUser, async (req, res) => {
   const subjectId = String(req.query.subject_id || "").trim();
   const { data, error } = await supabase.from("assessments").select("*").order("assessment_date", { ascending: false }).order("created_at", { ascending: false }).limit(500);
@@ -1650,7 +1693,15 @@ app.post("/api/assessments/:assessmentId/entries", requireUser, async (req, res)
     }
     const { data, error } = await supabase.from("grades").upsert(rows, { onConflict: "assessment_id,student_id" }).select();
     if (error) return res.status(400).json({ error: "Оцене нису сачуване: " + error.message });
-    await supabase.from("assessments").update({ grading_mode: "numeric", graded_at: new Date().toISOString() }).eq("id", assessment.id);
+    try {
+      await syncAssessmentEntriesToStudentState(assessment, rows.map((row, index) => ({
+        student_id: row.student_id, value: row.value, note: row.note
+      })), "numeric", req.user.full_name || req.user.username);
+    } catch (syncError) {
+      console.error("Assessment student state sync failed:", syncError);
+      return res.status(503).json({ error: "Оцене су уписане у базу, али приказ у досијеима није освежен. Поновите чување да би се синхронизација довршила." });
+    }
+    await supabase.from("assessments").update({ graded_at: new Date().toISOString() }).eq("id", assessment.id);
     return res.status(201).json({ success: true, inserted: data?.length || rows.length });
   }
   const entries = Array.isArray(req.body?.entries) ? req.body.entries : [];
@@ -1666,7 +1717,15 @@ app.post("/api/assessments/:assessmentId/entries", requireUser, async (req, res)
   }
   const { data, error } = await supabase.from("student_activities").upsert(rows, { onConflict: "assessment_id,student_id" }).select();
   if (error) return res.status(400).json({ error: "Формативне активности нису сачуване: " + error.message });
-  await supabase.from("assessments").update({ grading_mode: "formative", graded_at: new Date().toISOString() }).eq("id", assessment.id);
+  try {
+    await syncAssessmentEntriesToStudentState(assessment, rows.map(row => ({
+      student_id: row.student_id, mood: row.mood, note: row.note
+    })), "formative", req.user.full_name || req.user.username);
+  } catch (syncError) {
+    console.error("Formative assessment state sync failed:", syncError);
+    return res.status(503).json({ error: "Активности су уписане у базу, али приказ у досијеима није освежен. Поновите чување." });
+  }
+  await supabase.from("assessments").update({ graded_at: new Date().toISOString() }).eq("id", assessment.id);
   return res.status(201).json({ success: true, inserted: data?.length || rows.length });
 });
 
