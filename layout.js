@@ -293,8 +293,17 @@
             box.append(tags, arrow, dropdown);
             selectEl.insertAdjacentElement('afterend', box);
 
+            // Kod multi-selecta placeholder ne sme ostati izabran zajedno sa stvarnim predmetom.
+            // U suprotnom selectEl.value vraća prazan string i postojeće forme prijavljuju
+            // „Izaberite predmet“, iako je korisnik izabrao predmet.
+            const syncPlaceholder = () => {
+                const placeholder = Array.from(selectEl.options).find(o => o.value === '');
+                const hasSelection = Array.from(selectEl.options).some(o => o.value !== '' && o.selected);
+                if (placeholder) placeholder.selected = !hasSelection;
+            };
             const selected = () => Array.from(selectEl.options).filter(o => o.selected && o.value !== '');
             const render = () => {
+                syncPlaceholder();
                 const chosen = selected();
                 tags.innerHTML = chosen.length
                     ? chosen.map(o => '<span class="multiselect-tag type-tag">' +
@@ -351,7 +360,9 @@
                 if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
                 if (e.key === 'Escape') close();
             });
-            selectEl.addEventListener('change', render);
+            // Capture faza osigurava da se placeholder uskladi pre nego što ostali
+            // handleri forme pročitaju selectEl.value.
+            selectEl.addEventListener('change', () => { syncPlaceholder(); render(); }, true);
             new MutationObserver(render).observe(selectEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected'] });
             render();
         };
