@@ -1565,8 +1565,23 @@ async function syncAssessmentEntriesToStudentState(assessment, entries, mode, te
   const rows = entries.map(item => {
     const studentId = String(item.student_id);
     const state = savedByStudent.get(studentId) || {};
-    if (!state.bySubject || typeof state.bySubject !== "object") state.bySubject = {};
-    const subjectState = state.bySubject[String(assessment.subject_id)] || {};
+    if (!state.bySubject || typeof state.bySubject !== "object") {
+      const hasLegacy = Object.values(state.gradesByMonth || {}).some(a => Array.isArray(a) && a.length)
+        || (state.activities || []).length
+        || Object.values(state.concluded || {}).some(x => x && x.grade && x.grade !== "-");
+      state.bySubject = {};
+      if (hasLegacy) state.legacy = {
+        gradesByMonth: state.gradesByMonth || {},
+        activities: state.activities || [],
+        concluded: state.concluded || {}
+      };
+    }
+    const subjectKey = String(assessment.subject_id);
+    if (state.legacy && !state.bySubject[subjectKey]) {
+      state.bySubject[subjectKey] = state.legacy;
+      delete state.legacy;
+    }
+    const subjectState = state.bySubject[subjectKey] || {};
     if (!subjectState.gradesByMonth || typeof subjectState.gradesByMonth !== "object") subjectState.gradesByMonth = {};
     if (!Array.isArray(subjectState.activities)) subjectState.activities = [];
     if (mode === "numeric") {
