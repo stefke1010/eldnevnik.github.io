@@ -16,6 +16,7 @@
         .prev-absent-hint { font-size: 0.78rem; color: #64748b; }
         .duty-info-banner { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; border-radius: 6px; padding: 0.55rem 0.8rem; font-size: 0.84rem; margin-bottom: 0.85rem; }
         .multiselect-dropdown { position: absolute; top: 100%; left: 0; right: 0; z-index: 50; }
+            .student-tile-avatar { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 700; }
     </style>
 </head>
 <body>
@@ -207,7 +208,14 @@
         function renderStudents() {
             if (!classId()) { grid.innerHTML = '<div class="gradebook-empty">Прво одаберите одељење.</div>'; return; }
             if (!students.length) { grid.innerHTML = '<div class="gradebook-empty">Нема ученика за изабрани предмет.</div>'; return; }
-            grid.innerHTML = students.map(st => `<div class="student-tile ${selectedAbsent.has(String(st.id)) ? 'absent' : ''}" data-student-id="${escapeHtml(String(st.id))}"><div class="student-tile-avatar"></div><span class="student-tile-name">${escapeHtml(st.fullName)}</span></div>`).join('');
+            let savedAvatars = {};
+            try { savedAvatars = JSON.parse(localStorage.getItem('eldnevnik_student_avatars_v1') || '{}') || {}; } catch (_) {}
+            const avatarStyle = (st) => {
+                const url = st.avatar_url || savedAvatars[String(st.id)] || '';
+                return url ? `style="background-image:url('${escapeHtml(url.startsWith('data:') ? url : encodeURI(url))}')"` : '';
+            };
+            const initials = (st) => avatarStyle(st) ? '' : escapeHtml(ELDNEVNIK_LAYOUT.getInitials(st.fullName));
+            grid.innerHTML = students.map(st => `<div class="student-tile ${selectedAbsent.has(String(st.id)) ? 'absent' : ''}" data-student-id="${escapeHtml(String(st.id))}"><div class="student-tile-avatar" ${avatarStyle(st)}>${initials(st)}</div><span class="student-tile-name">${escapeHtml(st.fullName)}</span></div>`).join('');
             grid.querySelectorAll('.student-tile').forEach(t => t.addEventListener('click', () => {
                 const id = String(t.dataset.studentId);
                 selectedAbsent.has(id) ? selectedAbsent.delete(id) : selectedAbsent.add(id);

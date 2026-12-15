@@ -465,7 +465,9 @@
         document.querySelectorAll('nav.subnav').forEach((n) => n.remove());
 
         const place = () => {
-            document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px');
+            // Na računaru je visina headera fiksna u CSS-u (radi i sa zumom); na telefonu sidebar ide preko celog ekrana
+            if (window.matchMedia('(min-width: 769px)').matches) document.documentElement.style.removeProperty('--header-h');
+            else document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px');
         };
         place();
         window.addEventListener('resize', place);

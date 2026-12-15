@@ -2998,3 +2998,48 @@ header.topbar, body header.topbar, body.has-sidebar > header.topbar {
 .subj-add { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 16px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
 .subj-add select { flex: 1 1 240px; min-width: 0; padding: 8px 10px; border: 1px solid #d1d5db; font-size: 14px; background: #fff; }
 .subj-note { font-size: 13px; color: #64748b; margin: 8px 0 0; }
+
+/* ============================================================================
+   KOREKCIJE: odzumiran prikaz, profilna u headeru, modali iznad headera,
+   stranica učenika ne izlazi iz ekrana na telefonu
+   ============================================================================ */
+:root { --avatar-size: 60px; }
+
+/* Malo odzumirano na računaru (telefon ostaje 100%) */
+@media (min-width: 769px) {
+  html { zoom: 0.9; }
+  .topbar, header.topbar { height: 64px; min-height: 64px; box-sizing: border-box; }
+  .topbar .user-profile { align-self: center !important; padding-top: 0 !important; }
+  /* profilna je u celini unutar headera, vertikalno centrirana */
+  .topbar .profile-circle {
+    width: var(--avatar-size) !important; height: var(--avatar-size) !important;
+    margin: 0 !important; align-self: center; border-width: 3px !important; font-size: 20px !important;
+  }
+  .topbar .profile-dropdown { top: calc(100% + 6px) !important; }
+}
+
+/* Modali uvek preko headera i sidebara */
+.modal-overlay, .ref-modal-backdrop, .admin-modal-backdrop { z-index: 3000 !important; }
+
+/* Telefon: sadržaj učenika ostaje u okviru ekrana */
+@media (max-width: 900px) {
+  .student-profile-layout { grid-template-columns: minmax(0, 1fr) !important; }
+}
+@media (max-width: 768px) {
+  .main-container { padding: 12px 10px !important; max-width: 100%; }
+  .student-profile-layout { padding: 0.6rem !important; gap: 0.75rem; border-radius: 6px; }
+  .student-sidebar, .student-main-panel { min-width: 0; max-width: 100%; }
+  .student-avatar-lg { width: 96px; height: 96px; }
+  .student-main-panel { padding: 0 0.6rem 0.9rem !important; overflow-x: hidden; }
+  .student-tabs-bar {
+    flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    margin-left: -0.6rem; margin-right: -0.6rem; padding: 0 0.4rem; scrollbar-width: none;
+  }
+  .student-tabs-bar::-webkit-scrollbar { display: none; }
+  .student-tab-btn { flex: 0 0 auto; white-space: nowrap; padding: 0.7rem 0.75rem; }
+  .months-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  #tab-content-grades, #tab-content-secondary { min-width: 0; max-width: 100%; overflow-x: auto; }
+  #tab-content-secondary table, #tab-content-grades table { display: block; overflow-x: auto; max-width: 100%; }
+  .student-nav-arrows { flex-wrap: wrap; justify-content: center; }
+  .student-actions-stack { width: 100%; }
+}
