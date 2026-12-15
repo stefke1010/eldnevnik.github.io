@@ -100,10 +100,39 @@
                 <h1 class="gradebook-title">Именик</h1>
                 <div class="gradebook-subtitle" id="gradebook-class-label">Одељење није изабрано</div>
             </div>
-            <button type="button" class="ref-save-btn" id="open-add-student-roster-btn" style="display:none">＋ Додај ученика</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+                <button type="button" class="ref-save-btn" id="open-bulk-grades-btn" style="display:none">＋ Групни унос оцена</button>
+                <button type="button" class="ref-save-btn" id="open-add-student-roster-btn" style="display:none">＋ Додај ученика</button>
+            </div>
         </div>
         <div class="gradebook-grid" id="gradebook-grid">
             <div class="gradebook-empty">Нема учитаних ученика из базе.</div>
+        </div>
+        <div class="modal-overlay" id="bulk-grades-modal" aria-hidden="true">
+            <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="bulk-grades-title" style="width:min(760px,94vw);max-height:88vh;overflow:auto;background:#fff;border-radius:12px;padding:20px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+                    <h2 id="bulk-grades-title" style="margin:0;color:#0b2d6b">Групни унос оцена</h2>
+                    <button type="button" class="modal-close" id="close-bulk-grades" aria-label="Затвори">&times;</button>
+                </div>
+                <p style="color:#64748b;margin:8px 0 16px">Означите ученике и унесите оцене. Све означене оцене чувају се једним захтевом.</p>
+                <form id="bulk-grades-form">
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px">
+                        <label>Датум<input id="bulk-grade-date" type="date" required style="display:block;width:100%;padding:9px;margin-top:5px"></label>
+                        <label>Врста оцене<select id="bulk-grade-type" style="display:block;width:100%;padding:9px;margin-top:5px"><option>активност на часу</option><option>усмено одговарање</option><option>писмена провера</option><option>контролни задатак</option><option>домаћи задатак</option><option>практичан рад</option></select></label>
+                    </div>
+                    <label style="display:block;margin-bottom:12px">Заједничка напомена<input id="bulk-grade-note" maxlength="1000" type="text" placeholder="Опционо" style="display:block;width:100%;padding:9px;margin-top:5px"></label>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0">
+                        <strong>Ученици и оцене</strong>
+                        <button type="button" id="bulk-grade-select-all" class="action-btn">Означи све</button>
+                    </div>
+                    <div id="bulk-grade-students" style="display:grid;gap:7px"></div>
+                    <div id="bulk-grade-message" role="status" style="margin-top:12px"></div>
+                    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                        <button type="button" class="action-btn" id="cancel-bulk-grades">Откажи</button>
+                        <button type="submit" class="action-btn primary" id="save-bulk-grades">Сачувај оцене</button>
+                    </div>
+                </form>
+            </div>
         </div>
         <footer class="system-footer"><span>Школска 2026/2027. година • I полугодиште</span></footer>
     </main>
@@ -157,6 +186,88 @@
             }).join('');
         }
 
+        let currentStudents = [];
+        const bulkButton = document.getElementById('open-bulk-grades-btn');
+        const bulkModal = document.getElementById('bulk-grades-modal');
+        const bulkStudents = document.getElementById('bulk-grade-students');
+        const bulkForm = document.getElementById('bulk-grades-form');
+        const bulkMessage = document.getElementById('bulk-grade-message');
+        const todayLocal = new Date();
+        document.getElementById('bulk-grade-date').value = new Date(todayLocal.getTime() - todayLocal.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+        function updateBulkGradePermission() {
+            const filters = window.getSelectedFilters ? window.getSelectedFilters() : {};
+            const allowed = Boolean(filters.classId && filters.subjectId && ELDNEVNIK_API.canTeach(filters.classId, filters.subjectId));
+            bulkButton.style.display = allowed ? 'inline-flex' : 'none';
+        }
+        function closeBulkGrades() {
+            bulkModal.classList.remove('active');
+            bulkModal.setAttribute('aria-hidden', 'true');
+            bulkMessage.textContent = '';
+        }
+        function openBulkGrades() {
+            if (!currentStudents.length) return alert('У изабраном одељењу нема ученика.');
+            bulkStudents.innerHTML = currentStudents.map(st => {
+                const name = ELDNEVNIK_LAYOUT.formatNameByOrder(st.fullName || st.full_name || '', ELDNEVNIK_LAYOUT.getPrefs().studentsNameOrder || 'first_last') || 'Ученик';
+                return `<label style="display:grid;grid-template-columns:24px minmax(0,1fr) 88px;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px">
+                    <input type="checkbox" class="bulk-grade-check" value="${escapeHtml(st.id)}" checked>
+                    <span>${escapeHtml(name)}</span>
+                    <select class="bulk-grade-value" aria-label="Оцена за ${escapeHtml(name)}" style="padding:7px"><option value="">—</option><option value="5">5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option></select>
+                </label>`;
+            }).join('');
+            bulkMessage.textContent = '';
+            bulkModal.classList.add('active');
+            bulkModal.setAttribute('aria-hidden', 'false');
+        }
+        bulkButton.addEventListener('click', openBulkGrades);
+        document.getElementById('close-bulk-grades').addEventListener('click', closeBulkGrades);
+        document.getElementById('cancel-bulk-grades').addEventListener('click', closeBulkGrades);
+        bulkModal.addEventListener('click', e => { if (e.target === bulkModal) closeBulkGrades(); });
+        document.getElementById('bulk-grade-select-all').addEventListener('click', () => {
+            bulkStudents.querySelectorAll('.bulk-grade-check').forEach(el => { el.checked = true; });
+        });
+        bulkForm.addEventListener('submit', async e => {
+            e.preventDefault();
+            const filters = window.getSelectedFilters ? window.getSelectedFilters() : {};
+            const grades = Array.from(bulkStudents.querySelectorAll('label')).map(row => ({
+                student_id: row.querySelector('.bulk-grade-check')?.value,
+                value: row.querySelector('.bulk-grade-value')?.value
+            })).filter(x => {
+                const row = Array.from(bulkStudents.querySelectorAll('.bulk-grade-check')).find(c => c.value === x.student_id);
+                return row?.checked;
+            });
+            const validGrades = grades.filter(x => x.value !== '');
+            if (!validGrades.length) {
+                bulkMessage.textContent = 'Означите бар једног ученика и унесите оцену.';
+                return;
+            }
+            if (validGrades.length !== grades.length) {
+                bulkMessage.textContent = 'Унесите оцену за сваког означеног ученика.';
+                return;
+            }
+            const saveBtn = document.getElementById('save-bulk-grades');
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Чување…';
+            try {
+                const result = await ELDNEVNIK_API.createGradesBulk({
+                    class_id: filters.classId,
+                    subject_id: filters.subjectId,
+                    grades: validGrades,
+                    grade_date: document.getElementById('bulk-grade-date').value,
+                    grade_type: document.getElementById('bulk-grade-type').value,
+                    note: document.getElementById('bulk-grade-note').value
+                });
+                bulkMessage.textContent = `Успешно је сачувано ${result.inserted} оцена.`;
+                document.dispatchEvent(new CustomEvent('eldnevnik:gradesUpdated'));
+                setTimeout(closeBulkGrades, 900);
+            } catch (err) {
+                bulkMessage.textContent = err.message || 'Групни унос није успео.';
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Сачувај оцене';
+            }
+        });
+
         let loadToken = 0;
         async function loadGradebookData(silent = false) {
             const myToken = ++loadToken;
@@ -170,7 +281,9 @@
             try {
                 const students = await window.fetchStudentsList();
                 if (myToken !== loadToken) return; // стигао је новији захтев
+                currentStudents = students;
                 renderGradebookStudents(students);
+                updateBulkGradePermission();
             } catch (err) {
                 if (myToken !== loadToken) return;
                 console.error(err);
@@ -217,10 +330,12 @@
             // Promena predmeta takođe menja listu (izuzeti učenici se ne vide, dodati se vide)
             loadGradebookData();
             if (e.detail.changed !== 'subject') updateAddStudentPermission();
+            updateBulkGradePermission();
         });
         document.addEventListener('DOMContentLoaded', async () => {
             await window.waitForFiltersReady();
             updateAddStudentPermission();
+            updateBulkGradePermission();
             await loadGradebookData();
         });
     </script>
