@@ -1476,7 +1476,7 @@ app.post("/api/grades/bulk", requireUser, async (req, res) => {
       student_id: studentId,
       subject_id: subjectId,
       teacher_id: req.user.id,
-      month_key: String(grade_date || todayIso()).slice(0, 7),
+      month_key: (["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"][Math.max(1, Math.min(12, Number(String(grade_date || todayIso()).split("-")[1]) || 12)) - 1]),
       value: numeric,
       grade_date: grade_date || todayIso(),
       grade_type: String(grade_type || "активност на часу").slice(0, 80),
