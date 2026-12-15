@@ -29,14 +29,18 @@ create index if not exists assessments_class_date_idx
 create index if not exists assessments_teacher_idx
   on public.assessments (teacher_id);
 
--- Веза оцене/активности са провером. При брисању провере саме оцене остају у именику.
+-- Веза оцене/активности са провером. Брисање провере брише и њене оцене/активности.
 alter table public.grades
-  add column if not exists assessment_id uuid
-  references public.assessments(id) on delete set null;
+  drop constraint if exists grades_assessment_id_fkey;
+alter table public.grades
+  add constraint grades_assessment_id_fkey
+  foreign key (assessment_id) references public.assessments(id) on delete cascade;
 
 alter table public.student_activities
-  add column if not exists assessment_id uuid
-  references public.assessments(id) on delete set null;
+  drop constraint if exists student_activities_assessment_id_fkey;
+alter table public.student_activities
+  add constraint student_activities_assessment_id_fkey
+  foreign key (assessment_id) references public.assessments(id) on delete cascade;
 
 create index if not exists grades_assessment_id_idx
   on public.grades (assessment_id);
