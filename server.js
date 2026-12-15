@@ -1648,7 +1648,7 @@ app.post("/api/assessments/:assessmentId/entries", requireUser, async (req, res)
         note: String(item?.note || sharedNote).slice(0, 1000), assessment_id: assessment.id
       });
     }
-    const { data, error } = await supabase.from("grades").insert(rows).select();
+    const { data, error } = await supabase.from("grades").upsert(rows, { onConflict: "assessment_id,student_id" }).select();
     if (error) return res.status(400).json({ error: "Оцене нису сачуване: " + error.message });
     await supabase.from("assessments").update({ grading_mode: "numeric", graded_at: new Date().toISOString() }).eq("id", assessment.id);
     return res.status(201).json({ success: true, inserted: data?.length || rows.length });
@@ -1664,7 +1664,7 @@ app.post("/api/assessments/:assessmentId/entries", requireUser, async (req, res)
     if (String(await getStudentClassId(studentId)) !== String(assessment.class_id)) return res.status(400).json({ error: "Ученик не припада одељењу ове провере." });
     rows.push({ student_id: studentId, subject_id: assessment.subject_id, mood, activity_date: assessment.assessment_date, note: String(item?.note || req.body?.shared_note || "").slice(0, 1000), assessment_id: assessment.id });
   }
-  const { data, error } = await supabase.from("student_activities").insert(rows).select();
+  const { data, error } = await supabase.from("student_activities").upsert(rows, { onConflict: "assessment_id,student_id" }).select();
   if (error) return res.status(400).json({ error: "Формативне активности нису сачуване: " + error.message });
   await supabase.from("assessments").update({ grading_mode: "formative", graded_at: new Date().toISOString() }).eq("id", assessment.id);
   return res.status(201).json({ success: true, inserted: data?.length || rows.length });
