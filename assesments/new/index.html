@@ -38,7 +38,7 @@
   try{const r=await ELDNEVNIK_API.createAssessment({class_id:f.classId,subject_id:f.subjectId,content,assessment_date:date,types,grading_mode:mode});$("assess-content").value="";Array.from($("assess-types").options).forEach(o=>o.selected=false);$("new-message").textContent="Провера је сачувана. Сада можете да је оцените.";await load();}
   catch(e){$("new-message").textContent=e.message||"Провера није сачувана.";}finally{b.disabled=false;}
  });
- $("own-list").addEventListener("click",async e=>{const b=e.target.closest("[data-delete]");if(!b)return;if(!confirm("Обришите ову проверу? Већ уписане оцене остају у именику."))return;b.disabled=true;try{await ELDNEVNIK_API.deleteAssessment(b.dataset.delete);await load();}catch(err){$("new-message").textContent=err.message||"Брисање није успело.";b.disabled=false;}});
+ $("own-list").addEventListener("click",async e=>{const b=e.target.closest("[data-delete]");if(!b)return;if(!confirm("Обришите ову проверу? Све оцене и активности уписане преко ове провере биће трајно обрисане."))return;b.disabled=true;try{await ELDNEVNIK_API.deleteAssessment(b.dataset.delete);await load();}catch(err){$("new-message").textContent=err.message||"Брисање није успело.";b.disabled=false;}});
  document.addEventListener("eldnevnik:filtersChanged",()=>{const f=window.getSelectedFilters?.()||{};$("new-context").textContent=f.classId&&f.subjectId?"Провера за изабрани предмет и одељење.":"Изаберите предмет и одељење у заглављу.";});
  await load();document.getElementById("page-loader")?.classList.add("fade-out");
 })();
