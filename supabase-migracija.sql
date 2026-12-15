@@ -51,3 +51,13 @@ alter table public.profiles
 
 -- 7) Osveži PostgREST šemu da nove kolone odmah postanu vidljive API-ju.
 notify pgrst, 'reload schema';
+
+-- 8) Ocene treba da referenciraju profiles, jer se aplikacija autentifikuje
+-- preko public.profiles (a ne preko legacy public.users tabele).
+-- NOT VALID čuva postojeće istorijske redove, ali proverava sve nove/updejtovane.
+alter table public.grades
+  drop constraint if exists grades_teacher_id_fkey;
+
+alter table public.grades
+  add constraint grades_teacher_id_fkey
+  foreign key (teacher_id) references public.profiles(id) not valid;
