@@ -3193,3 +3193,168 @@ header.topbar {
  .group-entry-student { grid-template-columns:22px minmax(0,1fr) 78px; gap:8px; padding:9px; }
  .group-entry-actions > * { flex:1; }
 }
+
+
+/* Mobilni sidebar: samo ikonice; ispravan sloj klikova i dovoljno prostora za ikonice. */
+@media (max-width: 768px) {
+  .sidebar,
+  body.sidebar-collapsed .sidebar {
+    width: 76px !important;
+    z-index: 1300 !important;
+    transform: translateX(-100%);
+    pointer-events: auto !important;
+    overflow-x: hidden;
+    padding: 14px 0 20px;
+  }
+  body.sidebar-open .sidebar {
+    transform: translateX(0) !important;
+    pointer-events: auto !important;
+  }
+  .sidebar-backdrop {
+    z-index: 1200 !important;
+    pointer-events: auto;
+  }
+  .sidebar-item,
+  body.sidebar-collapsed .sidebar-item {
+    width: 100%;
+    min-height: 54px;
+    justify-content: center;
+    gap: 0 !important;
+    padding: 12px 0 !important;
+    border-left-width: 3px;
+    overflow: hidden;
+  }
+  .sidebar-item svg {
+    width: 25px;
+    height: 25px;
+    flex: 0 0 25px;
+  }
+  .sidebar-item span,
+  body.sidebar-collapsed .sidebar-item span {
+    display: none !important;
+  }
+  .sidebar-section-title {
+    height: 1px;
+    margin: 8px 12px;
+    overflow: hidden;
+    background: #dbe4f0;
+  }
+  .sidebar-section-title span { display: none !important; }
+  .sidebar-group-entry { padding-top: 2px; }
+  .sidebar-item[title]:focus-visible {
+    outline: 3px solid #8bb8f0;
+    outline-offset: -3px;
+  }
+}
+
+/* Ujednačeni, uglađeni modalni prozori — zadržana postojeća teget/bela paleta. */
+.modal-overlay {
+  background: rgba(5, 20, 48, .58) !important;
+  backdrop-filter: blur(3px);
+  padding: 18px !important;
+}
+.modal-overlay .modal-box,
+.ref-modal-card,
+.admin-modal-dialog {
+  border: 1px solid #d7e1ef !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 22px 60px rgba(3, 20, 52, .30) !important;
+}
+.modal-overlay .modal-header,
+.ref-modal-banner,
+.admin-modal-header {
+  min-height: 54px;
+  padding: 14px 18px !important;
+  border-radius: 0 !important;
+  background: #082b66 !important;
+}
+.modal-overlay .modal-header h3,
+.ref-modal-title,
+.admin-modal-header h4 {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  letter-spacing: .1px;
+}
+.modal-overlay .modal-close,
+.ref-modal-close,
+.admin-modal-close {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  transition: background .15s ease, transform .15s ease;
+}
+.modal-overlay .modal-close:hover,
+.ref-modal-close:hover,
+.admin-modal-close:hover {
+  background: rgba(255,255,255,.15);
+  transform: scale(1.04);
+}
+.modal-overlay input,
+.modal-overlay select,
+.modal-overlay textarea,
+.ref-modal-card input,
+.ref-modal-card select,
+.ref-modal-card textarea,
+.admin-modal-dialog input,
+.admin-modal-dialog select,
+.admin-modal-dialog textarea {
+  min-height: 40px;
+  padding: 9px 11px !important;
+  border: 1px solid #c7d3e3 !important;
+  border-radius: 7px !important;
+  background: #fff;
+  color: #172033;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.modal-overlay input:focus,
+.modal-overlay select:focus,
+.modal-overlay textarea:focus,
+.ref-modal-card input:focus,
+.ref-modal-card select:focus,
+.ref-modal-card textarea:focus,
+.admin-modal-dialog input:focus,
+.admin-modal-dialog select:focus,
+.admin-modal-dialog textarea:focus {
+  outline: none;
+  border-color: #1d5fa3 !important;
+  box-shadow: 0 0 0 3px rgba(29,95,163,.13);
+}
+.modal-overlay .modal-footer,
+.admin-modal-footer,
+.ref-modal-footer {
+  gap: 9px;
+  padding: 14px 18px 16px !important;
+  border-top: 1px solid #e5ebf3;
+}
+.modal-overlay button,
+.admin-modal-dialog button,
+.ref-modal-card button {
+  border-radius: 7px;
+  transition: background .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+.modal-overlay button.primary,
+.admin-modal-dialog .btn-save,
+.ref-modal-card .ref-save-btn {
+  min-height: 39px;
+  border-radius: 7px !important;
+  box-shadow: 0 3px 8px rgba(8,43,102,.16);
+}
+@media (max-width: 700px) {
+  .modal-overlay, .admin-modal-backdrop, .ref-modal-backdrop {
+    padding: 12px !important;
+    align-items: center;
+  }
+  .modal-overlay .modal-box,
+  .admin-modal-dialog,
+  .ref-modal-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: calc(100dvh - 24px) !important;
+    border-radius: 11px !important;
+    overflow-y: auto !important;
+  }
+}
