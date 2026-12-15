@@ -114,14 +114,14 @@
  <script>
  (function(){
   const $=id=>document.getElementById(id), esc=ELDNEVNIK_LAYOUT.escapeHtml;
-  let students=[];
+  let students=[]; const selectedIds=new Set();
   const today=new Date();$('entry-date').value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const filters=()=>window.getSelectedFilters();
   function render(){
    const q=$('student-search').value.trim().toLocaleLowerCase('sr');
    const order=ELDNEVNIK_LAYOUT.getPrefs().studentsNameOrder||'first_last';
    const shown=students.filter(st=>String(st.fullName||st.full_name||'').toLocaleLowerCase('sr').includes(q));
-   $('entry-students').innerHTML=shown.length?shown.map(st=>{const n=ELDNEVNIK_LAYOUT.formatNameByOrder(st.fullName||st.full_name||'',order)||'Ученик';return '<label class="group-entry-student"><input class="entry-check" type="checkbox" value="'+esc(st.id)+'" checked><span>'+esc(n)+'</span></label>';}).join(''):'<div class="gradebook-empty">Нема резултата претраге.</div>';
+   $('entry-students').innerHTML=shown.length?shown.map(st=>{const n=ELDNEVNIK_LAYOUT.formatNameByOrder(st.fullName||st.full_name||'',order)||'Ученик';return '<label class="group-entry-student"><input class="entry-check" type="checkbox" value="'+esc(st.id)+'" '+(selectedIds.has(String(st.id))?'checked':'')+'><span>'+esc(n)+'</span></label>';}).join(''):'<div class="gradebook-empty">Нема резултата претраге.</div>';
    $('entry-count').textContent=students.length+' ученика у одељењу · означено '+document.querySelectorAll('.entry-check:checked').length;
   }
   async function load(){
@@ -129,14 +129,14 @@
    if(!f.classId||!f.subjectId){$('entry-students').innerHTML='<div class="gradebook-empty">Изаберите одељење и предмет у заглављу.</div>';return;}
    if(true&&!ELDNEVNIK_API.canTeach(f.classId,f.subjectId)){$('entry-students').innerHTML='<div class="gradebook-empty">Немате овлашћење за унос активности из овог предмета.</div>';return;}
    $('entry-students').innerHTML='<div class="gradebook-empty">Учитавање ученика...</div>';
-   try{students=await window.fetchStudentsList();render();}catch(e){$('entry-students').textContent=e.message||'Грешка при учитавању.';}
+   try{students=await window.fetchStudentsList();students.forEach(st=>selectedIds.add(String(st.id)));render();}catch(e){$('entry-students').textContent=e.message||'Грешка при учитавању.';}
   }
   $('student-search').addEventListener('input',render);
-  $('select-all').addEventListener('click',()=>{document.querySelectorAll('.entry-check').forEach(x=>x.checked=true);$('entry-count').textContent=students.length+' ученика · означено '+document.querySelectorAll('.entry-check:checked').length;});
-  $('select-none').addEventListener('click',()=>{document.querySelectorAll('.entry-check').forEach(x=>x.checked=false);$('entry-count').textContent=students.length+' ученика · означено 0';});
-  $('entry-students').addEventListener('change',()=>{$('entry-count').textContent=students.length+' ученика · означено '+document.querySelectorAll('.entry-check:checked').length;});
+  $('select-all').addEventListener('click',()=>{students.forEach(st=>selectedIds.add(String(st.id)));document.querySelectorAll('.entry-check').forEach(x=>x.checked=true);$('entry-count').textContent=students.length+' ученика · означено '+document.querySelectorAll('.entry-check:checked').length;});
+  $('select-none').addEventListener('click',()=>{selectedIds.clear();document.querySelectorAll('.entry-check').forEach(x=>x.checked=false);$('entry-count').textContent=students.length+' ученика · означено 0';});
+  $('entry-students').addEventListener('change',e=>{const cb=e.target.closest('.entry-check');if(cb){if(cb.checked)selectedIds.add(String(cb.value));else selectedIds.delete(String(cb.value));}$('entry-count').textContent=students.length+' ученика · означено '+selectedIds.size;});
   $('save-entry').addEventListener('click',async()=>{
-   const f=filters(),ids=Array.from(document.querySelectorAll('.entry-check:checked')).map(x=>x.value);
+   const f=filters(),ids=Array.from(selectedIds);
    if(!f.classId||!f.subjectId){$('entry-message').textContent='Изаберите одељење и предмет.';return;}
    if(!ids.length){$('entry-message').textContent='Означите бар једног ученика.';return;}
    if(!$('entry-note').value.trim()){$('entry-message').textContent='Унесите текст у поље за опис/напомену.';return;}
