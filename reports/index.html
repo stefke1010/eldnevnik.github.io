@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Извештаји - elDnevnik</title>
+    <link rel="icon" href="/login/favicon.ico">
+    <link rel="stylesheet" href="/home/style.css">
+    <script src="../api.js"></script>
+    <script src="../common.js"></script>
+    <script src="../layout.js"></script>
+    <style>
+        .reports-wrap { max-width: 1200px; margin: 0 auto; }
+        .reports-header { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:1rem; margin-bottom:1.25rem; }
+        .reports-title { margin:0; font-size:1.45rem; color:#0b2d6b; font-weight:700; letter-spacing:0.02em; }
+        .reports-sub { color:#64748b; font-size:0.9rem; margin-top:0.25rem; }
+        .reports-denied, .reports-empty {
+            background:#fff; border:1px solid #d1d5db; border-left:4px solid #0b2d6b;
+            padding:1.25rem 1.5rem; color:#334155; box-shadow:0 1px 3px rgba(0,0,0,.06);
+        }
+        .report-section {
+            background:#fff; border:1px solid #d1d5db; margin-bottom:1.25rem;
+            box-shadow:0 1px 3px rgba(0,0,0,.05);
+        }
+        .report-section h2 {
+            margin:0; padding:0.75rem 1rem; background:#0b2d6b; color:#fff;
+            font-size:0.95rem; font-weight:600; letter-spacing:0.03em; text-transform:uppercase;
+        }
+        .report-section .body { padding:0.75rem 1rem 1rem; overflow-x:auto; }
+        table.report-table { width:100%; border-collapse:collapse; font-size:0.82rem; }
+        table.report-table th, table.report-table td {
+            border:1px solid #e2e8f0; padding:0.4rem 0.5rem; text-align:left; vertical-align:top;
+        }
+        table.report-table th { background:#f1f5f9; color:#0f172a; font-weight:600; white-space:nowrap; }
+        table.report-table tr:nth-child(even) td { background:#f8fafc; }
+        .grade-chip {
+            display:inline-block; min-width:1.4em; text-align:center;
+            font-weight:700; color:#0b2d6b;
+        }
+        .muted { color:#94a3b8; }
+        .student-block { margin-bottom:1rem; border-bottom:1px solid #e2e8f0; padding-bottom:0.75rem; }
+        .student-block:last-child { border-bottom:none; margin-bottom:0; }
+        .student-block h3 { margin:0 0 0.4rem; font-size:0.95rem; color:#0b2d6b; }
+        .meta-line { font-size:0.8rem; color:#64748b; margin-bottom:0.35rem; }
+    </style>
+</head>
+<body>
+    <div class="loader-overlay active" id="page-loader"><svg class="loader-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke="#051874ff" stroke-width="12" fill="none" stroke-dasharray="48 14.8" stroke-dashoffset="24" /></svg></div>
+
+    <header class="topbar">
+        <div class="group-item logo-group">
+            <h3 class="logo"><a href="/home">elDnevnik</a></h3>
+        </div>
+        <div class="mobile-controls">
+            <button type="button" class="mobile-filters-btn" id="mobile-filters-toggle" aria-expanded="false" aria-controls="filters-panel">Избор података</button>
+        </div>
+        <div class="filters-wrapper" id="filters-panel">
+            <div class="group-item">
+                <label for="school">Школа</label>
+                <div class="custom-dropdown" data-for="school">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="school" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+            <div class="group-item">
+                <label for="year">Година</label>
+                <div class="custom-dropdown" data-for="year">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="year" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+            <div class="group-item">
+                <label for="class">Одељење</label>
+                <div class="custom-dropdown" data-for="class">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="class" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+            <div class="group-item">
+                <label for="subject">Предмет</label>
+                <div class="custom-dropdown" data-for="subject">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="subject" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+        </div>
+        <div class="user-profile">
+            <div class="user-info">
+                <span class="user-role" id="user-role">НАСТАВНИК</span>
+                <span class="user-name" id="user-fullname">Име Презиме</span>
+            </div>
+            <div class="profile-circle" id="profile-trigger" title="Профил"></div>
+            <div class="profile-dropdown" id="profile-menu">
+                <div class="dropdown-header">
+                    <div class="dropdown-avatar" id="dropdown-avatar"></div>
+                    <div class="dropdown-user-details">
+                        <span class="dropdown-name" id="dropdown-fullname">Име Презиме</span>
+                        <span class="dropdown-role" id="dropdown-role">Наставник</span>
+                    </div>
+                </div>
+                <a href="/profile" class="dropdown-item">Мој профил</a>
+                <a href="/support" class="dropdown-item">Подршка</a>
+                <a href="/logout" class="dropdown-item logout">Одјави се</a>
+            </div>
+        </div>
+    </header>
+
+    <nav class="subnav" aria-label="Главна навигација">
+        <div class="subnav-inner">
+            <a href="/home" class="subnav-link">Почетна</a>
+            <a href="/dnevnik" class="subnav-link">Дневник</a>
+            <a href="/gradebook" class="subnav-link">Именик</a>
+            <a href="/reports" class="subnav-link active">Извештаји</a>
+            <a href="/settings" class="subnav-link">Подешавања</a>
+        </div>
+    </nav>
+
+    <main class="main-container">
+        <div class="reports-wrap">
+            <div class="reports-header">
+                <div>
+                    <h1 class="reports-title">Извештаји одељења</h1>
+                    <div class="reports-sub" id="reports-class-label">Одаберите одељење у заглављу</div>
+                </div>
+            </div>
+            <div id="reports-root">
+                <div class="reports-empty">Учитавање…</div>
+            </div>
+        </div>
+        <footer class="system-footer"><span>Школска 2026/2027. година • Службени електронски дневник</span></footer>
+    </main>
+
+    <script>
+        const root = document.getElementById('reports-root');
+        const classLabel = document.getElementById('reports-class-label');
+        const esc = ELDNEVNIK_LAYOUT.escapeHtml;
+
+        function canViewReports(classId) {
+            if (!classId) return false;
+            if (ELDNEVNIK_API.isAdmin()) return true;
+            return ELDNEVNIK_API.isHomeroomForClass(classId);
+        }
+
+        function subjectName(subjects, id) {
+            const s = (subjects || []).find(x => String(x.id) === String(id));
+            return s ? s.name : (id || '—');
+        }
+
+        function renderReport(data) {
+            const subjects = data.subjects || [];
+            const students = data.students || [];
+            const grades = data.grades || [];
+            const concluded = data.concluded_grades || [];
+            const activities = data.activities || [];
+            const absences = data.absences || [];
+            const bGrades = data.behavior_grades || [];
+            const bMeasures = data.behavior_measures || [];
+            const bNotes = data.behavior_notes || [];
+
+            const clsName = window.formatClassName
+                ? window.formatClassName(data.class?.name || '')
+                : (data.class?.name || '');
+            classLabel.textContent = clsName ? `Одељење: ${clsName}` : 'Одељење';
+
+            if (!students.length) {
+                root.innerHTML = '<div class="reports-empty">Нема ученика у изабраном одељењу.</div>';
+                return;
+            }
+
+            const byStudent = (arr) => {
+                const m = new Map();
+                for (const row of arr) {
+                    const k = String(row.student_id);
+                    if (!m.has(k)) m.set(k, []);
+                    m.get(k).push(row);
+                }
+                return m;
+            };
+            const gradesMap = byStudent(grades);
+            const conclMap = byStudent(concluded);
+            const actMap = byStudent(activities);
+            const absMap = byStudent(absences);
+            const bgMap = byStudent(bGrades);
+            const bmMap = byStudent(bMeasures);
+            const bnMap = byStudent(bNotes);
+
+            let html = '';
+
+            // Tabela zaključnih ocena
+            html += `<div class="report-section"><h2>Закључне оцене</h2><div class="body"><table class="report-table"><thead><tr><th>Ученик</th>`;
+            for (const sub of subjects) html += `<th>${esc(sub.name)}</th>`;
+            html += `<th>Владање</th></tr></thead><tbody>`;
+            for (const st of students) {
+                html += `<tr><td><strong>${esc(st.full_name)}</strong></td>`;
+                const cg = conclMap.get(String(st.id)) || [];
+                for (const sub of subjects) {
+                    const row = cg.find(x => String(x.subject_id) === String(sub.id));
+                    html += `<td class="grade-chip">${row ? esc(row.grade ?? row.value ?? '—') : '<span class="muted">—</span>'}</td>`;
+                }
+                const bg = (bgMap.get(String(st.id)) || [])[0];
+                html += `<td class="grade-chip">${bg ? esc(bg.grade ?? bg.value ?? '—') : '<span class="muted">—</span>'}</td>`;
+                html += `</tr>`;
+            }
+            html += `</tbody></table></div></div>`;
+
+            // Detalji po učeniku
+            html += `<div class="report-section"><h2>Детаљан преглед по ученику</h2><div class="body">`;
+            for (const st of students) {
+                const sid = String(st.id);
+                const g = gradesMap.get(sid) || [];
+                const a = actMap.get(sid) || [];
+                const abs = absMap.get(sid) || [];
+                const notes = bnMap.get(sid) || [];
+                const measures = bmMap.get(sid) || [];
+
+                html += `<div class="student-block"><h3>${esc(st.full_name)}</h3>`;
+
+                // Ocene po predmetu
+                const bySub = new Map();
+                for (const row of g) {
+                    const k = String(row.subject_id);
+                    if (!bySub.has(k)) bySub.set(k, []);
+                    bySub.get(k).push(row);
+                }
+                if (bySub.size) {
+                    html += `<div class="meta-line"><strong>Оцене:</strong></div><table class="report-table"><thead><tr><th>Предмет</th><th>Оцене</th></tr></thead><tbody>`;
+                    for (const [subId, list] of bySub) {
+                        const vals = list.map(x => x.value ?? x.grade).filter(v => v != null).join(', ');
+                        html += `<tr><td>${esc(subjectName(subjects, subId))}</td><td>${esc(vals || '—')}</td></tr>`;
+                    }
+                    html += `</tbody></table>`;
+                } else {
+                    html += `<div class="meta-line muted">Нема унетих оцена.</div>`;
+                }
+
+                if (a.length) {
+                    html += `<div class="meta-line" style="margin-top:.5rem"><strong>Активности:</strong> ${esc(a.map(x => x.title || x.description || x.note || 'активност').join('; '))}</div>`;
+                }
+                if (abs.length) {
+                    const justified = abs.filter(x => x.justified || x.status === 'оправдано').length;
+                    html += `<div class="meta-line"><strong>Изостанци:</strong> укупно ${abs.length}, оправданих ${justified}, неоправданих ${abs.length - justified}</div>`;
+                }
+                if (measures.length) {
+                    html += `<div class="meta-line"><strong>Васпитне мере:</strong> ${esc(measures.map(x => x.measure_type || x.title || x.note || 'мера').join('; '))}</div>`;
+                }
+                if (notes.length) {
+                    html += `<div class="meta-line"><strong>Напомене о владању:</strong> ${esc(notes.map(x => x.note || x.text || '').filter(Boolean).join('; '))}</div>`;
+                }
+                html += `</div>`;
+            }
+            html += `</div></div>`;
+
+            root.innerHTML = html;
+        }
+
+        let token = 0;
+        async function loadReports() {
+            const my = ++token;
+            const classId = window.getSelectedClassId?.();
+            if (!classId) {
+                classLabel.textContent = 'Одаберите одељење у заглављу';
+                root.innerHTML = '<div class="reports-empty">Одаберите одељење да бисте видели извештај.</div>';
+                return;
+            }
+            if (!canViewReports(classId)) {
+                classLabel.textContent = 'Немате овлашћење';
+                root.innerHTML = '<div class="reports-denied">Извештај могу да виде само <strong>одељенски старешина</strong> изабраног одељења или <strong>администратор</strong> (за одељења изабрана у заглављу).</div>';
+                return;
+            }
+            root.innerHTML = '<div class="reports-empty">Учитавање извештаја…</div>';
+            try {
+                const data = await ELDNEVNIK_API.request(`/api/reports/class?classId=${encodeURIComponent(classId)}`);
+                if (my !== token) return;
+                renderReport(data);
+            } catch (err) {
+                if (my !== token) return;
+                root.innerHTML = `<div class="reports-denied">${esc(err.message || 'Грешка при учитавању извештаја.')}</div>`;
+            }
+        }
+
+        document.addEventListener('eldnevnik:filtersReady', loadReports);
+        document.addEventListener('eldnevnik:filtersChanged', loadReports);
+        if (window.waitForFiltersReady) {
+            window.waitForFiltersReady().then(loadReports).catch(() => {});
+        }
+    </script>
+</body>
+</html>

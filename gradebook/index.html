@@ -89,6 +89,7 @@
             <a href="/home" class="subnav-link">Почетна</a>
             <a href="/dnevnik" class="subnav-link">Дневник</a>
             <a href="/gradebook" class="subnav-link active">Именик</a>
+            <a href="/reports" class="subnav-link">Извештаји</a>
             <a href="/settings" class="subnav-link">Подешавања</a>
         </div>
     </nav>
@@ -132,18 +133,27 @@
                 return;
             }
 
+            const isAdmin = ELDNEVNIK_API.isAdmin();
             gradebookGrid.innerHTML = students.map(st => {
                 const name = ELDNEVNIK_LAYOUT.formatNameByOrder(st.fullName, order) || 'Ученик';
                 const avatar = st.avatar_url || avatarsMap[String(st.id)] || ELDNEVNIK_LAYOUT.defaultAvatar(st.gender);
                 const avatarStyle = avatar ? `style="background-image: url('${escapeHtml(avatar.startsWith('data:') ? avatar : encodeURI(avatar))}')"` : '';
                 const indicators = window.elDnevnikStudentUI?.renderStudentIndicatorsHtml
                     ? window.elDnevnikStudentUI.renderStudentIndicatorsHtml(st.id) : '';
+                const deleteBtn = isAdmin
+                    ? `<button type="button" class="student-delete-btn" data-delete-student="${escapeHtml(st.id)}" data-student-name="${escapeHtml(name)}" title="Обриши ученика" aria-label="Обриши ученика">
+                            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4l1-2zm1 6h2v9h-2V9zm4 0h2v9h-2V9zM7 9h2v9H7V9zm-1 12h12a1 1 0 0 0 1-1V7H5v13a1 1 0 0 0 1 1z"/></svg>
+                       </button>`
+                    : '';
                 return `
-                    <a href="/student?id=${encodeURIComponent(st.id)}" class="student-card" data-student-id="${escapeHtml(st.id)}">
-                        <div class="student-card-avatar" ${avatarStyle}></div>
-                        <div class="student-card-name">${escapeHtml(name)}${indicators}</div>
-                        <div class="student-card-sub">${escapeHtml(st.note || 'Основно образовање')}</div>
-                    </a>`;
+                    <div class="student-card-wrap" data-student-id="${escapeHtml(st.id)}">
+                        ${deleteBtn}
+                        <a href="/student?id=${encodeURIComponent(st.id)}" class="student-card">
+                            <div class="student-card-avatar" ${avatarStyle}></div>
+                            <div class="student-card-name">${escapeHtml(name)}${indicators}</div>
+                            <div class="student-card-sub">${escapeHtml(st.note || 'Основно образовање')}</div>
+                        </a>
+                    </div>`;
             }).join('');
         }
 
@@ -181,6 +191,27 @@
         function updateAddStudentPermission() {
             addStudentBtn.style.display = ELDNEVNIK_API.canAddStudents(window.getSelectedClassId()) ? 'inline-flex' : 'none';
         }
+        // Brisanje učenika — samo administrator
+        gradebookGrid.addEventListener('click', async (e) => {
+            const btn = e.target.closest('[data-delete-student]');
+            if (!btn) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (!ELDNEVNIK_API.isAdmin()) return;
+            const id = btn.getAttribute('data-delete-student');
+            const name = btn.getAttribute('data-student-name') || 'ученика';
+            if (!id) return;
+            if (!confirm(`Обрисати ученика „${name}“? Ова радња је трајна.`)) return;
+            btn.disabled = true;
+            try {
+                await ELDNEVNIK_API.deleteStudent(id);
+                document.dispatchEvent(new CustomEvent('eldnevnik:studentsUpdated'));
+            } catch (err) {
+                alert(err?.message || 'Брисање није успело.');
+                btn.disabled = false;
+            }
+        });
+
         document.addEventListener('eldnevnik:studentsUpdated', () => loadGradebookData(true));
         document.addEventListener('eldnevnik:filtersChanged', (e) => {
             // Promena predmeta takođe menja listu (izuzeti učenici se ne vide, dodati se vide)

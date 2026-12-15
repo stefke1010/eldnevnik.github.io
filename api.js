@@ -396,6 +396,16 @@ const ELDNEVNIK_API = {
     return data;
   },
 
+  async deleteStudent(studentId) {
+    const data = await this.request(`/api/students/${encodeURIComponent(studentId)}`, {
+      method: "DELETE"
+    });
+    if (data?.class_id) this._clearStudentsCache(data.class_id);
+    // Ocisti sve keševe lista učenika
+    this._classStudentsCache.clear();
+    return data;
+  },
+
   // Profilna slika učenika (samo администратор). image = data-URL; remove=true briše sliku.
   async setStudentAvatar(studentId, { image = null, remove = false, classId = null } = {}) {
     const data = await this.request(`/api/students/${encodeURIComponent(studentId)}/avatar`, {

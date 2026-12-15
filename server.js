@@ -234,7 +234,8 @@ const pages = {
   "/student": [path.join("gradebook", "student", "index.html"), "student.html", path.join("student", "index.html")],
   "/dnevnik": [path.join("workbook", "index.html"), "workbook.html"],
   "/dnevnik/novi.cas": [path.join("workbook", "novi-cas", "index.html"), "novi-cas.html"],
-  "/support": [path.join("support", "index.html"), "support.html"]
+  "/support": [path.join("support", "index.html"), "support.html"],
+  "/reports": [path.join("reports", "index.html"), "reports.html"]
 };
 
 for (const [routePath, candidates] of Object.entries(pages)) {
@@ -972,6 +973,34 @@ app.post("/api/students", requireUser, async (req, res) => {
 });
 
 // Измена личних података ученика: администратор или одељенски старешина тог одељења
+
+// Brisanje učenika — SAMO administrator
+app.delete("/api/students/:studentId", requireUser, requireAdmin, async (req, res) => {
+  const { studentId } = req.params;
+  const classId = await getStudentClassId(studentId);
+  if (!classId) return res.status(404).json({ error: "Ученик није пронађен." });
+
+  // Obriši povezane podatke (best-effort), pa učenika
+  const tables = [
+    "grades", "concluded_grades", "student_activities", "absences",
+    "behavior_grades", "behavior_measures", "behavior_notes",
+    "student_subjects", "student_states"
+  ];
+  for (const table of tables) {
+    try {
+      await supabase.from(table).delete().eq("student_id", studentId);
+    } catch (e) {
+      console.warn("delete related", table, e?.message || e);
+    }
+  }
+
+  const { error } = await supabase.from("students").delete().eq("id", studentId);
+  if (error) return res.status(400).json({ error: error.message });
+
+  classStudentsCache.delete(String(classId));
+  return res.json({ ok: true, class_id: classId });
+});
+
 app.patch("/api/students/:studentId", requireUser, async (req, res) => {
   const { studentId } = req.params;
   const classId = await getStudentClassId(studentId);
@@ -1647,6 +1676,82 @@ app.post("/api/behavior/notes", requireUser, async (req, res) => {
 // ============================================================================
 // 4. WORKBOOK (PREGLED AKTIVNOSTI, IZOSTANAKA I NAPOMENA PO ODELJENJU/PREDMETU)
 // ============================================================================
+
+
+// ============================================================================
+// IZVEŠTAJI (za odeljenskog starešinu / administratora)
+// ============================================================================
+app.get("/api/reports/class", requireUser, async (req, res) => {
+  const classId = String(req.query.classId || "").trim();
+  if (!classId) return res.status(400).json({ error: "Параметар classId је обавезан." });
+
+  const admin = isAdmin(req.user);
+  const homeroom = await isClassHomeroomOnly(req.user, classId);
+  if (!admin && !homeroom) {
+    return res.status(403).json({ error: "Извештај могу да виде само одељенски старешина изабраног одељења или администратор." });
+  }
+  if (!(await canAccessClass(req.user, classId))) {
+    return res.status(403).json({ error: "Немате приступ овом одељењу." });
+  }
+
+  const { data: cls } = await supabase.from("classes").select("id, name, school_id").eq("id", classId).maybeSingle();
+  if (!cls) return res.status(404).json({ error: "Одељење није пронађено." });
+
+  const { data: students, error: stErr } = await supabase
+    .from("students")
+    .select("id, full_name, note, gender")
+    .eq("class_id", classId)
+    .order("full_name", { ascending: true });
+  if (stErr) return res.status(500).json({ error: stErr.message });
+
+  const studentIds = (students || []).map((s) => s.id);
+  const { data: subjects } = await supabase
+    .from("subjects")
+    .select("id, name")
+    .eq("class_id", classId)
+    .order("name");
+
+  if (!studentIds.length) {
+    return res.json({
+      class: cls,
+      subjects: subjects || [],
+      students: [],
+      grades: [],
+      concluded_grades: [],
+      activities: [],
+      absences: [],
+      behavior_grades: [],
+      behavior_measures: [],
+      behavior_notes: []
+    });
+  }
+
+  const [
+    gradesRes, concludedRes, activitiesRes, absencesRes,
+    behaviorGradesRes, behaviorMeasuresRes, behaviorNotesRes
+  ] = await Promise.all([
+    supabase.from("grades").select("*").in("student_id", studentIds).order("grade_date", { ascending: true }),
+    supabase.from("concluded_grades").select("*").in("student_id", studentIds),
+    supabase.from("student_activities").select("*").in("student_id", studentIds).order("activity_date", { ascending: false }),
+    supabase.from("absences").select("*").eq("class_id", classId).order("absence_date", { ascending: false }),
+    supabase.from("behavior_grades").select("*").in("student_id", studentIds).order("grade_date", { ascending: false }),
+    supabase.from("behavior_measures").select("*").in("student_id", studentIds).order("measure_date", { ascending: false }),
+    supabase.from("behavior_notes").select("*").in("student_id", studentIds).order("note_date", { ascending: false })
+  ]);
+
+  return res.json({
+    class: cls,
+    subjects: subjects || [],
+    students: students || [],
+    grades: gradesRes.data || [],
+    concluded_grades: concludedRes.data || [],
+    activities: activitiesRes.data || [],
+    absences: absencesRes.data || [],
+    behavior_grades: behaviorGradesRes.data || [],
+    behavior_measures: behaviorMeasuresRes.data || [],
+    behavior_notes: behaviorNotesRes.data || []
+  });
+});
 
 app.get("/api/workbook", requireUser, async (req, res) => {
   const { classId, subjectId } = req.query;

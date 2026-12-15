@@ -3043,3 +3043,89 @@ header.topbar, body header.topbar, body.has-sidebar > header.topbar {
   .student-nav-arrows { flex-wrap: wrap; justify-content: center; }
   .student-actions-stack { width: 100%; }
 }
+
+
+/* --- Brisanje učenika (samo admin) --- */
+.student-card-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.student-card-wrap .student-card {
+  height: 100%;
+}
+.student-delete-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #fecaca;
+  background: #fff;
+  color: #b91c1c;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  transition: background .15s, color .15s, border-color .15s;
+}
+.student-delete-btn:hover {
+  background: #b91c1c;
+  color: #fff;
+  border-color: #991b1b;
+}
+.student-delete-btn:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+/* --- Državni / službeni izgled --- */
+body {
+  background-color: #f4f6f9 !important;
+}
+header.topbar {
+  background: linear-gradient(180deg, #0a2458 0%, #082b66 100%) !important;
+  border-bottom: 3px solid #c4a35a;
+}
+.logo a, h3.logo a {
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+.subnav {
+  background: #0b2d6b !important;
+  border-bottom: 1px solid #061a44;
+}
+.subnav-link {
+  color: rgba(255,255,255,0.88) !important;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.subnav-link:hover,
+.subnav-link.active {
+  color: #fff !important;
+  background: rgba(255,255,255,0.12) !important;
+  border-bottom-color: #c4a35a !important;
+}
+.system-footer {
+  border-top: 2px solid #0b2d6b;
+  color: #475569;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+}
+.gradebook-title,
+.reports-title {
+  color: #0b2d6b !important;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.ref-save-btn {
+  background: #0b2d6b !important;
+  border-color: #0b2d6b !important;
+}
+.ref-save-btn:hover {
+  background: #08204d !important;
+}
