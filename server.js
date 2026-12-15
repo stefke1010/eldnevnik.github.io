@@ -1552,7 +1552,7 @@ const ASSESSMENT_TYPES = new Set([
   "усмено одговарање", "квиз"
 ]);
 
-async function syncAssessmentEntriesToStudentState(assessment, entries, mode, teacherName) {
+async function syncAssessmentEntriesToStudentState(assessment, entries, mode, teacherName, teacherId) {
   const studentIds = entries.map(x => String(x.student_id));
   const { data: saved, error: readError } = await supabase
     .from("student_states").select("student_id,state").in("student_id", studentIds);
@@ -1588,9 +1588,8 @@ async function syncAssessmentEntriesToStudentState(assessment, entries, mode, te
       });
     }
     state.bySubject[String(assessment.subject_id)] = subjectState;
-    return { student_id: studentId, state, updated_by: null, updated_at: new Date().toISOString() };
+    return { student_id: studentId, state, updated_by: teacherId, updated_at: new Date().toISOString() };
   });
-  rows.forEach(row => { row.updated_by = null; });
   const { error: writeError } = await supabase.from("student_states").upsert(rows, { onConflict: "student_id" });
   if (writeError) throw writeError;
 }
@@ -1696,7 +1695,7 @@ app.post("/api/assessments/:assessmentId/entries", requireUser, async (req, res)
     try {
       await syncAssessmentEntriesToStudentState(assessment, rows.map((row, index) => ({
         student_id: row.student_id, value: row.value, note: row.note
-      })), "numeric", req.user.full_name || req.user.username);
+      })), "numeric", req.user.full_name || req.user.username, req.user.id);
     } catch (syncError) {
       console.error("Assessment student state sync failed:", syncError);
       return res.status(503).json({ error: "Оцене су уписане у базу, али приказ у досијеима није освежен. Поновите чување да би се синхронизација довршила." });
@@ -1720,7 +1719,7 @@ app.post("/api/assessments/:assessmentId/entries", requireUser, async (req, res)
   try {
     await syncAssessmentEntriesToStudentState(assessment, rows.map(row => ({
       student_id: row.student_id, mood: row.mood, note: row.note
-    })), "formative", req.user.full_name || req.user.username);
+    })), "formative", req.user.full_name || req.user.username, req.user.id);
   } catch (syncError) {
     console.error("Formative assessment state sync failed:", syncError);
     return res.status(503).json({ error: "Активности су уписане у базу, али приказ у досијеима није освежен. Поновите чување." });
