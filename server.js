@@ -1603,6 +1603,11 @@ async function syncAssessmentEntriesToStudentState(assessment, entries, mode, te
       });
     }
     state.bySubject[String(assessment.subject_id)] = subjectState;
+    if (mode === "numeric") {
+      if (!state.gradesBySubject || typeof state.gradesBySubject !== "object") state.gradesBySubject = {};
+      state.gradesBySubject[String(assessment.subject_id)] = Object.values(subjectState.gradesByMonth)
+        .flatMap(list => Array.isArray(list) ? list.map(g => Number(g?.value)).filter(Number.isFinite) : []);
+    }
     return { student_id: studentId, state, updated_by: teacherId, updated_at: new Date().toISOString() };
   });
   const { error: writeError } = await supabase.from("student_states").upsert(rows, { onConflict: "student_id" });
