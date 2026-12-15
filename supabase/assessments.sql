@@ -1,4 +1,5 @@
 -- elDnevnik: Провере знања
+-- Покренути једном у Supabase SQL Editor-у.
 -- Исправка постојећег FK-а који је раније упућивао на непостојећу/погрешну табелу users.
 -- ИД наставника у апликацији је profiles.id.
 alter table public.grades
@@ -7,8 +8,7 @@ alter table public.grades
   add constraint grades_teacher_id_fkey
   foreign key (teacher_id) references public.profiles(id) not valid;
 
- (покренути једном у Supabase SQL Editor-у)
-create table if not exists public.assessments (
+ create table if not exists public.assessments (
   id uuid primary key default gen_random_uuid(),
   class_id text not null,
   subject_id text not null,
