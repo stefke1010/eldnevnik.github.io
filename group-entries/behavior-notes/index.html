@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Групни унос - elDnevnik</title>
+    <link rel="icon" href="/login/favicon.ico">
+    <link rel="stylesheet" href="/home/style.css">
+    <script src="/api.js"></script>
+    <script src="/common.js"></script>
+    <script src="/layout.js"></script>
+    <script src="/gradebook/student-indicators.js"></script>
+</head>
+<body>
+    <div class="loader-overlay active" id="page-loader"><svg class="loader-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke="#051874ff" stroke-width="12" fill="none" stroke-dasharray="48 14.8" stroke-dashoffset="24" /></svg></div>
+
+    <header class="topbar">
+        <div class="group-item logo-group">
+            <h3 class="logo"><a href="/home">elDnevnik</a></h3>
+        </div>
+
+        <div class="mobile-controls">
+            <button type="button" class="mobile-filters-btn" id="mobile-filters-toggle" aria-expanded="false" aria-controls="filters-panel">
+                Избор података
+            </button>
+        </div>
+
+        <div class="filters-wrapper" id="filters-panel">
+            <div class="group-item">
+                <label for="school">Школа</label>
+                <div class="custom-dropdown" data-for="school">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="school" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="year">Година</label>
+                <div class="custom-dropdown" data-for="year">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="year" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="class">Одељење</label>
+                <div class="custom-dropdown" data-for="class">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="class" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="subject">Предмет</label>
+                <div class="custom-dropdown" data-for="subject">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="subject" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+        </div>
+
+        <div class="user-profile">
+            <div class="user-info">
+                <span class="user-role" id="user-role">НАСТАВНИК</span>
+                <span class="user-name" id="user-fullname">Име Презиме</span>
+            </div>
+            <div class="profile-circle" id="profile-trigger" title="Профил"></div>
+            <div class="profile-dropdown" id="profile-menu">
+                <div class="dropdown-header">
+                    <div class="dropdown-avatar" id="dropdown-avatar"></div>
+                    <div class="dropdown-user-details">
+                        <span class="dropdown-name" id="dropdown-fullname">Име Презиме</span>
+                        <span class="dropdown-role" id="dropdown-role">Наставник</span>
+                    </div>
+                </div>
+                <a href="/profile" class="dropdown-item">Мој профил</a>
+                <a href="/support" class="dropdown-item">Подршка</a>
+                <a href="/logout" class="dropdown-item logout">Одјави се</a>
+            </div>
+        </div>
+    </header>
+
+    <nav class="subnav" aria-label="Главна навигација">
+        <div class="subnav-inner">
+            <a href="/home" class="subnav-link">Почетна</a>
+            <a href="/dnevnik" class="subnav-link">Дневник</a>
+            <a href="/gradebook" class="subnav-link active">Именик</a>
+            <a href="/reports" class="subnav-link">Извештаји</a>
+            <a href="/settings" class="subnav-link">Подешавања</a>
+        </div>
+    </nav>
+
+
+
+ <main class="main-container"><div class="group-entry-page">
+  <a class="group-entry-back" href="/group-entries/select">← Назад на избор групног уноса</a>
+  <div class="gradebook-header"><div><h1 class="gradebook-title">Групни унос напомена из владања</h1><div class="gradebook-subtitle" id="entry-class-label">Учитавање...</div></div></div>
+  <p class="group-entry-intro">Унесите датум и текст напомене. Иста напомена биће евидентирана за све означене ученике.</p>
+  <section class="group-entry-panel"><h2 class="group-entry-section-title">Подаци о уносу</h2><div class="group-entry-fields">
+    <label class="group-entry-field">Датум напомене<input id="entry-date" type="date" required></label>
+    <label class="group-entry-field">Последњи редни број часа<select id="entry-lesson"><option value="1">1. час</option><option value="2">2. час</option><option value="3">3. час</option><option value="4">4. час</option><option value="5">5. час</option><option value="6">6. час</option><option value="7">7. час</option><option value="8">8. час</option></select></label>
+    <label class="group-entry-field full">Напомена / белешка о владању<textarea id="entry-note" rows="4" maxlength="2000" placeholder="Упишите напомену..." required></textarea></label></div></section>
+  <section class="group-entry-panel">
+   <div class="group-entry-toolbar"><div><h2 class="group-entry-section-title">Ученици</h2><div class="group-entry-help" id="entry-count">Учитавање списка...</div></div><div class="group-entry-toolbar-actions"><button type="button" class="action-btn" id="select-all">Означи све</button><button type="button" class="action-btn" id="select-none">Поништи избор</button></div></div>
+   <input id="student-search" class="group-entry-search" type="search" placeholder="Претражи ученике...">
+   <div id="entry-students" class="group-entry-student-list"><div class="gradebook-empty">Учитавање ученика...</div></div>
+   <div id="entry-message" class="group-entry-message" role="status" aria-live="polite"></div>
+   <div class="group-entry-actions"><a href="/group-entries/select" class="action-btn">Откажи</a><button type="button" class="action-btn primary" id="save-entry">Сачувај унос</button></div>
+  </section></div></main>
+ <script>
+ (function(){
+  const $=id=>document.getElementById(id), esc=ELDNEVNIK_LAYOUT.escapeHtml;
+  let students=[];
+  const today=new Date();$('entry-date').value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const filters=()=>window.getSelectedFilters();
+  function render(){
+   const q=$('student-search').value.trim().toLocaleLowerCase('sr');
+   const order=ELDNEVNIK_LAYOUT.getPrefs().studentsNameOrder||'first_last';
+   const shown=students.filter(st=>String(st.fullName||st.full_name||'').toLocaleLowerCase('sr').includes(q));
+   $('entry-students').innerHTML=shown.length?shown.map(st=>{const n=ELDNEVNIK_LAYOUT.formatNameByOrder(st.fullName||st.full_name||'',order)||'Ученик';return '<label class="group-entry-student"><input class="entry-check" type="checkbox" value="'+esc(st.id)+'" checked><span>'+esc(n)+'</span></label>';}).join(''):'<div class="gradebook-empty">Нема резултата претраге.</div>';
+   $('entry-count').textContent=students.length+' ученика у одељењу · означено '+document.querySelectorAll('.entry-check:checked').length;
+  }
+  async function load(){
+   const f=filters();$('entry-class-label').textContent=f.classId?'Изабрано одељење':'Одељење није изабрано';
+   if(!f.classId||!f.subjectId){$('entry-students').innerHTML='<div class="gradebook-empty">Изаберите одељење и предмет у заглављу.</div>';return;}
+   if(false&&!ELDNEVNIK_API.canTeach(f.classId,f.subjectId)){$('entry-students').innerHTML='<div class="gradebook-empty">Немате овлашћење за унос активности из овог предмета.</div>';return;}
+   $('entry-students').innerHTML='<div class="gradebook-empty">Учитавање ученика...</div>';
+   try{students=await window.fetchStudentsList();render();}catch(e){$('entry-students').textContent=e.message||'Грешка при учитавању.';}
+  }
+  $('student-search').addEventListener('input',render);
+  $('select-all').addEventListener('click',()=>{document.querySelectorAll('.entry-check').forEach(x=>x.checked=true);$('entry-count').textContent=students.length+' ученика · означено '+document.querySelectorAll('.entry-check:checked').length;});
+  $('select-none').addEventListener('click',()=>{document.querySelectorAll('.entry-check').forEach(x=>x.checked=false);$('entry-count').textContent=students.length+' ученика · означено 0';});
+  $('entry-students').addEventListener('change',()=>{$('entry-count').textContent=students.length+' ученика · означено '+document.querySelectorAll('.entry-check:checked').length;});
+  $('save-entry').addEventListener('click',async()=>{
+   const f=filters(),ids=Array.from(document.querySelectorAll('.entry-check:checked')).map(x=>x.value);
+   if(!f.classId||!f.subjectId){$('entry-message').textContent='Изаберите одељење и предмет.';return;}
+   if(!ids.length){$('entry-message').textContent='Означите бар једног ученика.';return;}
+   if(!$('entry-note').value.trim()){$('entry-message').textContent='Унесите текст у поље за опис/напомену.';return;}
+   const btn=$('save-entry');btn.disabled=true;btn.textContent='Чување...';$('entry-message').textContent='';
+   try{const result=await ELDNEVNIK_API.createGroupBehaviorNotes({class_id:f.classId,student_ids:ids,note_date:$('entry-date').value,subject_name:document.getElementById('subject')?.selectedOptions[0]?.textContent||'Предмет',last_lesson_number:$('entry-lesson').value,note_text:$('entry-note').value.trim()});$('entry-message').textContent='Успешно сачувано за '+(result.inserted||ids.length)+' ученика.';document.dispatchEvent(new CustomEvent('eldnevnik:groupEntriesUpdated'));}
+   catch(e){$('entry-message').textContent=e.message||'Чување није успело.';}
+   finally{btn.disabled=false;btn.textContent='Сачувај унос';}
+  });
+  document.addEventListener('eldnevnik:filtersChanged',load);
+  document.addEventListener('DOMContentLoaded',async()=>{await window.waitForFiltersReady();await load();});
+ })();
+ </script></body></html>
