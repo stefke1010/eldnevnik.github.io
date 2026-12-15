@@ -297,8 +297,13 @@ const pages = {
   "/support": [path.join("support", "index.html"), "support.html"],
   "/reports": [path.join("reports", "index.html"), "reports.html"],
   "/assesments/view": [path.join("assesments", "view", "index.html")],
-  "/assesments/new": [path.join("assesments", "new", "index.html")]
+  "/assesments/new": [path.join("assesments", "new", "index.html")],
+  "/assesments/entry": [path.join("assesments", "entry", "index.html")]
 };
+
+app.get("/assesments/:assessmentId/grades/entry", (req, res) => {
+  res.sendFile(resolveHtmlPage(path.join("assesments", "entry", "index.html")));
+});
 
 for (const [routePath, candidates] of Object.entries(pages)) {
   app.get(routePath, (req, res) => {
@@ -1586,7 +1591,8 @@ app.post("/api/assessments", requireUser, async (req, res) => {
   if (!(await canTeachSubject(req.user, classId, subjectId))) return res.status(403).json({ error: "Немате дозволу да додајете провере за овај предмет и одељење." });
   const { data, error } = await supabase.from("assessments").insert([{
     class_id: classId, subject_id: subjectId, teacher_id: req.user.id,
-    content, types, assessment_date: date, grading_mode: "numeric"
+    content, types, assessment_date: date,
+    grading_mode: req.body?.grading_mode === "formative" ? "formative" : "numeric"
   }]).select().single();
   if (error) return res.status(400).json({ error: "Провера није сачувана: " + error.message });
   return res.status(201).json({ assessment: { ...data, is_owner: true } });
