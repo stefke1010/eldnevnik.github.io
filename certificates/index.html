@@ -1,118 +1,186 @@
 <!DOCTYPE html>
 <html lang="sr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Сведочанства - elDnevnik</title>
-<link rel="icon" href="/login/favicon.ico">
-<link rel="stylesheet" href="/home/style.css">
-<script src="/api.js"></script>
-<script src="/common.js"></script>
-<script src="/layout.js"></script>
+<link rel="icon" href="/login/favicon.ico"><link rel="stylesheet" href="/home/style.css">
+<script src="/api.js"></script><script src="/common.js"></script><script src="/layout.js"></script>
 <style>
-.cert-workspace{max-width:1120px;margin:0 auto}.cert-heading{display:flex;align-items:center;justify-content:space-between;margin:4px 0 24px}.cert-heading h1{margin:0;color:#102f65;font-size:25px}.cert-heading p{margin:6px 0 0;color:#64748b;font-size:14px}
-.cert-stepbar{display:flex;align-items:center;gap:10px;margin-bottom:18px}.cert-step{display:flex;align-items:center;gap:9px;color:#94a3b8;font-size:13px;font-weight:650}.cert-step b{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#e8edf5;color:#64748b}.cert-step.active{color:#12366f}.cert-step.active b{background:#12366f;color:#fff}.cert-step.done{color:#16804a}.cert-step.done b{background:#e4f6ec;color:#16804a}.cert-step-line{height:1px;background:#dbe3ee;flex:1;max-width:90px}
-.cert-picker{background:#fff;border:1px solid #dce4ef;border-radius:14px;box-shadow:0 5px 20px rgba(18,45,85,.05);padding:24px}.cert-picker-title{font-size:17px;color:#172f55;font-weight:700;margin:0 0 5px}.cert-picker-copy{font-size:13px;color:#718096;margin:0 0 20px}.cert-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.cert-choice label{display:block;color:#42536b;font-size:13px;font-weight:700;margin-bottom:7px}.cert-choice select{width:100%;height:48px;padding:0 14px;border:1px solid #ccd7e5;border-radius:9px;background:#fff;color:#172b4d;font:inherit;outline:none}.cert-choice select:focus{border-color:#3569b5;box-shadow:0 0 0 3px rgba(53,105,181,.12)}
-.cert-status{display:flex;align-items:center;gap:9px;margin-top:18px;padding:12px 14px;border-radius:9px;background:#f2f5f9;color:#53647b;font-size:13px;line-height:1.5}.cert-status .dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}.cert-status.good{background:#edf8f1;color:#167044}.cert-status.bad{background:#fff4ed;color:#a34b16}
-.cert-preview{display:none}.cert-preview.visible{display:block}.cert-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:18px}.cert-btn{border:0;border-radius:9px;padding:12px 18px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}.cert-btn.primary{background:#12366f;color:white}.cert-btn.secondary{background:#edf1f6;color:#334155}.cert-btn:disabled{opacity:.42;cursor:not-allowed}
-.certificate-paper{background:#fff;color:#111827;border:1px solid #d8dee8;max-width:850px;margin:22px auto;padding:48px 58px;box-shadow:0 10px 32px rgba(15,35,65,.10);font-family:"Times New Roman",serif}.certificate-paper h2{text-align:center;font-size:27px;letter-spacing:1px;margin:0 0 34px;color:#111}.certificate-line{font-size:17px;margin:17px 0;border-bottom:1px dotted #64748b;min-height:27px}.certificate-statement{font-size:17px;line-height:1.8;margin:28px 0 18px;text-align:justify}.certificate-paper .cert-table{width:100%;border-collapse:collapse;font-family:"Times New Roman",serif;font-size:16px;margin:16px 0 28px}.certificate-paper .cert-table th,.certificate-paper .cert-table td{border:1px solid #333;padding:8px 10px}.certificate-paper .cert-table th{background:#fff;color:#111;text-align:center}.certificate-paper .cert-table td:last-child,.certificate-paper .cert-table th:last-child{width:170px;text-align:center}.certificate-paper .cert-table td{height:27px}.cert-grade{font-weight:700}.cert-missing{color:#a34b16;font-weight:700}.certificate-foot{text-align:center;font-size:12px;line-height:1.5;margin-top:38px;color:#333}.certificate-foot strong{display:block;font-weight:400}.cert-hint{color:#64748b;font-size:13px;line-height:1.5;margin-top:12px}
-@media(max-width:650px){.cert-choice-grid{grid-template-columns:1fr}.cert-picker{padding:18px}.cert-heading h1{font-size:22px}.certificate-paper{padding:24px 18px;margin:12px auto}.certificate-paper h2{font-size:22px}.certificate-line,.certificate-statement{font-size:15px}.cert-step{font-size:11px;gap:5px}.cert-step-line{max-width:30px}}
-@media print{body{background:#fff!important}.topbar,.subnav,.cert-heading,.cert-stepbar,.cert-select-panel,.cert-actions,.cert-hint,.system-footer{display:none!important}.main-container{padding:0!important;margin:0!important}.cert-workspace{max-width:none!important}.cert-preview{display:block!important}.certificate-paper{border:0;box-shadow:none;margin:0;max-width:none;padding:18mm 17mm;min-height:250mm}}
-</style>
-</head>
+.cert-workspace{max-width:1120px;margin:0 auto;padding:8px 0 30px}.cert-heading{margin:12px 0 20px}.cert-heading h1{margin:0;color:#102f65;font-size:25px}.cert-heading p{margin:6px 0 0;color:#64748b;font-size:14px}
+.cert-layout{display:grid;grid-template-columns:285px minmax(0,1fr);gap:18px;align-items:start}.cert-list-panel,.cert-view-panel{background:#fff;border:1px solid #dce4ef;border-radius:10px;box-shadow:0 3px 14px rgba(18,45,85,.045)}.cert-list-panel{padding:16px}.cert-list-panel label{display:block;color:#17345f;font-weight:700;font-size:14px;margin-bottom:9px}.cert-list-help{font-size:12px;color:#718096;line-height:1.5;margin:0 0 12px}.cert-student-list{display:block;width:100%;height:310px;overflow-y:auto;padding:4px;border:1px solid #aebdce;border-radius:2px;background:#fff;color:#182b45;font:14px Arial,sans-serif;outline:none}.cert-student-list option{padding:5px 7px;min-height:24px}.cert-student-list option:checked{background:#2678c8 linear-gradient(0deg,#2678c8 0%,#2678c8 100%);color:#fff}.cert-student-list:focus{border-color:#3976b8;box-shadow:0 0 0 2px rgba(57,118,184,.13)}
+.cert-status{margin-top:12px;padding:10px 11px;border-radius:6px;background:#f2f5f9;color:#53647b;font-size:12px;line-height:1.5}.cert-status.good{background:#edf8f1;color:#167044}.cert-status.bad{background:#fff4ed;color:#a34b16}
+.cert-view-panel{min-height:430px;padding:18px}.cert-empty{min-height:390px;display:grid;place-items:center;text-align:center;color:#718096;font-size:14px}.cert-empty strong{display:block;color:#334b6c;font-size:16px;margin-bottom:6px}.cert-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.cert-toolbar label{font-size:13px;font-weight:700;color:#42536b}.cert-print-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cert-print-controls select{height:38px;border:1px solid #cbd5e1;border-radius:6px;padding:0 9px;background:white;color:#233954}.cert-btn{border:0;border-radius:6px;padding:10px 15px;font-size:13px;font-weight:700;cursor:pointer}.cert-btn.primary{background:#12366f;color:#fff}.cert-btn:disabled{opacity:.45;cursor:not-allowed}
+.cert-paper{background:#fff;color:#111827;border:1px solid #d8dee8;max-width:790px;margin:0 auto 18px;padding:38px 48px;font-family:"Times New Roman",serif}.cert-paper:last-child{margin-bottom:0}.cert-paper h2{text-align:center;font-size:25px;letter-spacing:1px;margin:0 0 28px;color:#111}.cert-line{font-size:16px;margin:13px 0;border-bottom:1px dotted #64748b;min-height:25px}.cert-statement{font-size:16px;line-height:1.7;margin:23px 0 14px;text-align:justify}.cert-table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0 22px}.cert-table th,.cert-table td{border:1px solid #333;padding:7px 9px}.cert-table th{text-align:center}.cert-table td:last-child,.cert-table th:last-child{width:160px;text-align:center}.cert-table td{height:25px}.cert-missing{color:#a34b16;font-weight:700}.cert-foot{text-align:center;font-size:11px;line-height:1.5;margin-top:28px;color:#333}.cert-notice{margin:0 0 14px;padding:10px 12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;color:#9a3412;font-size:12px}
+@media(max-width:760px){.cert-layout{grid-template-columns:1fr}.cert-student-list{height:230px}.cert-paper{padding:24px 18px}.cert-heading h1{font-size:22px}}
+@media print{body{background:#fff!important}.topbar,.subnav,.sidebar,.sidebar-backdrop,.cert-heading,.cert-list-panel,.cert-toolbar,.cert-status,.system-footer{display:none!important}.main-container{padding:0!important;margin:0!important}.cert-workspace{max-width:none!important;padding:0!important}.cert-layout{display:block!important}.cert-view-panel{border:0!important;box-shadow:none!important;padding:0!important}.cert-paper{display:none!important;border:0!important;box-shadow:none!important;max-width:none!important;margin:0!important;padding:15mm 17mm!important;break-after:page;page-break-after:always}.cert-paper.print-selected{display:block!important}.cert-paper:last-child{break-after:auto;page-break-after:auto}}
+</style></head>
 <body>
 <div class="loader-overlay active" id="page-loader"><span class="loader" role="status" aria-label="Учитавање"></span></div>
 <header class="topbar">
- <div class="group-item logo-group"><h3 class="logo"><a href="/home">elDnevnik</a></h3></div>
- <div class="user-profile"><div class="user-info"><span class="user-role" id="user-role">КОРИСНИК</span><span class="user-name" id="user-fullname">Име Презиме</span></div><div class="profile-circle" id="profile-trigger" title="Профил"></div><div class="profile-dropdown" id="profile-menu"><a href="/profile" class="dropdown-item">Мој профил</a><a href="/logout" class="dropdown-item logout">Одјави се</a></div></div>
-</header>
-<nav class="subnav" aria-label="Главна навигација"><div class="subnav-inner">
- <a href="/home" class="subnav-link">Почетна</a><a href="/dnevnik" class="subnav-link">Дневник</a><a href="/gradebook" class="subnav-link">Именик</a><a href="/reports" class="subnav-link">Извештаји</a><a href="/certificates" class="subnav-link active">Сведочанства</a>
-</div></nav>
-<main class="main-container">
-<div class="cert-workspace">
- <div class="cert-heading"><div><h1>Израда сведочанства</h1><p>Изаберите ученика, проверите оцене и припремите документ за штампу.</p></div></div><div class="cert-stepbar"><div class="cert-step active" id="step-one"><b>1</b> Избор ученика</div><div class="cert-step-line"></div><div class="cert-step" id="step-two"><b>2</b> Провера оцена</div><div class="cert-step-line"></div><div class="cert-step" id="step-three"><b>3</b> Сведочанство</div></div>
- <section class="cert-picker cert-select-panel"><h2 class="cert-picker-title">Изаберите ученика</h2><p class="cert-picker-copy">Прво одељење, затим ученик чије сведочанство припремате.</p>
-  <div class="cert-choice-grid">
-   <div class="cert-choice"><label for="cert-class">Одељење</label><select id="cert-class"><option value="">Изаберите одељење</option></select></div>
-   <div class="cert-choice"><label for="cert-student">Ученик</label><select id="cert-student" disabled><option value="">Прво изаберите одељење</option></select></div>
-  </div>
-  <div id="cert-status" class="cert-status"><span class="dot"></span><span>Изаберите одељење и ученика да припремимо податке.</span></div><div class="cert-actions"><button class="cert-btn primary" id="cert-generate" type="button" disabled>Прикажи сведочанство</button></div>
- </section>
- <section class="cert-panel cert-preview" id="cert-preview">
-  <div class="certificate-paper" id="certificate-paper">
-   <h2>С В Е Д О Ч А Н С Т В О</h2>
-   <div class="certificate-line">Школа – <span id="paper-school"></span></div>
-   <div class="certificate-line">Име и презиме ученика – <span id="paper-student"></span></div>
-   <div class="certificate-line">Одељење – <span id="paper-class"></span></div>
-   <div class="certificate-line">ЈМБГ – <span id="paper-jmbg"></span></div>
-   <p class="certificate-statement">Овим документом се утврђује да је наведени ученик завршио <span id="paper-grade-level">разред</span> школе и показао следећи успех:</p>
-   <table class="cert-table"><thead><tr><th>Предмет</th><th>Закључна оцена</th></tr></thead><tbody id="cert-rows"></tbody></table>
-   <div class="certificate-foot"><strong>Овај документ је генерисан из система elDnevnik.mojbg.rs</strong>Овај документ нема никакву вредност у школовању и служи само да се покаже успех неког ученика.</div>
-  </div>
-  <div class="cert-hint" id="cert-hint">Приказ се формира из оригиналног распореда података из достављеног примера сведочанства. Оцене су искључиво закључне оцене другог полугодишта.</div>
-  <div class="cert-actions"><button class="cert-btn secondary" id="cert-reset" type="button">Назад на избор</button><button class="cert-btn primary" id="cert-print" type="button" disabled>Штампај / сачувај као PDF</button></div>
- </section>
- <footer class="system-footer"><span>elDnevnik • Сведочанства</span></footer>
-</div>
-</main>
+        <div class="group-item logo-group">
+            <h3 class="logo"><a href="/home">elDnevnik</a></h3>
+        </div>
+
+        <div class="mobile-controls">
+            <button type="button" class="mobile-filters-btn" id="mobile-filters-toggle" aria-expanded="false" aria-controls="filters-panel">
+                Избор података
+            </button>
+        </div>
+
+        <div class="filters-wrapper" id="filters-panel">
+            <div class="group-item">
+                <label for="school">Школа</label>
+                <div class="custom-dropdown" data-for="school">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="school" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="year">Година</label>
+                <div class="custom-dropdown" data-for="year">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="year" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="class">Одељење</label>
+                <div class="custom-dropdown" data-for="class">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="class" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="subject">Предмет</label>
+                <div class="custom-dropdown" data-for="subject">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="subject" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+        </div>
+
+        <div class="user-profile">
+            <div class="user-info">
+                <span class="user-role" id="user-role">НАСТАВНИК</span>
+                <span class="user-name" id="user-fullname">Име Презиме</span>
+            </div>
+            <div class="profile-circle" id="profile-trigger" title="Профил"></div>
+            <div class="profile-dropdown" id="profile-menu">
+                <div class="dropdown-header">
+                    <div class="dropdown-avatar" id="dropdown-avatar"></div>
+                    <div class="dropdown-user-details">
+                        <span class="dropdown-name" id="dropdown-fullname">Име Презиме</span>
+                        <span class="dropdown-role" id="dropdown-role">Наставник</span>
+                    </div>
+                </div>
+                <a href="/profile" class="dropdown-item">Мој профил</a>
+                <a href="/support" class="dropdown-item">Подршка</a>
+                <a href="/logout" class="dropdown-item logout">Одјави се</a>
+            </div>
+        </div>
+    </header>
+<main class="main-container"><div class="cert-workspace">
+<div class="cert-heading"><h1>Сведочанства</h1><p>Одељење се бира у заглављу. Изаберите ученика или „Сви ученици“.</p></div>
+<div class="cert-layout">
+<section class="cert-list-panel">
+<label for="cert-students">Ученици у одељењу</label>
+<p class="cert-list-help">Списак је поређан као у именику. Последња ставка приказује сведочанства целог одељења.</p>
+<select id="cert-students" class="cert-student-list" size="12" aria-label="Списак ученика"><option value="">Прво изаберите одељење у заглављу</option></select>
+<div id="cert-status" class="cert-status">Чекам избор одељења из заглавља.</div>
+</section>
+<section class="cert-view-panel">
+<div class="cert-toolbar"><label id="cert-view-title">Приказ сведочанства</label><div class="cert-print-controls"><select id="cert-print-target" aria-label="Шта штампати"><option value="selected">Изабраног ученика</option><option value="all">Сва сведочанства</option></select><button class="cert-btn primary" id="cert-print" type="button" disabled>Штампај</button></div></div>
+<div id="cert-notice" class="cert-notice" hidden></div>
+<div id="cert-documents"><div class="cert-empty"><div><strong>Није изабран ученик</strong>Изаберите ученика са леве стране да бисте видели његово сведочанство.</div></div></div>
+</section></div>
+<footer class="system-footer"><span>elDnevnik • Сведочанства</span></footer>
+</div></main>
 <script>
 (function(){
- const $=id=>document.getElementById(id);
- const classSelect=$('cert-class'),studentSelect=$('cert-student'),status=$('cert-status'),preview=$('cert-preview');\n function setStep(n){[1,2,3].forEach(i=>{const el=$('step-'+(i===1?'one':i===2?'two':'three'));el.classList.toggle('active',i===n);el.classList.toggle('done',i<n);});}
- let currentData=null;
- function setStatus(message,kind=''){status.className='cert-status '+kind;status.innerHTML='<span class="dot"></span><span></span>';status.lastElementChild.textContent=message;}
- function esc(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
- function clearPreview(){currentData=null;preview.classList.remove('visible');$('cert-print').disabled=true;setStep(1);}
- async function loadStudents(classId){
-  clearPreview();studentSelect.disabled=true;studentSelect.innerHTML='<option value="">Учитавање ученика…</option>';
-  try{
-   const data=await ELDNEVNIK_API.request('/api/classes/'+encodeURIComponent(classId)+'/students');
-   const students=data.students||[];
-   studentSelect.innerHTML='<option value="">Изаберите ученика</option>'+students.map(st=>'<option value="'+esc(st.id)+'">'+esc(st.full_name)+'</option>').join('');
-   studentSelect.disabled=!students.length;
-   if(!students.length)setStatus('У изабраном одељењу нема ученика.','bad');
-   else setStatus('Изаберите ученика за проверу закључних оцена.');
-  }catch(e){studentSelect.innerHTML='<option value="">Није могуће учитати ученике</option>';setStatus(e.message,'bad');}
- }
- function renderData(data){
-  currentData=data;
-  $('paper-school').textContent=data.school?.name||'Није унет назив школе';
-  $('paper-student').textContent=data.student.full_name||'—';
-  $('paper-class').textContent=data.class?.name||'—';
-  $('paper-jmbg').textContent=data.student.jmbg||'—';
-  $('paper-grade-level').textContent=data.class?.grade_level||data.class?.grade||'одговарајући';
-  $('cert-rows').innerHTML=(data.rows||[]).map(row=>'<tr><td>'+esc(row.subject_name)+'</td><td>'+(row.complete?'<span class="cert-grade">'+esc(row.grade)+'</span>':'<span class="cert-missing">Недостаје оцена</span>')+'</td></tr>').join('');
-  $('cert-generate').disabled=false;setStep(2);
-  const n=Number(data.missing_count||0);
-  if(data.complete){setStatus('Све закључне оцене су пронађене. Кликните „Прикажи сведочанство“ да отворите документ.','good');$('cert-print').disabled=false;}
-  else{setStatus('Недостаје закључна оцена за '+n+' предмет(а). Можете видети нацрт, али штампање није дозвољено док се подаци не допуне.','bad');$('cert-print').disabled=true;}
-  if(data.subjects_table_missing){$('cert-hint').textContent='Упозорење: није могуће потврдити сва прилагођавања предмета ученика. Проверите предметe пре израде.';$('cert-print').disabled=true;}
- }
- async function loadCertificate(studentId){
-  clearPreview();setStatus('Проверавам закључне оцене другог полугодишта…');
-  try{const data=await ELDNEVNIK_API.request('/api/certificates/student/'+encodeURIComponent(studentId));renderData(data);}
-  catch(e){setStatus(e.message,'bad');}
- }
- async function init(){
-  try{
-   ELDNEVNIK_API.requireAuth();
-   const session=ELDNEVNIK_API.getSession();
-   $('user-fullname').textContent=session.user?.full_name||'';
-   $('user-role').textContent=session.user?.role||'';
-   const result=await ELDNEVNIK_API.request('/api/certificates/classes');
-   const classes=Array.isArray(result.classes)?result.classes:[];
-   classSelect.innerHTML='<option value="">Изаберите одељење</option>'+classes.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+(c.school_year||c.school_year_label?' • '+esc(c.school_year||c.school_year_label):'')+'</option>').join('');
-   if(!classes.length)setStatus('Немате одељења за која имате право припреме сведочанстава.','bad');
-  }catch(e){setStatus(e.message,'bad');}
-  finally{$('page-loader').classList.remove('active');}
- }
- classSelect.addEventListener('change',()=>{if(classSelect.value)loadStudents(classSelect.value);else{studentSelect.disabled=true;studentSelect.innerHTML='<option value="">Прво изаберите одељење</option>';clearPreview();setStatus('Изаберите одељење и ученика да припремимо податке.');}});
- studentSelect.addEventListener('change',()=>{if(studentSelect.value)loadCertificate(studentSelect.value);else clearPreview();});
- $('cert-generate').addEventListener('click',()=>{if(currentData){preview.classList.add('visible');setStep(3);}});
- $('cert-reset').addEventListener('click',()=>{studentSelect.value='';clearPreview();setStatus('Изаберите ученика за проверу закључних оцена.');});
- $('cert-print').addEventListener('click',()=>{if(currentData?.complete)window.print();});
- init();
+'use strict';
+const $=id=>document.getElementById(id);
+const list=$('cert-students'),status=$('cert-status'),docs=$('cert-documents'),notice=$('cert-notice');
+let students=[],loaded=new Map(),selectedClassId='',renderedIds=[],loading=false;
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function setStatus(msg,kind=''){status.className='cert-status '+kind;status.textContent=msg;}
+function empty(title,copy){docs.innerHTML='<div class="cert-empty"><div><strong>'+esc(title)+'</strong>'+esc(copy)+'</div></div>';renderedIds=[];$('cert-print').disabled=true;}
+function paper(data){
+ const rows=(data.rows||[]).map(r=>'<tr><td>'+esc(r.subject_name)+'</td><td>'+(r.complete?esc(r.grade):'<span class="cert-missing">Недостаје оцена</span>')+'</td></tr>').join('');
+ return '<article class="cert-paper" data-student-id="'+esc(data.student.id)+'"><h2>С В Е Д О Ч А Н С Т В О</h2>'+
+ '<div class="cert-line">Школа – '+esc(data.school?.name||'________________')+'</div>'+
+ '<div class="cert-line">Име и презиме ученика – '+esc(data.student.full_name||'—')+'</div>'+
+ '<div class="cert-line">Одељење – '+esc(data.class?.name||'—')+'</div>'+
+ '<div class="cert-line">ЈМБГ – '+esc(data.student.jmbg||'—')+'</div>'+
+ '<p class="cert-statement">Овим документом се утврђује да је наведени ученик завршио '+esc(data.class?.grade_level||data.class?.grade||'одговарајући')+' разред школе и показао следећи успех:</p>'+
+ '<table class="cert-table"><thead><tr><th>Предмет</th><th>Закључна оцена</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+ '<div class="cert-foot">Овај документ је генерисан из система elDnevnik.mojbg.rs<br>Овај документ нема никакву вредност у школовању и служи само за приказ података.</div></article>';
+}
+async function getCertificate(studentId){
+ if(loaded.has(String(studentId)))return loaded.get(String(studentId));
+ const data=await ELDNEVNIK_API.request('/api/certificates/student/'+encodeURIComponent(studentId));
+ loaded.set(String(studentId),data);return data;
+}
+function updatePrintAvailability(){
+ const target=$('cert-print-target').value;
+ const chosen=list.value;
+ const relevant=target==='all'?students.map(s=>String(s.id)):([chosen].filter(Boolean));
+ const complete=relevant.length>0&&relevant.every(id=>loaded.get(id)?.complete);
+ $('cert-print').disabled=!complete||loading;
+}
+async function showOne(studentId){
+ loading=true;updatePrintAvailability();setStatus('Учитавање сведочанства…');
+ $('cert-view-title').textContent='Сведочанство ученика';
+ try{
+  const data=await getCertificate(studentId);docs.innerHTML=paper(data);renderedIds=[String(studentId)];
+  const missing=Number(data.missing_count||0);
+  if(data.complete)setStatus('Закључне оцене су учитане. Документ је спреман за штампу.','good');
+  else{setStatus('Недостају закључне оцене за '+missing+' предмет(а).','bad');notice.hidden=false;notice.textContent='Сведочанство је приказано као нацрт. Штампање није доступно док оцене не буду комплетне.';}
+  notice.hidden=Boolean(data.complete);
+ }catch(e){empty('Грешка при учитавању',e.message||'Подаци нису доступни.');setStatus(e.message||'Грешка при учитавању.','bad');}
+ finally{loading=false;updatePrintAvailability();}
+}
+async function showAll(){
+ loading=true;updatePrintAvailability();setStatus('Припремам сведочанства за '+students.length+' ученика…');
+ $('cert-view-title').textContent='Сведочанства целог одељења';notice.hidden=true;
+ try{
+  const data=await Promise.all(students.map(s=>getCertificate(s.id)));
+  docs.innerHTML=data.map(paper).join('');renderedIds=data.map(d=>String(d.student.id));
+  const incomplete=data.filter(d=>!d.complete);
+  if(incomplete.length){setStatus('Учитао сам '+data.length+' сведочанстава. '+incomplete.length+' ученика има непотпуне оцене.','bad');notice.hidden=false;notice.textContent='Сва сведочанства су приказана редом из именика. Штампање целог одељења биће доступно када оцене свих ученика буду комплетне.';}
+  else setStatus('Учитано '+data.length+' сведочанстава, редом као у именику. Спремно за групну штампу.','good');
+ }catch(e){empty('Грешка при учитавању',e.message||'Није могуће учитати сведочанства.');setStatus(e.message||'Грешка при учитавању.','bad');}
+ finally{loading=false;updatePrintAvailability();}
+}
+async function loadClass(){
+ const classId=window.getSelectedClassId?.()||'';
+ selectedClassId=String(classId);students=[];loaded.clear();notice.hidden=true;
+ if(!selectedClassId){list.innerHTML='<option value="">Прво изаберите одељење у заглављу</option>';list.disabled=true;empty('Није изабрано одељење','Изaberite одељење у заглављу дневника.');setStatus('Чекам избор одељења из заглавља.');return;}
+ list.disabled=true;list.innerHTML='<option>Учитавање ученика…</option>';empty('Учитавање','Преузимам списак ученика из именика.');
+ try{
+  students=await window.fetchStudentsList();
+  students=students.slice().sort((a,b)=>String(a.fullName||'').localeCompare(String(b.fullName||''),'sr'));
+  if(!students.length){list.innerHTML='<option value="">Нема ученика у одељењу</option>';setStatus('У овом одељењу нема ученика.','bad');return;}
+  list.innerHTML=students.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.fullName)+'</option>').join('')+'<option value="__all__">Сви ученици</option>';
+  list.disabled=false;list.selectedIndex=-1;setStatus('Пронађено ученика: '+students.length+'. Изаберите једног или „Сви ученици“.','good');
+  empty('Изаберите ученика','Са леве стране изаберите ученика или ставку „Сви ученици“.');
+ }catch(e){list.innerHTML='<option value="">Није могуће учитати ученике</option>';setStatus(e.message||'Грешка при учитавању ученика.','bad');}
+}
+list.addEventListener('change',()=>{notice.hidden=true;if(list.value==='__all__')showAll();else if(list.value)showOne(list.value);else empty('Није изабран ученик','Изаберите ученика са леве стране.');});
+$('cert-print-target').addEventListener('change',updatePrintAvailability);
+$('cert-print').addEventListener('click',async()=>{
+ const target=$('cert-print-target').value;
+ if(target==='all'){if(renderedIds.length!==students.length)await showAll();if(students.every(s=>loaded.get(String(s.id))?.complete)){document.querySelectorAll('.cert-paper').forEach(el=>el.classList.add('print-selected'));window.print();}}
+ else{const id=list.value&&list.value!=='__all__'?String(list.value):'';if(!id)return;if(!loaded.has(id))await showOne(id);const data=loaded.get(id);if(!data?.complete)return;document.querySelectorAll('.cert-paper').forEach(el=>el.classList.toggle('print-selected',el.dataset.studentId===id));window.print();}
+});
+window.addEventListener('afterprint',()=>document.querySelectorAll('.cert-paper').forEach(el=>el.classList.remove('print-selected')));
+document.addEventListener('eldnevnik:filtersReady',loadClass);
+document.addEventListener('eldnevnik:filtersChanged',e=>{if(e.detail?.changed==='class'||e.detail?.changed==='school'||e.detail?.changed==='year')loadClass();});
+(async()=>{try{ELDNEVNIK_API.requireAuth();await window.waitForFiltersReady?.();await loadClass();}catch(e){setStatus(e.message||'Није могуће учитати страницу.','bad');}finally{$('page-loader').classList.remove('active');}})();
 })();
-</script>
-</body></html>
+</script></body></html>
