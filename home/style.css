@@ -3041,9 +3041,9 @@ header.topbar, body header.topbar, body.has-sidebar > header.topbar {
    ============================================================================ */
 :root { --avatar-size: 60px; }
 
-/* Malo odzumirano na računaru (telefon ostaje 100%) */
+/* Uvećan prikaz na računaru; telefon ostaje na prirodnoj veličini */
 @media (min-width: 769px) {
-  html { zoom: 0.9; }
+  html { zoom: 1; }
   .topbar, header.topbar { height: 64px; min-height: 64px; box-sizing: border-box; }
   .topbar .user-profile { align-self: center !important; padding-top: 0 !important; }
   /* profilna je u celini unutar headera, vertikalno centrirana */
