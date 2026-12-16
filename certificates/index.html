@@ -129,9 +129,11 @@ async function getCertificate(studentId){
 function updatePrintAvailability(){
  const target=$('cert-print-target').value;
  const chosen=list.value;
- const relevant=target==='all'?students.map(s=>String(s.id)):([chosen].filter(Boolean));
- const complete=relevant.length>0&&relevant.every(id=>loaded.get(id)?.complete);
- $('cert-print').disabled=!complete||loading;
+ const allIds=students.map(s=>String(s.id));
+ const allLoaded=allIds.length>0&&allIds.every(id=>loaded.has(id));
+ const canStartAll=target==='all'&&allIds.length>0&&(!allLoaded||allIds.every(id=>loaded.get(id)?.complete));
+ const canPrintOne=target!=='all'&&Boolean(chosen)&&chosen!=='__all__'&&Boolean(loaded.get(String(chosen))?.complete);
+ $('cert-print').disabled=!(canStartAll||canPrintOne)||loading;
 }
 async function showOne(studentId){
  loading=true;updatePrintAvailability();setStatus('Учитавање сведочанства…');
