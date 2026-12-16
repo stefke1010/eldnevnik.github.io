@@ -7,9 +7,9 @@
 <script src="/api.js"></script><script src="/common.js"></script><script src="/layout.js"></script>
 <style>
 .cert-workspace{max-width:1120px;margin:0 auto;padding:8px 0 30px}.cert-heading{margin:12px 0 20px}.cert-heading h1{margin:0;color:#102f65;font-size:25px}.cert-heading p{margin:6px 0 0;color:#64748b;font-size:14px}
-.cert-layout{display:grid;grid-template-columns:285px minmax(0,1fr);gap:18px;align-items:start}.cert-list-panel,.cert-view-panel{background:#fff;border:1px solid #dce4ef;border-radius:10px;box-shadow:0 3px 14px rgba(18,45,85,.045)}.cert-list-panel{padding:16px}.cert-list-panel label{display:block;color:#17345f;font-weight:700;font-size:14px;margin-bottom:9px}.cert-list-help{font-size:12px;color:#718096;line-height:1.5;margin:0 0 12px}.cert-student-list{display:block;width:100%;height:310px;overflow-y:auto;padding:4px;border:1px solid #aebdce;border-radius:2px;background:#fff;color:#182b45;font:14px Arial,sans-serif;outline:none}.cert-student-list option{padding:5px 7px;min-height:24px}.cert-student-list option:checked{background:#2678c8 linear-gradient(0deg,#2678c8 0%,#2678c8 100%);color:#fff}.cert-student-list:focus{border-color:#3976b8;box-shadow:0 0 0 2px rgba(57,118,184,.13)}
+.cert-layout{display:grid;grid-template-columns:285px minmax(0,1fr);gap:18px;align-items:start}.cert-list-panel,.cert-view-panel{background:#fff;border:1px solid #dce4ef;border-radius:10px;box-shadow:0 3px 14px rgba(18,45,85,.045)}.cert-list-panel{padding:16px}.cert-list-panel label{display:block;color:#17345f;font-weight:700;font-size:14px;margin-bottom:9px}.cert-list-help{font-size:12px;color:#718096;line-height:1.5;margin:0 0 12px}.cert-student-list{display:block;width:100%;height:310px;min-height:230px;overflow-y:scroll;padding:0;border:2px inset #b8b8b8;border-radius:0;box-sizing:border-box;background:#fff;color:#111;font:16px Arial,sans-serif;outline:none;appearance:auto;-webkit-appearance:listbox}.cert-student-list option{padding:0;min-height:0;font:16px Arial,sans-serif}.cert-student-list option:checked{background:#1683e8 linear-gradient(0deg,#1683e8 0%,#1683e8 100%);color:#fff}.cert-student-list:focus{outline:none;box-shadow:none;border-color:#888}
 .cert-status{margin-top:12px;padding:10px 11px;border-radius:6px;background:#f2f5f9;color:#53647b;font-size:12px;line-height:1.5}.cert-status.good{background:#edf8f1;color:#167044}.cert-status.bad{background:#fff4ed;color:#a34b16}
-.cert-view-panel{min-height:430px;padding:18px}.cert-empty{min-height:390px;display:grid;place-items:center;text-align:center;color:#718096;font-size:14px}.cert-empty strong{display:block;color:#334b6c;font-size:16px;margin-bottom:6px}.cert-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.cert-toolbar label{font-size:13px;font-weight:700;color:#42536b}.cert-print-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cert-print-controls select{height:38px;border:1px solid #cbd5e1;border-radius:6px;padding:0 9px;background:white;color:#233954}.cert-btn{border:0;border-radius:6px;padding:10px 15px;font-size:13px;font-weight:700;cursor:pointer}.cert-btn.primary{background:#12366f;color:#fff}.cert-btn:disabled{opacity:.45;cursor:not-allowed}
+.cert-view-panel{min-height:430px;padding:18px}.cert-empty{min-height:390px;display:grid;place-items:center;text-align:center;color:#718096;font-size:14px}.cert-empty strong{display:block;color:#334b6c;font-size:16px;margin-bottom:6px}.cert-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.cert-toolbar label{font-size:13px;font-weight:700;color:#42536b}.cert-print-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cert-btn{border:1px solid #b91c1c;border-radius:1px;padding:9px 15px;font-size:13px;font-weight:700;cursor:pointer}.cert-split{position:relative;display:inline-flex;align-items:stretch}.cert-print-main,.cert-print-arrow{background:#d92332;color:#fff;height:38px}.cert-print-main{border-radius:1px 0 0 1px;border-right:1px solid rgba(255,255,255,.35)}.cert-print-arrow{width:34px;padding:0;border-radius:0 1px 1px 0;font-size:15px}.cert-print-main:hover,.cert-print-arrow:hover{background:#b91c1c}.cert-print-menu{position:absolute;z-index:30;right:0;top:calc(100% + 2px);min-width:210px;background:#fff;border:1px solid #cbd5e1;box-shadow:0 5px 16px rgba(15,23,42,.16);padding:3px}.cert-print-menu[hidden]{display:none}.cert-print-menu button{display:block;width:100%;border:0;background:#fff;text-align:left;padding:9px 11px;font-size:13px;color:#24364d;cursor:pointer}.cert-print-menu button:hover{background:#f1f5f9}.cert-btn:disabled{opacity:.45;cursor:not-allowed}
 .cert-paper{background:#fff;color:#111827;border:1px solid #d8dee8;max-width:790px;margin:0 auto 18px;padding:38px 48px;font-family:"Times New Roman",serif}.cert-paper:last-child{margin-bottom:0}.cert-paper h2{text-align:center;font-size:25px;letter-spacing:1px;margin:0 0 28px;color:#111}.cert-line{font-size:16px;margin:13px 0;border-bottom:1px dotted #64748b;min-height:25px}.cert-statement{font-size:16px;line-height:1.7;margin:23px 0 14px;text-align:justify}.cert-table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0 22px}.cert-table th,.cert-table td{border:1px solid #333;padding:7px 9px}.cert-table th{text-align:center}.cert-table td:last-child,.cert-table th:last-child{width:160px;text-align:center}.cert-table td{height:25px}.cert-missing{color:#a34b16;font-weight:700}.cert-foot{text-align:center;font-size:11px;line-height:1.5;margin-top:28px;color:#333}.cert-notice{margin:0 0 14px;padding:10px 12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;color:#9a3412;font-size:12px}
 @media(max-width:760px){.cert-layout{grid-template-columns:1fr}.cert-student-list{height:230px}.cert-paper{padding:24px 18px}.cert-heading h1{font-size:22px}}
 @media print{body{background:#fff!important}.topbar,.subnav,.sidebar,.sidebar-backdrop,.cert-heading,.cert-list-panel,.cert-toolbar,.cert-status,.system-footer{display:none!important}.main-container{padding:0!important;margin:0!important}.cert-workspace{max-width:none!important;padding:0!important}.cert-layout{display:block!important}.cert-view-panel{border:0!important;box-shadow:none!important;padding:0!important}.cert-paper{display:none!important;border:0!important;box-shadow:none!important;max-width:none!important;margin:0!important;padding:15mm 17mm!important;break-after:page;page-break-after:always}.cert-paper.print-selected{display:block!important}.cert-paper:last-child{break-after:auto;page-break-after:auto}}
@@ -95,7 +95,7 @@
 <div id="cert-status" class="cert-status">Чекам избор одељења из заглавља.</div>
 </section>
 <section class="cert-view-panel">
-<div class="cert-toolbar"><label id="cert-view-title">Приказ сведочанства</label><div class="cert-print-controls"><select id="cert-print-target" aria-label="Шта штампати"><option value="selected">Изабраног ученика</option><option value="all">Сва сведочанства</option></select><button class="cert-btn primary" id="cert-print" type="button" disabled>Штампај</button></div></div>
+<div class="cert-toolbar"><label id="cert-view-title">Приказ сведочанства</label><div class="cert-print-controls"><div class="cert-split" id="cert-split"><button class="cert-btn cert-print-main" id="cert-print" type="button" disabled>Штампај</button><button class="cert-btn cert-print-arrow" id="cert-print-menu-toggle" type="button" aria-label="Опције штампања" aria-expanded="false" disabled><span aria-hidden="true">▾</span></button><div class="cert-print-menu" id="cert-print-menu" hidden><button type="button" data-print="one">Штампај за ученика</button><button type="button" data-print="all">Штампај за све ученике</button></div></div></div></div>
 <div id="cert-notice" class="cert-notice" hidden></div>
 <div id="cert-documents"><div class="cert-empty"><div><strong>Није изабран ученик</strong>Изаберите ученика са леве стране да бисте видели његово сведочанство.</div></div></div>
 </section></div>
@@ -127,13 +127,11 @@ async function getCertificate(studentId){
  loaded.set(String(studentId),data);return data;
 }
 function updatePrintAvailability(){
- const target=$('cert-print-target').value;
  const chosen=list.value;
- const allIds=students.map(s=>String(s.id));
- const allLoaded=allIds.length>0&&allIds.every(id=>loaded.has(id));
- const canStartAll=target==='all'&&allIds.length>0&&(!allLoaded||allIds.every(id=>loaded.get(id)?.complete));
- const canPrintOne=target!=='all'&&Boolean(chosen)&&chosen!=='__all__'&&Boolean(loaded.get(String(chosen))?.complete);
- $('cert-print').disabled=!(canStartAll||canPrintOne)||loading;
+ const canPrintOne=Boolean(chosen)&&chosen!=='__all__'&&Boolean(loaded.get(String(chosen))?.complete);
+ const canPrintAll=students.length>0;
+ $('cert-print').disabled=!(canPrintOne||chosen==='__all__'&&canPrintAll)||loading;
+ $('cert-print-menu-toggle').disabled=!canPrintAll||loading;
 }
 async function showOne(studentId){
  loading=true;updatePrintAvailability();setStatus('Учитавање сведочанства…');
@@ -166,7 +164,7 @@ async function loadClass(){
  list.disabled=true;list.innerHTML='<option>Учитавање ученика…</option>';empty('Учитавање','Преузимам списак ученика из именика.');
  try{
   students=await window.fetchStudentsList();
-  students=students.slice().sort((a,b)=>String(a.fullName||'').localeCompare(String(b.fullName||''),'sr'));
+  // Сачувај редослед који враћа именик; не сортирај ученике азбучно.
   if(!students.length){list.innerHTML='<option value="">Нема ученика у одељењу</option>';setStatus('У овом одељењу нема ученика.','bad');return;}
   list.innerHTML=students.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.fullName)+'</option>').join('')+'<option value="__all__">Сви ученици</option>';
   list.disabled=false;list.selectedIndex=-1;setStatus('Пронађено ученика: '+students.length+'. Изаберите једног или „Сви ученици“.','good');
@@ -174,12 +172,34 @@ async function loadClass(){
  }catch(e){list.innerHTML='<option value="">Није могуће учитати ученике</option>';setStatus(e.message||'Грешка при учитавању ученика.','bad');}
 }
 list.addEventListener('change',()=>{notice.hidden=true;if(list.value==='__all__')showAll();else if(list.value)showOne(list.value);else empty('Није изабран ученик','Изаберите ученика са леве стране.');});
-$('cert-print-target').addEventListener('change',updatePrintAvailability);
-$('cert-print').addEventListener('click',async()=>{
- const target=$('cert-print-target').value;
- if(target==='all'){if(renderedIds.length!==students.length)await showAll();if(students.every(s=>loaded.get(String(s.id))?.complete)){document.querySelectorAll('.cert-paper').forEach(el=>el.classList.add('print-selected'));window.print();}}
- else{const id=list.value&&list.value!=='__all__'?String(list.value):'';if(!id)return;if(!loaded.has(id))await showOne(id);const data=loaded.get(id);if(!data?.complete)return;document.querySelectorAll('.cert-paper').forEach(el=>el.classList.toggle('print-selected',el.dataset.studentId===id));window.print();}
+function printOne(){
+ const id=list.value&&list.value!=='__all__'?String(list.value):'';
+ if(!id)return;
+ const data=loaded.get(id);
+ if(!data?.complete){setStatus('Прво изаберите ученика са комплетним закључним оценама.','bad');return;}
+ document.querySelectorAll('.cert-paper').forEach(el=>el.classList.toggle('print-selected',el.dataset.studentId===id));
+ window.print();
+}
+async function printAll(){
+ if(!students.length)return;
+ if(renderedIds.length!==students.length)await showAll();
+ if(students.every(s=>loaded.get(String(s.id))?.complete)){
+  document.querySelectorAll('.cert-paper').forEach(el=>el.classList.add('print-selected'));
+  window.print();
+ }else setStatus('Није могуће штампати сва сведочанства док сви ученици немају комплетне оцене.','bad');
+}
+$('cert-print').addEventListener('click',()=>{if(list.value==='__all__')printAll();else printOne();});
+$('cert-print-menu-toggle').addEventListener('click',()=>{
+ const menu=$('cert-print-menu');menu.hidden=!menu.hidden;
+ $('cert-print-menu-toggle').setAttribute('aria-expanded',String(!menu.hidden));
 });
+$('cert-print-menu').addEventListener('click',async e=>{
+ const action=e.target.closest('button[data-print]')?.dataset.print;
+ if(!action)return;
+ $('cert-print-menu').hidden=true;$('cert-print-menu-toggle').setAttribute('aria-expanded','false');
+ if(action==='one')printOne();else await printAll();
+});
+document.addEventListener('click',e=>{if(!$('cert-split').contains(e.target)){$('cert-print-menu').hidden=true;$('cert-print-menu-toggle').setAttribute('aria-expanded','false');}});
 window.addEventListener('afterprint',()=>document.querySelectorAll('.cert-paper').forEach(el=>el.classList.remove('print-selected')));
 document.addEventListener('eldnevnik:filtersReady',loadClass);
 document.addEventListener('eldnevnik:filtersChanged',e=>{if(e.detail?.changed==='class'||e.detail?.changed==='school'||e.detail?.changed==='year')loadClass();});
