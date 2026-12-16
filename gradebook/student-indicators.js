@@ -1,20 +1,27 @@
 (function () {
     function normalizeCurrentStudentLocation() {
         const path = window.location.pathname;
-        const match = path.match(/\/(?:gradebook\/)?student\/([^/?#]+)\/?$/);
-        if (match && match[1]) {
-            const rawId = decodeURIComponent(match[1]);
-            const targetUrl = `/student?id=${encodeURIComponent(rawId)}`;
+        const params = new URLSearchParams(window.location.search);
+        const tabSlugs = ['grades', 'absences', 'behavior', 'contacts', 'subjects', 'achievement'];
+        const tabMatch = path.match(/\/(?:gradebook\/)?student\/([^/?#]+)\/?$/);
+        if (tabMatch && tabSlugs.includes(tabMatch[1])) {
+            return (params.get('id') || '').trim();
+        }
+        const studentMatch = path.match(/\/(?:gradebook\/)?student\/([^/?#]+)\/?$/);
+        if (studentMatch && studentMatch[1]) {
+            const rawId = decodeURIComponent(studentMatch[1]);
+            const targetUrl = `/student/grades?id=${encodeURIComponent(rawId)}`;
             window.history.replaceState(null, '', targetUrl);
             return rawId;
         }
-        const params = new URLSearchParams(window.location.search);
         return (params.get('id') || '').trim();
     }
 
-    function getStudentUrl(studentId) {
+    function getStudentUrl(studentId, tab = 'grades') {
         const cleanId = encodeURIComponent(String(studentId || '').trim());
-        return `/student?id=${cleanId}`;
+        const allowedTabs = ['grades', 'absences', 'behavior', 'contacts', 'subjects', 'achievement'];
+        const safeTab = allowedTabs.includes(tab) ? tab : 'grades';
+        return `/student/${safeTab}?id=${cleanId}`;
     }
 
     function getStudentStorageKey(studentId) {
