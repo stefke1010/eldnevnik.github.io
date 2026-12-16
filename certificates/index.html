@@ -35,9 +35,9 @@
  <section class="cert-picker cert-select-panel"><h2 class="cert-picker-title">Изаберите ученика</h2><p class="cert-picker-copy">Прво одељење, затим ученик чије сведочанство припремате.</p>
   <div class="cert-choice-grid">
    <div class="cert-choice"><label for="cert-class">Одељење</label><select id="cert-class"><option value="">Изаберите одељење</option></select></div>
-   <div class="cert-field"><label for="cert-student">Ученик</label><select id="cert-student" disabled><option value="">Прво изаберите одељење</option></select></div>
+   <div class="cert-choice"><label for="cert-student">Ученик</label><select id="cert-student" disabled><option value="">Прво изаберите одељење</option></select></div>
   </div>
-  <div id="cert-status" class="cert-status"><span class="dot"></span><span>Изаберите одељење и ученика да припремимо податке.</span></div>
+  <div id="cert-status" class="cert-status"><span class="dot"></span><span>Изаберите одељење и ученика да припремимо податке.</span></div><div class="cert-actions"><button class="cert-btn primary" id="cert-generate" type="button" disabled>Прикажи сведочанство</button></div>
  </section>
  <section class="cert-panel cert-preview" id="cert-preview">
   <div class="certificate-paper" id="certificate-paper">
@@ -50,7 +50,7 @@
    <table class="cert-table"><thead><tr><th>Предмет</th><th>Закључна оцена</th></tr></thead><tbody id="cert-rows"></tbody></table>
    <div class="certificate-foot"><strong>Овај документ је генерисан из система elDnevnik.mojbg.rs</strong>Овај документ нема никакву вредност у школовању и служи само да се покаже успех неког ученика.</div>
   </div>
-  <div class="cert-actions"><button class="cert-btn primary" id="cert-generate" type="button" disabled>Прикажи сведочанство</button></div><div class="cert-hint" id="cert-hint">Приказ се формира из оригиналног распореда података из достављеног примера сведочанства. Оцене су искључиво закључне оцене другог полугодишта.</div>
+  <div class="cert-hint" id="cert-hint">Приказ се формира из оригиналног распореда података из достављеног примера сведочанства. Оцене су искључиво закључне оцене другог полугодишта.</div>
   <div class="cert-actions"><button class="cert-btn secondary" id="cert-reset" type="button">Назад на избор</button><button class="cert-btn primary" id="cert-print" type="button" disabled>Штампај / сачувај као PDF</button></div>
  </section>
  <footer class="system-footer"><span>elDnevnik • Сведочанства</span></footer>
