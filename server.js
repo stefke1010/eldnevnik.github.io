@@ -1231,8 +1231,12 @@ async function canEditStudentSubjects(user, classId) {
 }
 
 async function buildStudentSubjects(studentId, classId) {
-  const { data: student } = await supabase.from("students").select("id, class_id").eq("id", studentId).maybeSingle();
-  const { data: cls } = await supabase.from("classes").select("id, name, school_id").eq("id", classId).maybeSingle();
+  const [studentRes, classRes] = await Promise.all([
+    supabase.from("students").select("id, class_id").eq("id", studentId).maybeSingle(),
+    supabase.from("classes").select("id, name, school_id").eq("id", classId).maybeSingle()
+  ]);
+  const student = studentRes.data;
+  const cls = classRes.data;
   const schoolId = cls ? cls.school_id : null;
 
   const [ownRes, rulesRes, schoolSubjRes, classesRes] = await Promise.all([
