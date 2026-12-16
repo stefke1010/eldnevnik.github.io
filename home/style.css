@@ -3043,7 +3043,7 @@ header.topbar, body header.topbar, body.has-sidebar > header.topbar {
 
 /* Uvećan prikaz na računaru; telefon ostaje na prirodnoj veličini */
 @media (min-width: 769px) {
-  html { zoom: 1; }
+  html { zoom: 1.05; }
   .topbar, header.topbar { height: 64px; min-height: 64px; box-sizing: border-box; }
   .topbar .user-profile { align-self: center !important; padding-top: 0 !important; }
   /* profilna je u celini unutar headera, vertikalno centrirana */
@@ -3052,6 +3052,33 @@ header.topbar, body header.topbar, body.has-sidebar > header.topbar {
     margin: 0 !important; align-self: center; border-width: 3px !important; font-size: 20px !important;
   }
   .topbar .profile-dropdown { top: calc(100% + 6px) !important; }
+}
+
+/* Desktop: ceo meni staje u ekran bez vidljive trake za skrolovanje. */
+@media (min-width: 769px) {
+  .sidebar {
+    overflow-y: hidden !important;
+    overflow-x: hidden !important;
+    scrollbar-width: none !important;
+  }
+  .sidebar::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+  }
+  .sidebar-item {
+    padding-top: clamp(4px, 0.72vh, 10px) !important;
+    padding-bottom: clamp(4px, 0.72vh, 10px) !important;
+    gap: 12px !important;
+    font-size: clamp(11px, 0.82vw, 14px) !important;
+  }
+  .sidebar-item svg {
+    width: 19px !important;
+    height: 19px !important;
+    flex-basis: 19px !important;
+  }
+  body.sidebar-collapsed .sidebar-item {
+    padding-left: 18px !important;
+  }
 }
 
 /* Modali uvek preko headera i sidebara */
