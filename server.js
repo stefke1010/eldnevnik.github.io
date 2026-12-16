@@ -301,6 +301,12 @@ const pages = {
   "/assesments/entry": [path.join("assesments", "entry", "index.html")]
 };
 
+const studentTabRoutes = new Set(["grades", "absences", "behavior", "contacts", "subjects", "achievement"]);
+app.get(["/student/:tab", "/gradebook/student/:tab"], (req, res, next) => {
+  if (!studentTabRoutes.has(String(req.params.tab || "").toLowerCase())) return next();
+  res.sendFile(resolveHtmlPage(path.join("gradebook", "student", "index.html")));
+});
+
 app.get("/assesments/:assessmentId/grades/entry", (req, res) => {
   res.sendFile(resolveHtmlPage(path.join("assesments", "entry", "index.html")));
 });
