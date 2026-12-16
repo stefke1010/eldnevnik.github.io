@@ -1340,6 +1340,66 @@ app.delete("/api/students/:studentId/subjects/:subjectId", requireUser, async (r
   }
 });
 
+// Подаци за израду сведочанства — искључиво закључне оцене другог полугодишта.
+app.get("/api/certificates/student/:studentId", requireUser, async (req, res) => {
+  const { studentId } = req.params;
+  const classId = await requireStudentAccess(req, res, studentId);
+  if (!classId) return;
+
+  if (!isAdmin(req.user) && !(await isClassHomeroomOnly(req.user, classId))) {
+    return res.status(403).json({ error: "Сведочанства може да припрема администратор или одељењски старешина." });
+  }
+
+  try {
+    const [studentRes, classRes, subjectsData, gradesRes] = await Promise.all([
+      supabase.from("students").select("id, full_name, class_id, jmbg").eq("id", studentId).maybeSingle(),
+      supabase.from("classes").select("id, name, school_id").eq("id", classId).maybeSingle(),
+      buildStudentSubjects(studentId, classId),
+      supabase.from("concluded_grades").select("subject_id, grade, period_key, concluded_date")
+        .eq("student_id", studentId).eq("period_key", "sem2")
+    ]);
+
+    if (studentRes.error || !studentRes.data) return res.status(404).json({ error: "Ученик није пронађен." });
+    if (classRes.error || !classRes.data) return res.status(404).json({ error: "Одељење није пронађено." });
+    if (gradesRes.error) return res.status(500).json({ error: "Закључне оцене нису могле да се учитају: " + gradesRes.error.message });
+
+    let school = null;
+    if (classRes.data.school_id) {
+      const { data } = await supabase.from("schools").select("id, name").eq("id", classRes.data.school_id).maybeSingle();
+      school = data || null;
+    }
+
+    const subjects = subjectsData.subjects || [];
+    const gradesBySubject = new Map((gradesRes.data || []).map(row => [String(row.subject_id), row]));
+    const rows = subjects.map(subject => {
+      const saved = gradesBySubject.get(String(subject.id));
+      const grade = saved ? Number(saved.grade) : null;
+      return {
+        subject_id: subject.id,
+        subject_name: subject.name,
+        grade: Number.isInteger(grade) && grade >= 1 && grade <= 5 ? grade : null,
+        concluded_date: saved?.concluded_date || null,
+        complete: Number.isInteger(grade) && grade >= 1 && grade <= 5
+      };
+    });
+
+    return res.json({
+      student: studentRes.data,
+      class: classRes.data,
+      school,
+      school_year: null,
+      period_key: "sem2",
+      rows,
+      complete: rows.length > 0 && rows.every(row => row.complete),
+      missing_count: rows.filter(row => !row.complete).length,
+      subjects_table_missing: Boolean(subjectsData.table_missing)
+    });
+  } catch (error) {
+    console.error("Certificate data error:", error);
+    return res.status(500).json({ error: "Подаци за сведочанство нису могли да се припреме." });
+  }
+});
+
 app.get("/api/students/:studentId/dossier", requireUser, async (req, res) => {
   const { studentId } = req.params;
   if (!(await requireStudentAccess(req, res, studentId))) return;
