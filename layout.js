@@ -585,8 +585,14 @@
         aside.className = 'sidebar';
         aside.setAttribute('aria-label', 'Главна навигација');
         const renderSidebarItems = () => {
-            const hasSubject = Boolean(getSelectedFilters().subjectId);
-            const base = items.map(([h, t]) =>
+            const filters = getSelectedFilters();
+            const hasSubject = Boolean(filters.subjectId);
+            const role = String(currentUser?.role || '').toLowerCase();
+            const isAdminUser = ['admin', 'administrator', 'администратор'].includes(role) || Boolean(window.ELDNEVNIK_API?.isAdmin?.());
+            const selectedClass = (ELDNEVNIK_API.getClasses?.() || []).find(cls => String(cls.id) === String(filters.classId || filters.class_id || ''));
+            const canPrepareCertificates = isAdminUser || Boolean(selectedClass && (selectedClass.isHomeroom || selectedClass.is_homeroom || selectedClass.homeroom_teacher_id === currentUser?.id));
+            const visibleItems = items.filter(([href]) => href !== '/certificates' || canPrepareCertificates);
+            const base = visibleItems.map(([h, t]) =>
                 '<a href="' + h + '" class="sidebar-item' + (isActive(h) ? ' active' : '') + '" title="' + t + '" aria-label="' + t + '">' +
                 '<svg viewBox="0 0 24 24">' + ICONS[h] + '</svg><span>' + t + '</span></a>').join('');
             const group = hasSubject
