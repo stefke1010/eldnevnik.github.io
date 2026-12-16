@@ -1590,8 +1590,9 @@ async function syncAssessmentEntriesToStudentState(assessment, entries, mode, te
         String(g?.assessmentId || g?.assessment_id || "") !== String(assessment.id)
       );
       subjectState.gradesByMonth[monthKey].push({
-        value: Number(item.value), date: assessment.assessment_date, type: typesLabel,
-        note: String(item.note || ""), assessmentId: assessment.id
+        value: Number(item.value), date: assessment.assessment_date, type: [...(assessment.types || [])],
+        note: String(item.note || ""), assessmentId: assessment.id,
+        assessmentContent: String(assessment.content || ""), teacher: teacherName || "—"
       });
     } else {
       subjectState.activities = subjectState.activities.filter(a =>
@@ -1757,7 +1758,7 @@ app.post("/api/assessments/:assessmentId/entries", requireUser, async (req, res)
       rows.push({
         student_id: studentId, subject_id: assessment.subject_id, teacher_id: req.user.id,
         month_key: (["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"][Math.max(1, Math.min(12, Number(String(assessment.assessment_date).split("-")[1]) || 1)) - 1]),
-        value, grade_date: assessment.assessment_date, grade_type: (assessment.types || []).join(", ").slice(0, 80),
+        value, grade_date: assessment.assessment_date, grade_type: (() => { const t = assessment.types || []; if (t.includes("усмено одговарање")) return "усмени одговор"; if (t.includes("контролни задатак")) return "контролни рад"; if (t.includes("писмени задатак")) return "писмени задатак"; return "писмени задатак"; })(),
         note: String(item?.note || sharedNote).slice(0, 1000), assessment_id: assessment.id
       });
     }
