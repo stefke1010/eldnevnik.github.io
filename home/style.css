@@ -3792,3 +3792,86 @@ header.topbar {
   .ref-modal-backdrop .ref-modal-body { padding: 14px 18px 10px !important; }
   .ref-modal-backdrop .ref-modal-footer { padding: 11px 18px 15px !important; }
 }
+
+
+/* Експлицитно уједначи величину свих модала за унос код ученика.
+   Не дозволи да појединачни модал (закључна оцена/активност) постане широк као форма. */
+#grade-modal .ref-modal-card,
+#activity-modal .ref-modal-card,
+#conclude-modal .ref-modal-card,
+#behavior-note-modal .ref-modal-card,
+#measure-modal .ref-modal-card,
+#behavior-grade-modal .ref-modal-card {
+  width: min(560px, calc(100vw - 32px)) !important;
+  max-width: 560px !important;
+  max-height: calc(100dvh - 48px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  border-radius: 12px !important;
+}
+#grade-modal .ref-modal-banner,
+#activity-modal .ref-modal-banner,
+#conclude-modal .ref-modal-banner,
+#behavior-note-modal .ref-modal-banner,
+#measure-modal .ref-modal-banner,
+#behavior-grade-modal .ref-modal-banner {
+  display: block !important;
+  min-height: 0 !important;
+  padding: 16px 54px 4px 22px !important;
+  background: #fff !important;
+  background-image: none !important;
+  color: #173b72 !important;
+  text-align: left !important;
+}
+#grade-modal .ref-modal-avatar,
+#activity-modal .ref-modal-avatar,
+#conclude-modal .ref-modal-avatar,
+#behavior-note-modal .ref-modal-avatar,
+#measure-modal .ref-modal-avatar,
+#behavior-grade-modal .ref-modal-avatar {
+  display: none !important;
+}
+#grade-modal .ref-modal-student-name,
+#activity-modal .ref-modal-student-name,
+#conclude-modal .ref-modal-student-name,
+#behavior-note-modal .ref-modal-student-name,
+#measure-modal .ref-modal-student-name,
+#behavior-grade-modal .ref-modal-student-name {
+  color: #173b72 !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+}
+#grade-modal .ref-modal-body,
+#activity-modal .ref-modal-body,
+#conclude-modal .ref-modal-body,
+#behavior-note-modal .ref-modal-body,
+#measure-modal .ref-modal-body,
+#behavior-grade-modal .ref-modal-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  padding: 14px 22px 10px !important;
+}
+#grade-modal .ref-modal-footer,
+#activity-modal .ref-modal-footer,
+#conclude-modal .ref-modal-footer,
+#behavior-note-modal .ref-modal-footer,
+#measure-modal .ref-modal-footer,
+#behavior-grade-modal .ref-modal-footer {
+  flex: 0 0 auto !important;
+  padding: 11px 22px 15px !important;
+}
+@media (max-width: 600px) {
+  #grade-modal .ref-modal-card,
+  #activity-modal .ref-modal-card,
+  #conclude-modal .ref-modal-card,
+  #behavior-note-modal .ref-modal-card,
+  #measure-modal .ref-modal-card,
+  #behavior-grade-modal .ref-modal-card {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100dvh - 24px) !important;
+  }
+}
