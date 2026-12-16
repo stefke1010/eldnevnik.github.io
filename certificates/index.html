@@ -100,10 +100,8 @@
    const session=ELDNEVNIK_API.getSession();
    $('user-fullname').textContent=session.user?.full_name||'';
    $('user-role').textContent=session.user?.role||'';
-   const overview=await ELDNEVNIK_API.getGradebookOverview();
-   const userRole=String(session.user?.role||'').trim().toUpperCase();
-   const admin=ELDNEVNIK_API.isAdmin()||['ADMIN','ADMINISTRATOR','АДМИНИСТРАТОР'].includes(userRole);
-   const classes=admin?(Array.isArray(overview.classes)?overview.classes:[]):ELDNEVNIK_API.getClasses().filter(c=>c.isHomeroom);
+   const result=await ELDNEVNIK_API.request('/api/certificates/classes');
+   const classes=Array.isArray(result.classes)?result.classes:[];
    classSelect.innerHTML='<option value="">Изаберите одељење</option>'+classes.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+(c.school_year||c.school_year_label?' • '+esc(c.school_year||c.school_year_label):'')+'</option>').join('');
    if(!classes.length)setStatus('Немате одељења за која имате право припреме сведочанстава.','bad');
   }catch(e){setStatus(e.message,'bad');}
