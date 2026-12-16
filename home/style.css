@@ -3081,6 +3081,68 @@ header.topbar, body header.topbar, body.has-sidebar > header.topbar {
   }
 }
 
+/* Modal za unos ocene: uvek ceo u okviru ekrana, sadržaj se skroluje unutar modala. */
+#grade-modal {
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#grade-modal .ref-modal-card {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 490px);
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  min-height: 0;
+  margin: auto;
+}
+
+#grade-modal .ref-modal-banner {
+  flex: 0 0 auto;
+  padding: 0.75rem 1rem 0.8rem;
+}
+
+#grade-modal .ref-modal-avatar {
+  width: 58px;
+  height: 58px;
+  margin-bottom: 0.35rem;
+}
+
+#grade-modal .ref-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.85rem 1.1rem 1rem;
+}
+
+#grade-modal .ref-field-group {
+  margin-bottom: 0.7rem;
+}
+
+@media (max-height: 760px) {
+  #grade-modal .ref-modal-banner {
+    padding: 0.45rem 1rem 0.5rem;
+  }
+  #grade-modal .ref-modal-avatar {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 0.2rem;
+  }
+  #grade-modal .ref-modal-body {
+    padding-top: 0.65rem;
+    padding-bottom: 0.75rem;
+  }
+  #grade-modal .ref-field-group {
+    margin-bottom: 0.55rem;
+  }
+  #grade-modal .grade-choice-btn {
+    height: 48px;
+  }
+}
+
 /* Modali uvek preko headera i sidebara */
 .modal-overlay, .ref-modal-backdrop, .admin-modal-backdrop { z-index: 3000 !important; }
 
