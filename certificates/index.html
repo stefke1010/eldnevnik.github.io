@@ -175,16 +175,16 @@ async function showAll(){
 async function loadClass(){
  const classId=window.getSelectedClassId?.()||'';
  selectedClassId=String(classId);students=[];loaded.clear();notice.hidden=true;
- if(!selectedClassId){list.innerHTML='<option value="">Прво изаберите одељење у заглављу</option>';list.disabled=true;students=[];updateRosterDetails();empty('Није изабрано одељење','Изaberite одељење у заглављу дневника.');setStatus('Чекам избор одељења из заглавља.');return;}
+ if(!selectedClassId){updatePrintAvailability();list.innerHTML='<option value="">Прво изаберите одељење у заглављу</option>';list.disabled=true;students=[];updateRosterDetails();empty('Није изабрано одељење','Изaberite одељење у заглављу дневника.');setStatus('Чекам избор одељења из заглавља.');return;}
  list.disabled=true;list.innerHTML='<option>Учитавање ученика…</option>';updateRosterDetails();empty('Учитавање','Преузимам списак ученика из именика.');
  try{
   students=await window.fetchStudentsList();
   // Сачувај редослед који враћа именик; не сортирај ученике азбучно.
   if(!students.length){list.innerHTML='<option value="Нема ученика у одељењу">Нема ученика у одељењу</option>';updateRosterDetails();setStatus('У овом одељењу нема ученика.','bad');return;}
   list.innerHTML=students.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.fullName)+'</option>').join('')+'<option value="__all__">Сви ученици</option>';
-  list.disabled=false;list.selectedIndex=-1;updateRosterDetails();setStatus('Пронађено ученика: '+students.length+'. Изаберите једног или „Сви ученици“.','good');
+  list.disabled=false;list.selectedIndex=-1;updateRosterDetails();updatePrintAvailability();setStatus('Пронађено ученика: '+students.length+'. Изаберите једног или „Сви ученици“.','good');
   empty('Изаберите ученика','Са леве стране изаберите ученика или ставку „Сви ученици“.');
- }catch(e){list.innerHTML='<option value="">Није могуће учитати ученике</option>';updateRosterDetails();setStatus(e.message||'Грешка при учитавању ученика.','bad');}
+ }catch(e){list.innerHTML='<option value="">Није могуће учитати ученике</option>';updateRosterDetails();updatePrintAvailability();setStatus(e.message||'Грешка при учитавању ученика.','bad');}
 }
 list.addEventListener('change',()=>{
  updateRosterDetails();notice.hidden=true;
