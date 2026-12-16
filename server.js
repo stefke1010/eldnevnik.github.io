@@ -296,6 +296,7 @@ const pages = {
   "/dnevnik/novi.cas": [path.join("workbook", "novi-cas", "index.html"), "novi-cas.html"],
   "/support": [path.join("support", "index.html"), "support.html"],
   "/reports": [path.join("reports", "index.html"), "reports.html"],
+  "/certificates": [path.join("certificates", "index.html")],
   "/assesments/view": [path.join("assesments", "view", "index.html")],
   "/assesments/new": [path.join("assesments", "new", "index.html")],
   "/assesments/entry": [path.join("assesments", "entry", "index.html")]
