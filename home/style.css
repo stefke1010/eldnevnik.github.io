@@ -3081,9 +3081,9 @@ header.topbar, body header.topbar, body.has-sidebar > header.topbar {
   }
 }
 
-/* Modal za unos ocene: kompaktna širina i skrolovanje samo sadržaja. */
+/* Modal za ocenu: manji, uredan dijalog; prilagođen i nižim ekranima. */
 #grade-modal {
-  padding: 12px;
+  padding: 10px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -3091,24 +3091,34 @@ header.topbar, body header.topbar, body.has-sidebar > header.topbar {
 #grade-modal .ref-modal-card {
   display: flex;
   flex-direction: column;
-  width: min(100%, 430px) !important;
-  max-width: 430px !important;
-  max-height: calc(100vh - 24px);
-  max-height: calc(100dvh - 24px);
+  width: min(100%, 360px) !important;
+  max-width: 360px !important;
+  max-height: calc(100vh - 20px);
+  max-height: calc(100dvh - 20px);
   min-height: 0;
   margin: auto;
 }
 
 #grade-modal .ref-modal-banner {
   flex: 0 0 auto;
-  padding: 0.55rem 1rem 0.6rem !important;
   min-height: 0;
+  padding: 8px 14px 9px !important;
 }
 
 #grade-modal .ref-modal-avatar {
-  width: 48px;
-  height: 48px;
-  margin-bottom: 0.25rem;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 3px;
+}
+
+#grade-modal .ref-modal-avatar svg {
+  width: 32px;
+  height: 32px;
+}
+
+#grade-modal .ref-modal-student-name {
+  font-size: 14px !important;
+  line-height: 1.2;
 }
 
 #grade-modal .ref-modal-body {
@@ -3117,51 +3127,60 @@ header.topbar, body header.topbar, body.has-sidebar > header.topbar {
   max-height: none;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0.7rem 1rem 0.75rem;
+  padding: 10px 14px 8px;
 }
 
 #grade-modal .ref-field-group {
-  margin-bottom: 0.55rem;
+  margin-bottom: 8px;
+}
+
+#grade-modal .ref-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
 }
 
 #grade-modal .grade-choice-btn {
-  height: 52px;
+  height: 42px !important;
+  min-height: 42px !important;
+  font-size: 18px;
 }
 
 #grade-modal .ref-modal-body input,
 #grade-modal .ref-modal-body select {
-  min-height: 36px;
-  padding: 6px 9px !important;
+  min-height: 36px !important;
+  height: 36px;
+  padding: 5px 9px !important;
+  font-size: 13px;
 }
 
 #grade-modal .ref-modal-body textarea {
-  min-height: 58px;
+  min-height: 54px !important;
+  height: 54px;
   padding: 7px 9px !important;
+  font-size: 13px;
 }
 
 #grade-modal .ref-modal-footer {
   flex: 0 0 auto;
-  padding: 10px 14px 12px !important;
+  padding: 8px 12px 10px !important;
+  gap: 8px;
 }
 
-@media (max-height: 760px) {
-  #grade-modal .ref-modal-banner {
-    padding: 0.35rem 1rem 0.4rem !important;
-  }
-  #grade-modal .ref-modal-avatar {
-    width: 40px;
-    height: 40px;
-  }
-  #grade-modal .grade-choice-btn {
-    height: 44px;
-  }
-  #grade-modal .ref-modal-body {
-    padding-top: 0.5rem;
-    padding-bottom: 0.5rem;
-  }
-  #grade-modal .ref-field-group {
-    margin-bottom: 0.4rem;
-  }
+#grade-modal .ref-modal-footer button {
+  min-height: 36px !important;
+  padding: 7px 13px !important;
+  font-size: 13px;
+}
+
+@media (max-height: 650px) {
+  #grade-modal .ref-modal-banner { padding: 5px 12px 6px !important; }
+  #grade-modal .ref-modal-avatar { width: 30px; height: 30px; }
+  #grade-modal .ref-modal-avatar svg { width: 27px; height: 27px; }
+  #grade-modal .grade-choice-btn { height: 36px !important; min-height: 36px !important; }
+  #grade-modal .ref-modal-body { padding-top: 6px; padding-bottom: 5px; }
+  #grade-modal .ref-field-group { margin-bottom: 5px; }
+  #grade-modal .ref-modal-body textarea { height: 44px; min-height: 44px !important; }
 }
 
 /* Modali uvek preko headera i sidebara */
