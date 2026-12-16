@@ -142,7 +142,7 @@ async function getCertificate(studentId){
 }
 function updatePrintAvailability(){
  const chosen=list.value;
- const canPrintOne=Boolean(chosen)&&chosen!=='__all__'&&Boolean(loaded.get(String(chosen))?.complete);
+ const canPrintOne=Boolean(chosen)&&chosen!=='__all__'&&loaded.has(String(chosen));
  const canPrintAll=students.length>0;
  $('cert-print').disabled=!(canPrintOne||chosen==='__all__'&&canPrintAll)||loading;
  $('cert-print-menu-toggle').disabled=!canPrintAll||loading;
@@ -199,17 +199,20 @@ function printOne(){
  const id=list.value&&list.value!=='__all__'?String(list.value):'';
  if(!id)return;
  const data=loaded.get(id);
- if(!data?.complete){setStatus('Прво изаберите ученика са комплетним закључним оценама.','bad');return;}
+ if(!data)return;
  document.querySelectorAll('.cert-paper').forEach(el=>el.classList.toggle('print-selected',el.dataset.studentId===id));
+ if(!data.complete)setStatus('Штампате информативни приказ — недостају неке закључне оцене.','bad');
  window.print();
 }
 async function printAll(){
  if(!students.length)return;
  if(renderedIds.length!==students.length)await showAll();
- if(students.every(s=>loaded.get(String(s.id))?.complete)){
-  document.querySelectorAll('.cert-paper').forEach(el=>el.classList.add('print-selected'));
-  window.print();
- }else setStatus('Није могуће штампати сва сведочанства док сви ученици немају комплетне оцене.','bad');
+ const available=students.filter(s=>loaded.has(String(s.id)));
+ if(!available.length){setStatus('Нема учитаних сведочанстава за штампу.','bad');return;}
+ document.querySelectorAll('.cert-paper').forEach(el=>el.classList.toggle('print-selected',available.some(s=>String(s.id)===el.dataset.studentId)));
+ const incomplete=available.filter(s=>!loaded.get(String(s.id))?.complete).length;
+ if(incomplete)setStatus('Штампате '+available.length+' сведочанстава као информативни приказ. '+incomplete+' имају непотпуне оцене.','bad');
+ window.print();
 }
 $('cert-print').addEventListener('click',()=>{if(list.value==='__all__')printAll();else printOne();});
 $('cert-print-menu-toggle').addEventListener('click',()=>{
