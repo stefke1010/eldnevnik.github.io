@@ -1230,9 +1230,13 @@
                 const type = document.createElement('span');
                 const gradeTypes = Array.isArray(g.type) ? g.type : (g.type ? [g.type] : []);
                 type.textContent = 'Врста: ' + (gradeTypes.length ? gradeTypes.join(', ') : '—');
+                const assessment = document.createElement('span');
+                assessment.textContent = 'Провера: ' + (g.assessmentContent || (g.assessmentId ? 'Провера знања' : '—'));
+                const teacher = document.createElement('span');
+                teacher.textContent = 'Наставник: ' + (g.teacher || '—');
                 const note = document.createElement('span');
                 note.textContent = 'Белешка: ' + (g.note || 'Нема белешке');
-                tip.append(heading, date, type, note);
+                tip.append(heading, date, type, assessment, teacher, note);
                 document.body.appendChild(tip);
                 const rect = pill.getBoundingClientRect();
                 const width = Math.min(280, window.innerWidth - 24);
