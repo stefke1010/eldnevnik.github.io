@@ -3858,8 +3858,11 @@ header.topbar {
     padding-bottom: 4px !important;
   }
   .topbar .profile-circle {
-    width: 40px !important;
-    height: 40px !important;
+    width: 60px !important;
+    height: 60px !important;
+    min-width: 60px !important;
+    min-height: 60px !important;
+    font-size: 20px !important;
   }
   .topbar .filters-wrapper .group-item { padding-top: 4px; padding-bottom: 4px; }
 }
