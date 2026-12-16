@@ -22,6 +22,25 @@
 .cert-status.good{background:#ecfdf5;color:#166534}.cert-status.bad{background:#fff7ed;color:#9a3412}
 .cert-status .dot{width:9px;height:9px;border-radius:50%;background:currentColor;flex:0 0 auto}
 .cert-preview{display:none}.cert-preview.visible{display:block}
+.cert-actions{justify-content:flex-start}
+.cert-btn:disabled{opacity:.45;cursor:not-allowed}
+.certificate-paper{background:#fff;color:#111827;border:1px solid #cbd5e1;max-width:850px;margin:18px auto;padding:48px 58px;box-shadow:0 8px 28px rgba(15,35,65,.12);font-family:"Times New Roman",serif}
+.certificate-paper h2{text-align:center;font-size:27px;letter-spacing:1px;margin:0 0 34px;color:#111}
+.certificate-line{font-size:17px;margin:17px 0;border-bottom:1px dotted #64748b;min-height:27px}
+.certificate-statement{font-size:17px;line-height:1.8;margin:28px 0 18px;text-align:justify}
+.certificate-paper .cert-table{font-family:"Times New Roman",serif;font-size:16px;margin:16px 0 28px}
+.certificate-paper .cert-table th{background:#fff;color:#111;text-align:center;font-weight:700}
+.certificate-paper .cert-table td:last-child,.certificate-paper .cert-table th:last-child{width:170px;text-align:center}
+.certificate-paper .cert-table td{height:27px}
+.certificate-foot{text-align:center;font-size:12px;line-height:1.5;margin-top:38px;color:#333}
+.certificate-foot strong{display:block;font-weight:400}
+.cert-status{line-height:1.4}
+@media(max-width:650px){.certificate-paper{padding:24px 18px;margin:12px auto}.certificate-paper h2{font-size:22px}.certificate-line,.certificate-statement{font-size:15px}}
+@media print{
+ body{background:#fff!important}.certificate-paper{border:0;box-shadow:none;margin:0;max-width:none;padding:18mm 17mm;min-height:250mm}
+ .cert-panel{padding:0!important}.cert-student{display:none!important}
+ .certificate-paper h2{font-size:26px}
+}
 .cert-student{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #e2e8f0;margin-bottom:14px}
 .cert-student h2{margin:0;color:#0b2d6b;font-size:1.15rem}.cert-student p{margin:5px 0 0;color:#64748b}
 .cert-table{width:100%;border-collapse:collapse;font-size:.94rem}
@@ -62,13 +81,21 @@
    <div class="cert-field"><label for="cert-class">Одељење</label><select id="cert-class"><option value="">Изаберите одељење</option></select></div>
    <div class="cert-field"><label for="cert-student">Ученик</label><select id="cert-student" disabled><option value="">Прво изаберите одељење</option></select></div>
   </div>
-  <div id="cert-status" class="cert-status"><span class="dot"></span><span>Изаберите одељење и ученика да припремимо податке.</span></div>
+  <div id="cert-status" class="cert-status"><span class="dot"></span><span>Изаберите одељење и ученика да припремимо податке.</span></div><div class="cert-actions"><button class="cert-btn primary" id="cert-generate" type="button" disabled>Прикажи сведочанство</button></div>
  </section>
  <section class="cert-panel cert-preview" id="cert-preview">
-  <div class="cert-student"><div><h2 id="preview-student">—</h2><p id="preview-meta">—</p></div><div id="preview-school" class="cert-sub"></div></div>
-  <table class="cert-table"><thead><tr><th>Предмет</th><th>Закључна оцена</th></tr></thead><tbody id="cert-rows"></tbody></table>
-  <div class="cert-hint" id="cert-hint">Оцене се преузимају искључиво из другог полугодишта. Ово је контролни преглед података; Word шаблон и коначан службени извоз додајемо у следећем кораку.</div>
-  <div class="cert-actions"><button class="cert-btn secondary" id="cert-reset" type="button">Очисти избор</button><button class="cert-btn primary" id="cert-print" type="button" disabled>Штампај контролни преглед</button></div>
+  <div class="certificate-paper" id="certificate-paper">
+   <h2>С В Е Д О Ч А Н С Т В О</h2>
+   <div class="certificate-line">Школа – <span id="paper-school"></span></div>
+   <div class="certificate-line">Име и презиме ученика – <span id="paper-student"></span></div>
+   <div class="certificate-line">Одељење – <span id="paper-class"></span></div>
+   <div class="certificate-line">ЈМБГ – <span id="paper-jmbg"></span></div>
+   <p class="certificate-statement">Овим документом се утврђује да је наведени ученик завршио <span id="paper-grade-level">разред</span> школе и показао следећи успех:</p>
+   <table class="cert-table"><thead><tr><th>Предмет</th><th>Закључна оцена</th></tr></thead><tbody id="cert-rows"></tbody></table>
+   <div class="certificate-foot"><strong>Овај документ је генерисан из система elDnevnik.mojbg.rs</strong>Овај документ нема никакву вредност у школовању и служи само да се покаже успех неког ученика.</div>
+  </div>
+  <div class="cert-hint" id="cert-hint">Приказ се формира из оригиналног распореда података из достављеног примера сведочанства. Оцене су искључиво закључне оцене другог полугодишта.</div>
+  <div class="cert-actions"><button class="cert-btn secondary" id="cert-reset" type="button">Назад на избор</button><button class="cert-btn primary" id="cert-print" type="button" disabled>Штампај / сачувај као PDF</button></div>
  </section>
  <footer class="system-footer"><span>elDnevnik • Сведочанства</span></footer>
 </div>
@@ -80,7 +107,7 @@
  let currentData=null;
  function setStatus(message,kind=''){status.className='cert-status '+kind;status.innerHTML='<span class="dot"></span><span></span>';status.lastElementChild.textContent=message;}
  function esc(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
- function clearPreview(){currentData=null;preview.classList.remove('visible');$('cert-print').disabled=true;}
+ function clearPreview(){currentData=null;preview.classList.remove('visible');$('cert-print').disabled=true;$('cert-generate').disabled=true;}
  async function loadStudents(classId){
   clearPreview();studentSelect.disabled=true;studentSelect.innerHTML='<option value="">Учитавање ученика…</option>';
   try{
@@ -94,14 +121,16 @@
  }
  function renderData(data){
   currentData=data;
-  $('preview-student').textContent=data.student.full_name||'—';
-  $('preview-meta').textContent=(data.class?.name||'Одељење')+' • Друго полугодиште';
-  $('preview-school').textContent=data.school?.name||'';
+  $('paper-school').textContent=data.school?.name||'Није унет назив школе';
+  $('paper-student').textContent=data.student.full_name||'—';
+  $('paper-class').textContent=data.class?.name||'—';
+  $('paper-jmbg').textContent=data.student.jmbg||'—';
+  $('paper-grade-level').textContent=data.class?.grade_level||data.class?.grade||'одговарајући';
   $('cert-rows').innerHTML=(data.rows||[]).map(row=>'<tr><td>'+esc(row.subject_name)+'</td><td>'+(row.complete?'<span class="cert-grade">'+esc(row.grade)+'</span>':'<span class="cert-missing">Недостаје оцена</span>')+'</td></tr>').join('');
-  preview.classList.add('visible');
+  $('cert-generate').disabled=false;
   const n=Number(data.missing_count||0);
-  if(data.complete){setStatus('Сви предмети имају закључну оцену другог полугодишта. Подаци су спремни за проверу шаблона.','good');$('cert-print').disabled=false;}
-  else{setStatus('Недостаје закључна оцена за '+n+' предмет(а). Сведочанство се не може сматрати комплетним.','bad');$('cert-print').disabled=true;}
+  if(data.complete){setStatus('Све закључне оцене су пронађене. Кликните „Прикажи сведочанство“ да отворите документ.','good');$('cert-print').disabled=false;}
+  else{setStatus('Недостаје закључна оцена за '+n+' предмет(а). Можете видети нацрт, али штампање није дозвољено док се подаци не допуне.','bad');$('cert-print').disabled=true;}
   if(data.subjects_table_missing){$('cert-hint').textContent='Упозорење: није могуће потврдити сва прилагођавања предмета ученика. Проверите предметe пре израде.';$('cert-print').disabled=true;}
  }
  async function loadCertificate(studentId){
@@ -124,6 +153,7 @@
  }
  classSelect.addEventListener('change',()=>{if(classSelect.value)loadStudents(classSelect.value);else{studentSelect.disabled=true;studentSelect.innerHTML='<option value="">Прво изаберите одељење</option>';clearPreview();setStatus('Изаберите одељење и ученика да припремимо податке.');}});
  studentSelect.addEventListener('change',()=>{if(studentSelect.value)loadCertificate(studentSelect.value);else clearPreview();});
+ $('cert-generate').addEventListener('click',()=>{if(currentData)preview.classList.add('visible');});
  $('cert-reset').addEventListener('click',()=>{studentSelect.value='';clearPreview();setStatus('Изаберите ученика за проверу закључних оцена.');});
  $('cert-print').addEventListener('click',()=>{if(currentData?.complete)window.print();});
  init();
