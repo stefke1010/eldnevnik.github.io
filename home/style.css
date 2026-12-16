@@ -3081,7 +3081,7 @@ header.topbar, body header.topbar, body.has-sidebar > header.topbar {
   }
 }
 
-/* Modal za unos ocene: uvek ceo u okviru ekrana, sadržaj se skroluje unutar modala. */
+/* Modal za unos ocene: kompaktna širina i skrolovanje samo sadržaja. */
 #grade-modal {
   padding: 12px;
   overflow-y: auto;
@@ -3091,7 +3091,8 @@ header.topbar, body header.topbar, body.has-sidebar > header.topbar {
 #grade-modal .ref-modal-card {
   display: flex;
   flex-direction: column;
-  width: min(100%, 490px);
+  width: min(100%, 430px) !important;
+  max-width: 430px !important;
   max-height: calc(100vh - 24px);
   max-height: calc(100dvh - 24px);
   min-height: 0;
@@ -3100,13 +3101,14 @@ header.topbar, body header.topbar, body.has-sidebar > header.topbar {
 
 #grade-modal .ref-modal-banner {
   flex: 0 0 auto;
-  padding: 0.75rem 1rem 0.8rem;
+  padding: 0.55rem 1rem 0.6rem !important;
+  min-height: 0;
 }
 
 #grade-modal .ref-modal-avatar {
-  width: 58px;
-  height: 58px;
-  margin-bottom: 0.35rem;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 0.25rem;
 }
 
 #grade-modal .ref-modal-body {
@@ -3115,31 +3117,50 @@ header.topbar, body header.topbar, body.has-sidebar > header.topbar {
   max-height: none;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0.85rem 1.1rem 1rem;
+  padding: 0.7rem 1rem 0.75rem;
 }
 
 #grade-modal .ref-field-group {
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.55rem;
+}
+
+#grade-modal .grade-choice-btn {
+  height: 52px;
+}
+
+#grade-modal .ref-modal-body input,
+#grade-modal .ref-modal-body select {
+  min-height: 36px;
+  padding: 6px 9px !important;
+}
+
+#grade-modal .ref-modal-body textarea {
+  min-height: 58px;
+  padding: 7px 9px !important;
+}
+
+#grade-modal .ref-modal-footer {
+  flex: 0 0 auto;
+  padding: 10px 14px 12px !important;
 }
 
 @media (max-height: 760px) {
   #grade-modal .ref-modal-banner {
-    padding: 0.45rem 1rem 0.5rem;
+    padding: 0.35rem 1rem 0.4rem !important;
   }
   #grade-modal .ref-modal-avatar {
-    width: 44px;
-    height: 44px;
-    margin-bottom: 0.2rem;
-  }
-  #grade-modal .ref-modal-body {
-    padding-top: 0.65rem;
-    padding-bottom: 0.75rem;
-  }
-  #grade-modal .ref-field-group {
-    margin-bottom: 0.55rem;
+    width: 40px;
+    height: 40px;
   }
   #grade-modal .grade-choice-btn {
-    height: 48px;
+    height: 44px;
+  }
+  #grade-modal .ref-modal-body {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  #grade-modal .ref-field-group {
+    margin-bottom: 0.4rem;
   }
 }
 
