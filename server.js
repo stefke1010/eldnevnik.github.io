@@ -1341,6 +1341,20 @@ app.delete("/api/students/:studentId/subjects/:subjectId", requireUser, async (r
   }
 });
 
+// Доступна одељења за сведочанства: администратор добија сва, старешина само своја.
+app.get("/api/certificates/classes", requireUser, async (req, res) => {
+  try {
+    let query = supabase.from("classes").select("id, name, school_id, school_year_id").order("name");
+    if (!isAdmin(req.user)) query = query.eq("homeroom_teacher_id", req.user.id);
+    const { data, error } = await query;
+    if (error) return res.status(500).json({ error: "Одељења нису могла да се учитају: " + error.message });
+    return res.json({ classes: data || [] });
+  } catch (error) {
+    console.error("Certificate classes error:", error);
+    return res.status(500).json({ error: "Грешка при учитавању одељења." });
+  }
+});
+
 // Подаци за израду сведочанства — искључиво закључне оцене другог полугодишта.
 app.get("/api/certificates/student/:studentId", requireUser, async (req, res) => {
   const { studentId } = req.params;
