@@ -3875,3 +3875,28 @@ header.topbar {
     max-height: calc(100dvh - 24px) !important;
   }
 }
+
+
+/* FINAL OVERRIDE: stvarno suzi sve modalne prozore za unos kod učenika. */
+#grade-modal .ref-modal-card,
+#activity-modal .ref-modal-card,
+#conclude-modal .ref-modal-card,
+#behavior-note-modal .ref-modal-card,
+#measure-modal .ref-modal-card,
+#behavior-grade-modal .ref-modal-card {
+  box-sizing: border-box !important;
+  width: 360px !important;
+  min-width: 0 !important;
+  max-width: calc(100vw - 32px) !important;
+}
+@media (max-width: 600px) {
+  #grade-modal .ref-modal-card,
+  #activity-modal .ref-modal-card,
+  #conclude-modal .ref-modal-card,
+  #behavior-note-modal .ref-modal-card,
+  #measure-modal .ref-modal-card,
+  #behavior-grade-modal .ref-modal-card {
+    width: calc(100vw - 32px) !important;
+    max-width: 360px !important;
+  }
+}
