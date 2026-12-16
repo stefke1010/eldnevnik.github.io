@@ -655,7 +655,10 @@
         const params = new URLSearchParams(window.location.search);
         const pathParts = window.location.pathname.split('/').filter(Boolean);
         const rawLast = pathParts[pathParts.length - 1] || '';
-        const studentId = params.get('id') || (rawLast && rawLast !== 'student' ? rawLast : '');
+        const studentTabSlugs = ['grades', 'absences', 'behavior', 'contacts', 'subjects', 'achievement'];
+        const initialTabSlug = studentTabSlugs.includes(rawLast) ? rawLast : 'grades';
+        const initialTabName = initialTabSlug === 'achievement' ? 'success' : initialTabSlug;
+        const studentId = params.get('id') || (rawLast && rawLast !== 'student' && !studentTabSlugs.includes(rawLast) ? rawLast : '');
 
         const storageKey = window.elDnevnikStudentUI?.getStudentStorageKey
             ? window.elDnevnikStudentUI.getStudentStorageKey(studentId)
@@ -675,7 +678,7 @@
         let currentStudentAvatarUrl = '';
         let currentStudentDefaultAvatar = '';
         const shownStudentAvatar = () => currentStudentAvatarUrl || currentStudentDefaultAvatar;
-        let activeTab = 'grades';
+        let activeTab = initialTabName;
         let isHomeroomStaresina = false;
         let defaultUserRole = '';
 
@@ -2245,6 +2248,9 @@
             btn.classList.add('active');
 
             activeTab = btn.dataset.tab;
+            const tabSlug = activeTab === 'success' ? 'achievement' : activeTab;
+            const nextUrl = `/student/${tabSlug}?id=${encodeURIComponent(studentId)}`;
+            window.history.pushState({ studentTab: activeTab }, '', nextUrl);
             updateSidebarButtonsVisibility();
 
             if (activeTab === 'grades') {
@@ -2261,7 +2267,35 @@
             }
         });
 
-        document.addEventListener('DOMContentLoaded', loadStudentDetails);
+        function activateTabFromUrl() {
+            const slug = window.location.pathname.split('/').filter(Boolean).pop() || 'grades';
+            const tab = slug === 'achievement' ? 'success' : slug;
+            const validTabs = ['grades', 'absences', 'behavior', 'contacts', 'subjects', 'success'];
+            if (!validTabs.includes(tab)) return;
+            activeTab = tab;
+            document.querySelectorAll('.student-tab-btn').forEach(button => {
+                button.classList.toggle('active', button.dataset.tab === activeTab);
+            });
+            updateSidebarButtonsVisibility();
+            if (activeTab === 'grades') {
+                gradesTabPanel.hidden = false;
+                secondaryTabPanel.hidden = true;
+                gradesTabPanel.style.display = '';
+                secondaryTabPanel.style.display = 'none';
+            } else {
+                gradesTabPanel.hidden = true;
+                secondaryTabPanel.hidden = false;
+                gradesTabPanel.style.display = 'none';
+                secondaryTabPanel.style.display = 'block';
+                renderSecondaryTab(activeTab);
+            }
+        }
+
+        window.addEventListener('popstate', activateTabFromUrl);
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadStudentDetails();
+            activateTabFromUrl();
+        });
         document.addEventListener('eldnevnik:filtersChanged', async (e) => {
             // промена одељења/предмета у хедеру не мења ученика; само освежи приказ
             // оцене/активности су по предмету: пребаци приказ на изабрани предмет
