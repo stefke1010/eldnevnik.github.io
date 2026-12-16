@@ -143,9 +143,10 @@ async function getCertificate(studentId){
 function updatePrintAvailability(){
  const chosen=list.value;
  const canPrintOne=Boolean(chosen)&&chosen!=='__all__'&&loaded.has(String(chosen));
- const canPrintAll=students.length>0;
- $('cert-print').disabled=!(canPrintOne||chosen==='__all__'&&canPrintAll)||loading;
- $('cert-print-menu-toggle').disabled=!canPrintAll||loading;
+ const allLoaded=students.length>0&&students.every(s=>loaded.has(String(s.id)))&&renderedIds.length===students.length;
+ const canPrintAll=chosen==='__all__'&&allLoaded;
+ $('cert-print').disabled=!(canPrintOne||canPrintAll)||loading;
+ $('cert-print-menu-toggle').disabled=!students.length||loading;
 }
 async function showOne(studentId){
  loading=true;updatePrintAvailability();setStatus('Учитавање сведочанства…');
@@ -154,7 +155,7 @@ async function showOne(studentId){
   const data=await getCertificate(studentId);docs.innerHTML=paper(data);renderedIds=[String(studentId)];
   const missing=Number(data.missing_count||0);
   if(data.complete)setStatus('Закључне оцене су учитане. Документ је спреман за штампу.','good');
-  else{setStatus('Недостају закључне оцене за '+missing+' предмет(а).','bad');notice.hidden=false;notice.textContent='Сведочанство је приказано као нацрт. Штампање није доступно док оцене не буду комплетне.';}
+  else{setStatus('Недостају закључне оцене за '+missing+' предмет(а).','bad');notice.hidden=false;notice.textContent='Сведочанство је приказано као нацрт. Можете одштампати и нацрт; недостајуће оцене биће означене у документу.';}
   notice.hidden=Boolean(data.complete);
  }catch(e){empty('Грешка при учитавању',e.message||'Подаци нису доступни.');setStatus(e.message||'Грешка при учитавању.','bad');}
  finally{loading=false;updatePrintAvailability();}
@@ -166,7 +167,7 @@ async function showAll(){
   const data=await Promise.all(students.map(s=>getCertificate(s.id)));
   docs.innerHTML=data.map(paper).join('');renderedIds=data.map(d=>String(d.student.id));
   const incomplete=data.filter(d=>!d.complete);
-  if(incomplete.length){setStatus('Учитао сам '+data.length+' сведочанстава. '+incomplete.length+' ученика има непотпуне оцене.','bad');notice.hidden=false;notice.textContent='Сва сведочанства су приказана редом из именика. Штампање целог одељења биће доступно када оцене свих ученика буду комплетне.';}
+  if(incomplete.length){setStatus('Учитао сам '+data.length+' сведочанстава. '+incomplete.length+' ученика има непотпуне оцене.','bad');notice.hidden=false;notice.textContent='Сва сведочанства су приказана редом из именика. Можете одштампати све приказане нацрте; недостајуће оцене биће означене.';}
   else setStatus('Учитано '+data.length+' сведочанстава, редом као у именику. Спремно за групну штампу.','good');
  }catch(e){empty('Грешка при учитавању',e.message||'Није могуће учитати сведочанства.');setStatus(e.message||'Грешка при учитавању.','bad');}
  finally{loading=false;updatePrintAvailability();}
@@ -204,14 +205,12 @@ function printOne(){
  if(!data.complete)setStatus('Штампате информативни приказ — недостају неке закључне оцене.','bad');
  window.print();
 }
-async function printAll(){
- if(!students.length)return;
- if(renderedIds.length!==students.length)await showAll();
- const available=students.filter(s=>loaded.has(String(s.id)));
- if(!available.length){setStatus('Нема учитаних сведочанстава за штампу.','bad');return;}
- document.querySelectorAll('.cert-paper').forEach(el=>el.classList.toggle('print-selected',available.some(s=>String(s.id)===el.dataset.studentId)));
- const incomplete=available.filter(s=>!loaded.get(String(s.id))?.complete).length;
- if(incomplete)setStatus('Штампате '+available.length+' сведочанстава као информативни приказ. '+incomplete+' имају непотпуне оцене.','bad');
+function printAll(){
+ const ready=students.length>0&&students.every(s=>loaded.has(String(s.id)))&&renderedIds.length===students.length;
+ if(!ready){setStatus('Прво изаберите „Сви ученици“ и сачекајте да се сва сведочанства учитају.','bad');return;}
+ document.querySelectorAll('.cert-paper').forEach(el=>el.classList.toggle('print-selected',students.some(s=>String(s.id)===el.dataset.studentId)));
+ const incomplete=students.filter(s=>!loaded.get(String(s.id))?.complete).length;
+ if(incomplete)setStatus('Штампате '+students.length+' информативних приказа; '+incomplete+' има непотпуне оцене.','bad');
  window.print();
 }
 $('cert-print').addEventListener('click',()=>{if(list.value==='__all__')printAll();else printOne();});
@@ -219,11 +218,11 @@ $('cert-print-menu-toggle').addEventListener('click',()=>{
  const menu=$('cert-print-menu');menu.hidden=!menu.hidden;
  $('cert-print-menu-toggle').setAttribute('aria-expanded',String(!menu.hidden));
 });
-$('cert-print-menu').addEventListener('click',async e=>{
+$('cert-print-menu').addEventListener('click',e=>{
  const action=e.target.closest('button[data-print]')?.dataset.print;
  if(!action)return;
  $('cert-print-menu').hidden=true;$('cert-print-menu-toggle').setAttribute('aria-expanded','false');
- if(action==='one')printOne();else await printAll();
+ if(action==='one'){if(list.value==='__all__'){setStatus('Изаберите ученика са листе за појединачну штампу.','bad');return;}printOne();}else{list.value='__all__';showAll();}
 });
 document.addEventListener('click',e=>{if(!$('cert-split').contains(e.target)){$('cert-print-menu').hidden=true;$('cert-print-menu-toggle').setAttribute('aria-expanded','false');}});
 window.addEventListener('afterprint',()=>document.querySelectorAll('.cert-paper').forEach(el=>el.classList.remove('print-selected')));
