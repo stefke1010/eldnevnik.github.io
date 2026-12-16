@@ -3688,8 +3688,8 @@ header.topbar {
 
 /* Modali za unos podataka učeniku: klasičan beli dijalog bez teget trake. */
 .ref-modal-backdrop .ref-modal-card {
-  width: min(560px, calc(100vw - 32px)) !important;
-  max-width: 560px !important;
+  width: min(390px, calc(100vw - 32px)) !important;
+  max-width: 390px !important;
   max-height: calc(100dvh - 48px) !important;
   display: flex;
   flex-direction: column;
