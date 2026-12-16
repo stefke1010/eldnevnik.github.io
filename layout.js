@@ -572,11 +572,12 @@
             '/assesments/view': '<path d="M5 3h11l4 4v14H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M15 3v5h5M7 12h10M7 16h7"/>',
             '/settings': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
             '/reports': '<path d="M4 4h12v16H4z"/><path d="M8 8h4M8 12h6M8 16h5"/>',
+            '/certificates': '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v5h4M9 12h7M9 16h7"/><path d="m9 8 1 1 2-2"/>',
             '/support': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>'
         };
         const items = [
             ['/home', 'Почетна'], ['/dnevnik', 'Дневник'], ['/gradebook', 'Именик'],
-            ['/assesments/view', 'Провере знања'], ['/reports', 'Извештаји'], ['/settings', 'Подешавања'], ['/support', 'Подршка']
+            ['/assesments/view', 'Провере знања'], ['/reports', 'Извештаји'], ['/certificates', 'Сведочанства'], ['/settings', 'Подешавања'], ['/support', 'Подршка']
         ];
         const path = location.pathname.replace(/\/+$/, '') || '/';
         const isActive = (h) => path === h || (h !== '/home' && path.startsWith(h + '/'));
