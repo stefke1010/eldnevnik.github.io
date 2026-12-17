@@ -104,3 +104,58 @@
         }
     });
 })();
+
+// ----------------------------------------------------------------------------
+// Upozorenje za Brave pregledač (njegova zaštita privatnosti — Shields — može da
+// blokira prijavu preko Google naloga, čuvanje u pregledaču i deo skripti).
+// Prikazuje se jednom po sesiji i može da se zatvori.
+// ----------------------------------------------------------------------------
+(function () {
+    async function isBrave() {
+        try {
+            return Boolean(navigator.brave && (await navigator.brave.isBrave()));
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function showBraveWarning() {
+        try { if (sessionStorage.getItem('eldnevnik_brave_warning_ok') === '1') return; } catch (_) {}
+        if (document.getElementById('brave-warning')) return;
+
+        const overlay = document.createElement('div');
+        overlay.id = 'brave-warning';
+        overlay.setAttribute('role', 'alertdialog');
+        overlay.setAttribute('aria-labelledby', 'brave-warning-title');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Arial,Helvetica,sans-serif;';
+        overlay.innerHTML =
+            '<div style="max-width:520px;width:100%;background:#fdf1ec;border:2px solid #f5b9a6;border-radius:10px;padding:22px 22px 18px;color:#c62d2d;box-shadow:0 12px 40px rgba(0,0,0,.35);">' +
+              '<div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;">' +
+                '<div style="flex:0 0 44px;width:44px;height:44px;border-radius:50%;background:#fbb9a6;display:flex;align-items:center;justify-content:center;">' +
+                  '<svg viewBox="0 0 24 24" width="24" height="24" fill="#d32f2f" aria-hidden="true"><path d="M12 2 1 21h22L12 2Zm1 15h-2v-2h2v2Zm0-4h-2V9h2v4Z"/></svg>' +
+                '</div>' +
+                '<h2 id="brave-warning-title" style="margin:0;font-size:20px;font-weight:600;">Важно обавештење</h2>' +
+              '</div>' +
+              '<p style="margin:0 0 10px;font-size:15px;line-height:1.5;">Приступате преко прегледача <strong>Brave</strong>. Његова заштита приватности (Brave Shields) може да блокира делове елДневника, па пријава преко Google налога, чување података и учитавање појединих страница можда неће радити како треба.</p>' +
+              '<p style="margin:0 0 14px;font-size:15px;line-height:1.5;">За најпоузданији рад препоручујемо најновију верзију прегледача <strong>Chrome</strong>, <strong>Firefox</strong>, <strong>Opera</strong> или <strong>Edge</strong>. Ако ипак остајете у Brave-у, искључите Shields за ову страницу (икона лава у адресној траци).</p>' +
+              '<div style="text-align:right;"><button type="button" id="brave-warning-ok" style="background:#c62d2d;color:#fff;border:0;border-radius:6px;padding:9px 18px;font-size:14px;font-weight:600;cursor:pointer;">Разумем, настави</button></div>' +
+            '</div>';
+        document.body.appendChild(overlay);
+
+        const close = () => {
+            try { sessionStorage.setItem('eldnevnik_brave_warning_ok', '1'); } catch (_) {}
+            overlay.remove();
+        };
+        overlay.querySelector('#brave-warning-ok').addEventListener('click', close);
+        document.addEventListener('keydown', function onKey(e) {
+            if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); }
+        });
+    }
+
+    async function checkBrave() {
+        if (await isBrave()) showBraveWarning();
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', checkBrave);
+    else checkBrave();
+})();

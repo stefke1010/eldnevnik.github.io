@@ -159,8 +159,26 @@
         document.querySelectorAll('.custom-dropdown.open').forEach((d) => d.classList.remove('open'));
     }
 
+    // Mobilni header: dugme prikazuje izabranu školu/godinu (gore) i odeljenje · predmet (dole)
+    function updateMobileContext() {
+        const btn = $('mobile-filters-toggle');
+        if (!btn) return;
+        const txt = (id) => {
+            const el = $(id);
+            const o = el && el.options[el.selectedIndex];
+            return o && o.value ? o.textContent.trim() : '';
+        };
+        const school = txt('school');
+        const year = txt('year');
+        const shortYear = year.replace(/^\d{2}(\d{2})\/\d{2}(\d{2})$/, '$1/$2');
+        const top = school ? (shortYear && shortYear !== year ? `${school} (${shortYear})` : school) : 'Избор података';
+        const main = [txt('class'), txt('subject')].filter(Boolean).join(' · ') || 'Одабери...';
+        btn.innerHTML = `<span class="mobile-ctx-top">${escapeHtml(top)}</span><span class="mobile-ctx-main">${escapeHtml(main)}</span>`;
+    }
+
     function syncCustomDropdown(selectEl) {
         if (!selectEl) return;
+        updateMobileContext();
         const wrapper = document.querySelector(`.custom-dropdown[data-for="${selectEl.id}"]`);
         if (!wrapper) return;
         const labelEl = wrapper.querySelector('.custom-dropdown-label');

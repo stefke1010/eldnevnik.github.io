@@ -5119,3 +5119,39 @@ header.topbar .mobile-filters-btn {
   font-family: "Segoe UI", Arial, sans-serif !important;
   font-weight: 300 !important;
 }
+
+/* ===== Mobilni header: [meni] | [škola + odeljenje · predmet] | [profil] ===== */
+@media (max-width: 768px) {
+  .topbar, header.topbar {
+    flex-wrap: wrap; align-items: stretch !important; padding: 0 !important; gap: 0 !important;
+    min-height: 56px; overflow: visible !important;
+  }
+  .hamburger-btn {
+    width: 56px !important; height: 56px !important; border-radius: 0 !important; margin: 0 !important;
+    border-right: 1px solid rgba(255, 255, 255, .18) !important; flex: 0 0 56px;
+  }
+  .topbar .mobile-controls { flex: 1 1 0; min-width: 0; margin: 0 !important; display: flex; align-items: stretch; }
+  .topbar .mobile-filters-btn {
+    width: 100%; height: 56px; padding: 0 14px !important; margin: 0;
+    border: 0 !important; border-right: 1px solid rgba(255, 255, 255, .18) !important; border-radius: 0 !important;
+    background: transparent !important; text-align: left;
+    display: flex !important; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-width: 0;
+  }
+  .topbar .mobile-filters-btn:hover { background: rgba(255, 255, 255, .08) !important; }
+  .mobile-ctx-top, .mobile-ctx-main {
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.15;
+  }
+  .mobile-ctx-top { font-size: 13px; font-weight: 400; color: #7fb4f2; }
+  .mobile-ctx-main { font-size: 16px; font-weight: 500; color: #ffffff; }
+
+  .topbar .user-profile {
+    flex: 0 0 56px; width: 56px; height: 56px; align-self: stretch !important;
+    display: flex; align-items: center; justify-content: center; margin: 0 !important; padding: 0 !important;
+  }
+  .topbar .profile-circle {
+    width: 40px !important; height: 40px !important; margin: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background-color: transparent !important;
+    background-size: 32px 32px !important; box-shadow: none !important;
+  }
+  .filters-wrapper { flex: 0 0 100%; order: 4; }
+}
