@@ -5,12 +5,8 @@ const crypto = require("crypto");
 
 const app = express();
 
-const ROOT_CANDIDATES = [
-  process.cwd(),
-  __dirname,
-  path.join(__dirname, ".."),
-  path.join(process.cwd(), "..")
-];
+// Resolve project root for static files (Vercel serverless cwd varies)
+const ROOT_CANDIDATES = [process.cwd(), __dirname, path.join(__dirname, ".."), path.join(process.cwd(), "..")];
 function resolveRoot() {
   for (const root of ROOT_CANDIDATES) {
     try {
@@ -27,11 +23,13 @@ const IDP_URL = (process.env.IDP_URL || "https://idp.licni.site").replace(/\/+$/
 const IDP_CLIENT_ID = process.env.IDP_CLIENT_ID || "eldnevnik";
 
 function sendIfExists(res, relPath) {
-  const full = path.join(ROOT, relPath);
-  if (fs.existsSync(full) && fs.statSync(full).isFile()) {
-    res.sendFile(full);
-    return true;
-  }
+  try {
+    const full = path.join(ROOT, relPath);
+    if (fs.existsSync(full) && fs.statSync(full).isFile()) {
+      res.sendFile(full);
+      return true;
+    }
+  } catch (_) {}
   return false;
 }
 
@@ -87,7 +85,6 @@ app.get(["/favicon.ico", "/login/favicon.ico"], (req, res) => {
   res.status(204).end();
 });
 
-// Explicit logo (često 404 zbog redosleda ruta)
 app.get("/logo-header.png", (req, res) => {
   if (sendIfExists(res, "logo-header.png")) return;
   res.status(404).end();
@@ -116,7 +113,6 @@ app.get("/login/login.css", (req, res) => {
   res.status(404).type("text").send("Missing login.css");
 });
 
-// SSO start — vraća URL ka idp.licni.site
 app.get("/api/sso/start", (req, res) => {
   try {
     if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
@@ -135,7 +131,6 @@ app.get("/api/sso/start", (req, res) => {
   }
 });
 
-// Password login
 app.post("/api/login", async (req, res) => {
   try {
     const { createClient } = require("@supabase/supabase-js");

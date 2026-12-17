@@ -6,25 +6,33 @@
       "use": "@vercel/node",
       "config": {
         "includeFiles": [
-          "**"
+          "login/**",
+          "home/**",
+          "profile/**",
+          "settings/**",
+          "gradebook/**",
+          "workbook/**",
+          "support/**",
+          "auth/**",
+          "reports/**",
+          "certificates/**",
+          "control-table/**",
+          "assesments/**",
+          "group-entries/**",
+          "*.html",
+          "*.js",
+          "*.css",
+          "*.png",
+          "*.jpg",
+          "*.jpeg",
+          "*.ico",
+          "*.svg",
+          "*.webp"
         ]
       }
-    },
-    { "src": "login/**", "use": "@vercel/static" },
-    { "src": "home/**", "use": "@vercel/static" },
-    { "src": "profile/**", "use": "@vercel/static" },
-    { "src": "*.js", "use": "@vercel/static" },
-    { "src": "*.css", "use": "@vercel/static" },
-    { "src": "*.jpg", "use": "@vercel/static" },
-    { "src": "*.png", "use": "@vercel/static" },
-    { "src": "*.ico", "use": "@vercel/static" },
-    { "src": "*.svg", "use": "@vercel/static" },
-    { "src": "*.webp", "use": "@vercel/static" }
+    }
   ],
   "routes": [
-    { "src": "/login/(.*)", "dest": "/login/$1" },
-    { "src": "/home/(.*)", "dest": "/home/$1" },
-    { "src": "/profile/(.*)", "dest": "/profile/$1" },
     { "src": "/(.*\\.(?:js|css|jpg|jpeg|png|ico|svg|webp|woff2?))", "dest": "/$1" },
     { "src": "/(.*)", "dest": "/server.js" }
   ]
