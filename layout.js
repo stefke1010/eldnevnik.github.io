@@ -558,12 +558,24 @@
         aside.querySelectorAll('a').forEach((a) => a.addEventListener('click', close));
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
-        try { if (localStorage.getItem('eldnevnik_sidebar_collapsed') === '1') document.body.classList.add('sidebar-collapsed'); } catch (_) {}
+        // Nova verzija podešavanja: stare sesije su često ostajale trajno skupljene.
+        // Na računaru je podrazumevano otvoren sidebar; pamti se samo novo ručno podešavanje.
+        const sidebarPreferenceKey = 'eldnevnik_sidebar_collapsed_v2';
+        try {
+            if (window.matchMedia('(min-width: 769px)').matches &&
+                localStorage.getItem(sidebarPreferenceKey) === '1') {
+                document.body.classList.add('sidebar-collapsed');
+            } else {
+                document.body.classList.remove('sidebar-collapsed');
+            }
+        } catch (_) {
+            document.body.classList.remove('sidebar-collapsed');
+        }
         aside.addEventListener('click', (event) => {
             if (!event.target.closest('#sidebar-collapse')) return;
             if (window.matchMedia('(max-width: 768px)').matches) { close(); return; }
             const collapsed = document.body.classList.toggle('sidebar-collapsed');
-            try { localStorage.setItem('eldnevnik_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_) {}
+            try { localStorage.setItem(sidebarPreferenceKey, collapsed ? '1' : '0'); } catch (_) {}
         });
         document.addEventListener('eldnevnik:filtersChanged', renderSidebarItems);
         document.addEventListener('eldnevnik:filtersReady', renderSidebarItems);
