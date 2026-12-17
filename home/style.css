@@ -3673,7 +3673,10 @@ header.topbar {
 }
 
 /* Универзални custom select / multi-select ван заглавља */
-.ed-native-select { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+.ed-native-select { display:block !important; position:static !important; width:100% !important; height:3.6em !important; min-height:3.6em !important; max-height:3.6em !important; box-sizing:border-box !important; margin:0 !important; padding:2px !important; overflow-y:auto !important; overflow-x:hidden !important; clip:auto !important; white-space:normal !important; border:1px solid #9aa9bb !important; border-radius:2px !important; background:#fff !important; color:#1f2937 !important; font:14px "Segoe UI",Arial,sans-serif !important; appearance:auto !important; -webkit-appearance:listbox !important; }
+.ed-native-select option { padding:3px 5px; font:14px "Segoe UI",Arial,sans-serif; }
+.ed-native-select option:checked { background:#3399ff linear-gradient(0deg,#3399ff 0%,#3399ff 100%); color:#fff; }
+.ed-native-select:focus { outline:1px solid #6c9ac3; outline-offset:-2px; box-shadow:none; }
 .ed-select-box { width:100%; min-height:36px; box-sizing:border-box; background:#fff; border:1px solid #d1d5db; }
 .ed-select-box:focus, .ed-select-box.open { border-color:#0b2d6b; outline:none; }
 .ed-select-box .multiselect-tags { flex:1; min-width:0; }
