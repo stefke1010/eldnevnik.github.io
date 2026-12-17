@@ -10,6 +10,35 @@
     <script src="../common.js"></script>
     <script src="../layout.js"></script>
     <style>
+
+<!-- css dok podrška nije dostupna (kada se popravi ukloniti ovo) -->
+        .maintanence-msg {
+  background-color: #fadede;
+  border: 2px solid #fa9b9b;
+  border-radius: 5px;
+  padding: 10px 15px;
+  width: auto;
+  
+}
+
+.maintanence-msg p{
+  color: #ed6666;
+  font-size: 15px;
+  font-style:oblique
+}
+
+.maintanence-msg h2 {
+  color: #a60a0a;
+}
+
+.maintanence-msg i {
+ color: #ee1515;
+  font-size: 24px;
+  
+}
+        
+<!-- KRAJ CSSA DOK PODRSKA NIJE DOSTUPNA -->
+        
         .support-card { max-width: 720px; margin: 0 auto; background: #f8fafc; color: #1e293b; border-radius: 8px; padding: 1.5rem; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); }
         .support-card h1 { margin: 0 0 0.4rem; font-size: 1.35rem; color: #002664; }
         .support-card p.lead { margin: 0 0 1.1rem; color: #475569; font-size: 0.92rem; }
@@ -123,28 +152,13 @@
     </nav>
 
     <main class="main-container">
-        <section class="support-card">
-            <h1>Подршка</h1>
-            <p class="lead">Опишите проблем или питање. Порука се чува у систему и администратор може да одговори.</p>
-            <form id="support-form" novalidate>
-                <div class="support-field">
-                    <label for="support-subject">Наслов *</label>
-                    <input type="text" id="support-subject" maxlength="150" placeholder="нпр. Не могу да упишем оцену">
-                </div>
-                <div class="support-field">
-                    <label for="support-message">Порука *</label>
-                    <textarea id="support-message" maxlength="4000" placeholder="Опишите шта се догодило..."></textarea>
-                </div>
-                <button type="submit" class="support-send" id="support-send-btn">Пошаљи</button>
-                <div class="support-status" id="support-status" role="status"></div>
-            </form>
-
-            <div class="tickets-section">
-                <h2 id="tickets-title">Моје поруке</h2>
-                <div id="tickets-list"><p class="tickets-empty">Учитавање...</p></div>
-            </div>
-        </section>
-        <footer class="system-footer"><span>Школска 2026/2027. година • Подршка</span></footer>
+        <!-- obrsati kad podrska proradi -->
+        <div class="maintanence-msg">
+        <i class="fa-regular fa-circle-xmark"></i>
+        <h2>Подршка је у развоју</h2>
+        <p>Секција подршка не ради јер се она још не развија. Укоро ће бити доступна.</p>
+      </div>
+        <!-- kraj -->
     </main>
 
     <script>
