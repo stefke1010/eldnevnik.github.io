@@ -265,33 +265,27 @@
     // Изворни select остаје синхронизован ради постојећег кода и валидације.
     function setupContentSelects() {
         const enhance = (selectEl) => {
-            // Menjamo samo select elemente koji su već predviđeni za višestruki izbor.
-            // Obične select kontrole (npr. vrsta ocene) moraju ostati single-select.
-            if (!selectEl || !selectEl.multiple || selectEl.closest('.topbar') ||
+            // Svim select kontrolama dajemo isti pravougaoni prikaz kao u svedočanstvima,
+            // ali čuvamo originalnu logiku: single ostaje single, multiple ostaje multiple.
+            if (!selectEl || selectEl.closest('.topbar') ||
                 selectEl.classList.contains('sr-only-select') || selectEl.dataset.enhancedSelect === '1' ||
                 selectEl.closest('[data-native-select]')) return;
-
-            // Pravougaoni listbox sa dva vidljiva reda i ugrađenim scrollbarom.
             selectEl.size = 2;
             selectEl.dataset.enhancedSelect = '1';
             selectEl.classList.add('ed-native-select');
             selectEl.setAttribute('role', 'listbox');
-            selectEl.setAttribute('aria-multiselectable', 'true');
-
+            if (selectEl.multiple) selectEl.setAttribute('aria-multiselectable', 'true');
             const syncPlaceholder = () => {
                 const placeholder = Array.from(selectEl.options).find(o => o.value === '');
+                if (!placeholder || !selectEl.multiple) return;
                 const hasSelection = Array.from(selectEl.options).some(o => o.value !== '' && o.selected);
-                if (placeholder) placeholder.selected = !hasSelection;
+                placeholder.selected = !hasSelection;
             };
-
             selectEl.addEventListener('change', syncPlaceholder, true);
-            new MutationObserver(() => {
-                syncPlaceholder();
-                selectEl.size = 2;
-            }).observe(selectEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected'] });
+            new MutationObserver(() => { syncPlaceholder(); selectEl.size = 2; })
+                .observe(selectEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected'] });
             syncPlaceholder();
         };
-
         document.querySelectorAll('select').forEach(enhance);
         new MutationObserver(records => records.forEach(record =>
             record.addedNodes.forEach(node => {
