@@ -872,6 +872,20 @@ app.post("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
     return res.status(500).json({ error: (createError?.message || "Креирање корисника није успело.") + hint });
   }
 
+   const { error: staffError } = await supabase
+    .from("school_staff")
+    .insert({
+      school_id: schoolId,
+      user_id: createdUser.id
+    });
+
+  if (staffError) {
+    await supabase.from("profiles").delete().eq("id", createdUser.id);
+    return res.status(500).json({
+      error: "Корисник није сачуван јер није могао да се повеже са школом (school_staff): " + staffError.message
+    });
+  }
+
   const assignmentRows = cleanAssignments.flatMap(item => item.subject_ids.map(subjectId => ({
     teacher_id: createdUser.id,
     school_id: schoolId,
@@ -883,6 +897,7 @@ app.post("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
 
   const { error: assignmentError } = await supabase.from("teacher_assignments").insert(assignmentRows);
   if (assignmentError) {
+    await supabase.from("school_staff").delete().eq("user_id", createdUser.id).eq("school_id", schoolId);
     await supabase.from("profiles").delete().eq("id", createdUser.id);
     return res.status(500).json({
       error: "Корисник није сачуван јер доделе нису могле да се упишу. Проверите структуру табеле teacher_assignments: " + assignmentError.message
@@ -894,12 +909,12 @@ app.post("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
       .from("classes").update({ homeroom_teacher_id: createdUser.id }).eq("id", homeroomClassId);
     if (homeroomError) {
       await supabase.from("teacher_assignments").delete().eq("teacher_id", createdUser.id);
+      await supabase.from("school_staff").delete().eq("user_id", createdUser.id).eq("school_id", schoolId);
       await supabase.from("profiles").delete().eq("id", createdUser.id);
       return res.status(500).json({ error: "Доделе су поништене јер старешинство није могло да се сачува: " + homeroomError.message });
     }
   }
 
-  invalidateAccessCaches();
   return res.status(201).json({ success: true, user: createdUser, assignments: assignmentRows.length });
 });
 
