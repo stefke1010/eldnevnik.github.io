@@ -106,62 +106,78 @@
 })();
 
 // ----------------------------------------------------------------------------
-// Brave pregledač: obavezno upozorenje ispod headera (posle prijave), bez zatvaranja.
-// navigator.brave postoji samo u Brave-u.
+// Provera pretraživača: upozorenje ispod headera (samo posle prijave, na stranicama
+// sa headerom). Podržani: Chrome, Edge (novi, Chromium), Brave, Opera - samo novije verzije.
+// NAPOMENA: user-agent se može lažirati, pa je ovo upozorenje za korisnika, a ne zaštita.
+// Zaštita je na serveru (sesije, prava, rate limit).
 // ----------------------------------------------------------------------------
 (function () {
-    const isBrave = Boolean(navigator.brave);
+    // Minimalne glavne verzije (menjaj po potrebi)
+    const MIN = { Chrome: 140, Edge: 140, Brave: 140, Opera: 122 };
 
-    function browserLabel() {
-        const m = (navigator.userAgent || '').match(/Chrome\/([\d.]+)/);
-        return m ? `Brave (Chrome ${m[1]})` : 'Brave';
+    async function detect() {
+        const ua = navigator.userAgent || '';
+        let m;
+        // Stari (EdgeHTML) Edge ima "Edge/18", novi Chromium Edge "Edg/", "EdgA/", "EdgiOS/"
+        if ((m = ua.match(/\bEdge\/(\d+)/))) return { name: 'Edge (стари)', version: +m[1], supported: false };
+        if ((m = ua.match(/\b(?:Edg|EdgA|EdgiOS)\/(\d+)/))) return build('Edge', +m[1]);
+        if ((m = ua.match(/\bOPR\/(\d+)/))) return build('Opera', +m[1]);
+        if (/SamsungBrowser|UCBrowser|YaBrowser|Vivaldi|Whale|Puffin|Firefox|FxiOS|MiuiBrowser|HeadlessChrome/i.test(ua)) {
+            return { name: 'Непознат прегледач', version: 0, supported: false };
+        }
+        if ((m = ua.match(/\b(?:Chrome|CriOS)\/(\d+)/))) {
+            let brave = false;
+            try { brave = Boolean(navigator.brave && (await navigator.brave.isBrave())); } catch (_) {}
+            return build(brave ? 'Brave' : 'Chrome', +m[1]);
+        }
+        return { name: 'Непознат прегледач', version: 0, supported: false };
     }
 
-    function buildWarning() {
-        const wrap = document.createElement('div');
-        wrap.id = 'brave-warning';
-        wrap.setAttribute('role', 'alert');
-        wrap.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:100000;overflow:auto;box-sizing:border-box;' +
-            'padding:20px 14px;background:#f7f4f2;font-family:"Segoe UI",Inter,Arial,Helvetica,sans-serif;';
+    function build(name, version) {
+        return { name, version, supported: version >= MIN[name] };
+    }
 
+    function buildWarning(info) {
+        const wrap = document.createElement('div');
+        wrap.id = 'browser-warning';
+        wrap.setAttribute('role', 'alert');
+        wrap.style.cssText = 'width:100%;box-sizing:border-box;padding:12px;background:#f7f4f2;' +
+            'font-family:"Segoe UI",Inter,Arial,Helvetica,sans-serif;position:relative;z-index:50;';
         const link = 'color:#8a1538;font-weight:700;text-decoration:underline;';
+        const label = info.version ? info.name + ' ' + info.version : info.name;
         wrap.innerHTML =
             '<div style="max-width:720px;margin:0 auto;background:#fff1ec;border:1px solid #f3b8a5;border-left:6px solid #e0533d;' +
-                'border-radius:8px;padding:20px 22px;box-sizing:border-box;color:#b3261e;display:flex;gap:16px;align-items:flex-start;">' +
-              '<div style="flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:#e0533d;display:flex;align-items:center;justify-content:center;">' +
-                '<svg viewBox="0 0 24 24" width="22" height="22" fill="#fff" aria-hidden="true"><path d="M11 6h2v8h-2V6Zm0 10h2v2h-2v-2Z"/></svg>' +
+                'border-radius:8px;padding:14px 16px;box-sizing:border-box;color:#b3261e;display:flex;gap:12px;align-items:flex-start;">' +
+              '<div style="flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:#e0533d;display:flex;align-items:center;justify-content:center;">' +
+                '<svg viewBox="0 0 24 24" width="20" height="20" fill="#fff" aria-hidden="true"><path d="M11 6h2v8h-2V6Zm0 10h2v2h-2v-2Z"/></svg>' +
               '</div>' +
-              '<div>' +
-                '<h2 style="margin:0 0 6px;font-size:20px;font-weight:600;">Важно упозорење</h2>' +
-                '<p style="margin:0;font-size:16px;line-height:1.55;"><strong>' + browserLabel() + '</strong> није званично подржан, па неке функције (нпр. пријава преко Google налога) можда неће радити. ' +
-                  'Препоручујемо ' +
-                  `<a href="https://www.google.com/chrome/" target="_blank" rel="noopener" style="${link}">Chrome</a>, ` +
-                  `<a href="https://www.mozilla.org/firefox/new/" target="_blank" rel="noopener" style="${link}">Firefox</a>, ` +
-                  `<a href="https://www.opera.com/download" target="_blank" rel="noopener" style="${link}">Opera</a> или ` +
-                  `<a href="https://www.microsoft.com/edge" target="_blank" rel="noopener" style="${link}">Edge</a>.</p>` +
+              '<div style="min-width:0;overflow-wrap:anywhere;">' +
+                '<h2 style="margin:0 0 6px;font-size:18px;font-weight:600;">Важно упозорење</h2>' +
+                '<p style="margin:0;font-size:15px;line-height:1.5;"><strong></strong> није подржан или је застарео, па не можемо да гарантујемо исправно функционисање есДневник система. ' +
+                  'Инсталирајте најновију верзију: ' +
+                  `<a href="https://www.google.com/chrome/" target="_blank" rel="noopener noreferrer" style="${link}">Chrome</a>, ` +
+                  `<a href="https://www.microsoft.com/edge" target="_blank" rel="noopener noreferrer" style="${link}">Edge</a>, ` +
+                  `<a href="https://brave.com/download/" target="_blank" rel="noopener noreferrer" style="${link}">Brave</a> или ` +
+                  `<a href="https://www.opera.com/download" target="_blank" rel="noopener noreferrer" style="${link}">Opera</a>.</p>` +
               '</div>' +
             '</div>';
+        wrap.querySelector('strong').textContent = '(' + label + ')';
         return wrap;
     }
 
-    function placeBelowHeader(el) {
+    async function show() {
         const header = document.querySelector('header.topbar');
-        el.style.top = (header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 0) + 'px';
-    }
-
-    function show() {
-        // Samo na stranicama sa headerom (posle prijave); na loginu se ne prikazuje
-        if (!isBrave || !document.querySelector('header.topbar') || document.getElementById('brave-warning')) return;
-        const el = buildWarning();
-        placeBelowHeader(el);
-        document.body.appendChild(el);
-        document.documentElement.style.overflow = 'hidden';
-        window.addEventListener('resize', () => placeBelowHeader(el));
+        // Samo posle prijave (stranice sa headerom); na loginu se ne prikazuje
+        if (!header || document.getElementById('browser-warning')) return;
+        const info = await detect();
+        if (info.supported) return;
+        const el = buildWarning(info);
+        header.insertAdjacentElement('afterend', el);
 
         // Ne može da se ukloni: ako se obriše iz stranice, odmah se vraća
         new MutationObserver(() => {
-            if (!document.getElementById('brave-warning')) document.body.appendChild(el);
-        }).observe(document.body, { childList: true });
+            if (!document.getElementById('browser-warning') && header.isConnected) header.insertAdjacentElement('afterend', el);
+        }).observe(document.body, { childList: true, subtree: true });
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show);

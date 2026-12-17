@@ -643,7 +643,7 @@ header.topbar {
 
 .ref-table .mini-icon-btn:hover {
     background: #f1f5f9;
-    border-color: #94a3b8;
+    border-color: #475569;
 }
 
 .ref-table .mini-icon-btn.danger {
@@ -665,7 +665,7 @@ header.topbar {
 }
 
 .act-teacher-sub {
-    color: #94a3b8;
+    color: #475569;
     font-size: 0.75rem;
     margin-top: 0.2rem;
 }
@@ -1373,7 +1373,7 @@ header.topbar {
 
 .dropdown-role {
   font-size: 12px;
-  color: #6b7280;
+  color: #334155;
 }
 
 .dropdown-item {
@@ -1555,7 +1555,7 @@ header.topbar {
   padding-top: 12px;
   border-top: 1px solid #e5e7eb;
   font-size: 12px;
-  color: #6b7280;
+  color: #334155;
 }
 
 /* Imenik (/gradebook/) */
@@ -1572,7 +1572,7 @@ header.topbar {
 
 .gradebook-subtitle {
   font-size: 12px;
-  color: #6b7280;
+  color: #334155;
 }
 
 .gradebook-grid {
@@ -1633,7 +1633,7 @@ header.topbar {
 
 .student-card-sub {
   font-size: 11px;
-  color: #9ca3af;
+  color: #475569;
 }
 
 /* Dnevnik (/workbook/) */
@@ -1678,7 +1678,7 @@ header.topbar {
 
 .week-card-sub {
   font-size: 11px;
-  color: #6b7280;
+  color: #334155;
   margin-top: 2px;
 }
 
@@ -1741,7 +1741,7 @@ header.topbar {
 
 .week-day-date {
   font-size: 11px;
-  color: #6b7280;
+  color: #334155;
 }
 
 .week-day-btn.active .week-day-date {
@@ -1778,7 +1778,7 @@ header.topbar {
 }
 
 .lessons-empty-state {
-  color: #6b7280;
+  color: #334155;
   font-size: 14px;
   text-align: center;
   padding: 36px 12px;
@@ -1829,7 +1829,7 @@ header.topbar {
   gap: 6px;
   margin-top: 2px;
   font-size: 12px;
-  color: #6b7280;
+  color: #334155;
 }
 
 .lesson-meta strong {
@@ -1928,7 +1928,7 @@ header.topbar {
 
 .multiselect-placeholder {
   font-size: 14px;
-  color: #6b7280;
+  color: #334155;
 }
 
 .multiselect-arrow {
@@ -2045,7 +2045,7 @@ header.topbar {
 }
 
 .student-tile.absent {
-  border-color: #9ca3af;
+  border-color: #475569;
   background-color: #e5e7eb;
   background-image: repeating-linear-gradient(
     -45deg,
@@ -3639,7 +3639,7 @@ header.topbar {
   transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease;
 }
 .ge-mood svg { display: block; width: 31px; height: 31px; }
-.ge-mood:hover { transform: translateY(-1px); background: #f8fafc; border-color: #94a3b8; }
+.ge-mood:hover { transform: translateY(-1px); background: #f8fafc; border-color: #475569; }
 .ge-mood[data-value="позитивна"].selected { color: #15803d; border: 2px solid #16a34a; background: #f0fdf4; }
 .ge-mood[data-value="неутрална"].selected { color: #475569; border: 2px solid #64748b; background: #f1f5f9; }
 .ge-mood[data-value="негативна"].selected { color: #dc2626; border: 2px solid #dc2626; background: #fef2f2; }
@@ -3661,7 +3661,7 @@ header.topbar {
   line-height: 1.5;
 }
 .ge-behavior-note { min-height: 72px; }
-.ge-student-note::placeholder { color: #94a3b8; }
+.ge-student-note::placeholder { color: #475569; }
 .ge-student-note:focus { outline: none; border-color: #426da7; box-shadow: 0 0 0 3px rgba(66,109,167,.12); }
 .ge-choice:focus-visible, .ge-mood:focus-visible { outline: 3px solid rgba(59,130,246,.28); outline-offset: 2px; }
 @media (max-width: 650px) {
@@ -3682,7 +3682,7 @@ header.topbar {
 .ed-select-box .multiselect-tags { flex:1; min-width:0; }
 .ed-select-box .multiselect-dropdown { max-height:220px; overflow-y:auto; }
 .ed-select-box .multiselect-option { cursor:pointer; }
-.ed-select-box .multiselect-option::after { content:'○'; float:right; color:#94a3b8; }
+.ed-select-box .multiselect-option::after { content:'○'; float:right; color:#475569; }
 .ed-select-box .multiselect-option.selected::after { content:'✓'; color:#0b2d6b; font-weight:700; }
 .ed-select-box .multiselect-tag { max-width:100%; }
 .ed-select-box .type-tag-remove { margin-left:3px; }
@@ -5155,3 +5155,28 @@ header.topbar .mobile-filters-btn {
   }
   .filters-wrapper { flex: 0 0 100%; order: 4; }
 }
+
+/* ============================================================================
+   ISPRAVKE: avatari se ne seku + jači kontrast (aplikacija nije bleda)
+   Mobilni header nije menjan.
+   ============================================================================ */
+.profile-circle,
+.dropdown-avatar,
+.student-card-avatar,
+.student-tile-avatar,
+.huge-profile-circle,
+.student-avatar-lg {
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center 20%; /* lice/glava ostaju u kadru */
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+/* Tamnije sive nijanse teksta (bilo preslabo na belom) */
+body { color: #0f172a; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+[style*="color:#475569"], [style*="color: #475569"],
+[style*="color:#475569"], [style*="color: #475569"] { color: #475569 !important; }
+[style*="color:#64748b"], [style*="color: #64748b"],
+[style*="color:#334155"], [style*="color: #334155"] { color: #334155 !important; }

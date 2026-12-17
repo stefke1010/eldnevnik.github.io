@@ -24,9 +24,13 @@ const supabase = createClient(
 // SESIJE (potpisani tokeni) — umesto slepog poverenja u "x-user-id" zaglavlje
 // ============================================================================
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 sati
-const SESSION_SECRET =
-  process.env.SESSION_SECRET ||
-  crypto.createHash("sha256").update("eldnevnik:" + process.env.SUPABASE_SERVICE_ROLE_KEY).digest("hex");
+// SESSION_SECRET MORA da bude zasebna, nasumična tajna (min. 32 znaka) u okruženju (Vercel env).
+// Ranije se izvodila iz service-role ključa, pa je ko ima taj ključ mogao da falsifikuje sesije.
+const SESSION_SECRET = process.env.SESSION_SECRET || "";
+if (SESSION_SECRET.length < 32) {
+  console.error("Nedostaje SESSION_SECRET (najmanje 32 znaka) u okruženju! Generiši: node -e \"console.log(require('crypto').randomBytes(48).toString('hex'))\"");
+  process.exit(1);
+}
 
 function signToken(userId) {
   const payload = Buffer.from(JSON.stringify({ uid: userId, exp: Date.now() + SESSION_TTL_MS })).toString("base64url");
@@ -83,6 +87,7 @@ try {
 app.disable("x-powered-by");
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
