@@ -297,6 +297,7 @@ const pages = {
   "/support": [path.join("support", "index.html"), "support.html"],
   "/reports": [path.join("reports", "index.html"), "reports.html"],
   "/certificates": [path.join("certificates", "index.html")],
+  "/control-table": [path.join("control-table", "index.html")],
   "/assesments/view": [path.join("assesments", "view", "index.html")],
   "/assesments/new": [path.join("assesments", "new", "index.html")],
   "/assesments/entry": [path.join("assesments", "entry", "index.html")]
