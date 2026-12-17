@@ -265,13 +265,13 @@
     // Изворни select остаје синхронизован ради постојећег кода и валидације.
     function setupContentSelects() {
         const enhance = (selectEl) => {
-            if (!selectEl || selectEl.multiple === undefined || selectEl.closest('.topbar') ||
+            // Menjamo samo select elemente koji su već predviđeni za višestruki izbor.
+            // Obične select kontrole (npr. vrsta ocene) moraju ostati single-select.
+            if (!selectEl || !selectEl.multiple || selectEl.closest('.topbar') ||
                 selectEl.classList.contains('sr-only-select') || selectEl.dataset.enhancedSelect === '1' ||
                 selectEl.closest('[data-native-select]')) return;
 
             // Pravougaoni listbox sa dva vidljiva reda i ugrađenim scrollbarom.
-            // Zadržava se višestruki izbor i sinhronizacija sa postojećim formama.
-            selectEl.multiple = true;
             selectEl.size = 2;
             selectEl.dataset.enhancedSelect = '1';
             selectEl.classList.add('ed-native-select');
