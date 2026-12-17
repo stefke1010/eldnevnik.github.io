@@ -861,6 +861,7 @@ app.post("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
 
   const assignmentRows = cleanAssignments.flatMap(item => item.subject_ids.map(subjectId => ({
     teacher_id: createdUser.id,
+    school_id: schoolId,
     class_id: item.class_id,
     subject_id: subjectId,
     is_active: true
