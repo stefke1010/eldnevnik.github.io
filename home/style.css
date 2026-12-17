@@ -4620,3 +4620,77 @@ header.topbar {
   }
   .sidebar-item.active svg { fill: #668fa5 !important; }
 }
+
+
+/* SIDEBAR — dovoljno širok da se nazivi ne seku, veće i pravilno poravnate stavke */
+@media (min-width: 769px) {
+  :root {
+    --sidebar-w: 270px;
+    --sidebar-w-collapsed: 64px;
+  }
+  .sidebar {
+    width: var(--sidebar-w) !important;
+    padding: 10px 0 16px !important;
+    background: #fff !important;
+  }
+  .sidebar-item {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 18px !important;
+    min-height: 62px !important;
+    padding: 12px 22px !important;
+    font-size: 18px !important;
+    line-height: 1.25 !important;
+    font-weight: 400 !important;
+    white-space: normal !important;
+    overflow: visible !important;
+  }
+  .sidebar-item span {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    opacity: 1;
+    overflow-wrap: anywhere !important;
+  }
+  .sidebar-item svg {
+    width: 28px !important;
+    height: 28px !important;
+    flex: 0 0 28px !important;
+    stroke-width: 1.8 !important;
+  }
+  .sidebar-item.active {
+    font-weight: 600 !important;
+  }
+  .sidebar-toggle {
+    min-height: 48px !important;
+    margin: 0 0 8px !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+    border-bottom: 1px solid #eef2f7 !important;
+  }
+  body.has-sidebar {
+    padding-left: var(--sidebar-w) !important;
+  }
+  body.has-sidebar > header.topbar {
+    margin-left: calc(-1 * var(--sidebar-w)) !important;
+  }
+  body.has-sidebar.sidebar-collapsed {
+    padding-left: var(--sidebar-w-collapsed) !important;
+  }
+  body.has-sidebar.sidebar-collapsed > header.topbar {
+    margin-left: calc(-1 * var(--sidebar-w-collapsed)) !important;
+  }
+  body.sidebar-collapsed .sidebar {
+    width: var(--sidebar-w-collapsed) !important;
+  }
+  body.sidebar-collapsed .sidebar-item {
+    justify-content: flex-start !important;
+    padding-left: 18px !important;
+    padding-right: 18px !important;
+    gap: 40px !important;
+  }
+  body.sidebar-collapsed .sidebar-item span {
+    opacity: 0 !important;
+  }
+}
