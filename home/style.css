@@ -4303,3 +4303,33 @@ header.topbar {
     max-height: 58px !important;
   }
 }
+
+
+/* FINAL HEADER TUNING: škola prati sadržaj, gradient teget ka svetloplavoj */
+@media (min-width: 769px) {
+  header.topbar,
+  body.has-sidebar > header.topbar {
+    background: linear-gradient(90deg, #123f62 0%, #16577e 48%, #2185b2 100%) !important;
+  }
+
+  header.topbar .filters-wrapper .group-item:nth-child(1) {
+    flex: 0 0 max-content !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: 260px !important;
+    padding-left: 18px !important;
+    padding-right: 12px !important;
+  }
+  header.topbar .filters-wrapper .group-item:nth-child(1) .custom-dropdown,
+  header.topbar .filters-wrapper .group-item:nth-child(1) .custom-dropdown-trigger {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 230px !important;
+  }
+  header.topbar .filters-wrapper .group-item:nth-child(1) .custom-dropdown-trigger > span:first-child {
+    max-width: 205px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+}
