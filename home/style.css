@@ -4333,3 +4333,41 @@ header.topbar {
     white-space: nowrap !important;
   }
 }
+
+
+/* DROPDOWN FIX: meni mora da izlazi iz headera, a ne da bude odsečen */
+@media (min-width: 769px) {
+  header.topbar {
+    position: relative !important;
+    z-index: 5000 !important;
+    overflow: visible !important;
+    background: linear-gradient(90deg, #123f62 0%, #165b84 48%, #2995c5 100%) !important;
+  }
+  header.topbar .filters-wrapper {
+    overflow: visible !important;
+    position: relative !important;
+    z-index: 5001 !important;
+  }
+  header.topbar .filters-wrapper .group-item {
+    overflow: visible !important;
+    position: relative !important;
+  }
+  header.topbar .custom-dropdown {
+    position: relative !important;
+    z-index: 5002 !important;
+  }
+  header.topbar .custom-dropdown.open {
+    z-index: 5004 !important;
+  }
+  header.topbar .custom-dropdown-menu {
+    position: absolute !important;
+    top: calc(100% + 5px) !important;
+    left: 0 !important;
+    z-index: 6000 !important;
+    max-height: min(340px, calc(100vh - 100px)) !important;
+    overflow-y: auto !important;
+  }
+  header.topbar .filters-wrapper .group-item:nth-child(1) {
+    overflow: visible !important;
+  }
+}
