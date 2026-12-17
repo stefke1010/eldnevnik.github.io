@@ -11,22 +11,68 @@
   <link rel="stylesheet" href="/login/login.css">
 </head>
 <body>
-  <form class="loginForm" onsubmit="return false;">
-    <a href="/login" class="brand"><img src="https://eldnevnik.mojbg.rs/logo-header.png" alt="elDnevnik logo" referrerpolicy="no-referrer"></a>
+  <form class="loginForm" id="loginForm" onsubmit="return false;">
+    <a href="/login" class="brand">
+      <img src="https://eldnevnik.mojbg.rs/logo-header.png" alt="elDnevnik logo" referrerpolicy="no-referrer">
+    </a>
 
-    <button type="button" class="sso-btn" id="ssoBtn">
-      <i class="fa-solid fa-at" aria-hidden="true"></i>
-      <span>ПРИЈАВА ПУТЕМ IDP.LICNI.SITE</span>
-    </button>
+    <!-- Korak 1: korisničko ime + lozinka -->
+    <div id="stepPassword" class="step active">
+      <h1 class="login-title">Пријава</h1>
+
+      <div class="form-group">
+        <label class="form-label" for="username">Корисничко име</label>
+        <input class="form-control" type="text" id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Лозинка</label>
+        <input class="form-control" type="password" id="password" name="password" autocomplete="current-password" required>
+      </div>
+
+      <button type="submit" class="btn" id="loginBtn">
+        <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
+        <span>Пријави се</span>
+      </button>
+
+      <div class="login-divider">или</div>
+
+      <button type="button" class="sso-btn" id="ssoBtn">
+        <i class="fa-solid fa-at" aria-hidden="true"></i>
+        <span>ПРИЈАВА ПУТЕМ IDP.LICNI.SITE</span>
+      </button>
+    </div>
+
+    <!-- Korak 2: 2FA kod -->
+    <div id="stepOtp" class="step">
+      <h1 class="login-title">Двофакторска аутентификација</h1>
+      <p class="login-hint" style="margin-top:0;margin-bottom:1rem;">
+        Унесите 6-цифрени код из апликације за аутентификацију
+        (Google Authenticator, Authy, Microsoft Authenticator…).
+      </p>
+
+      <div class="form-group">
+        <label class="form-label" for="otpCode">Код</label>
+        <input class="form-control form-control-lg" type="text" id="otpCode" name="otp" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="••••••">
+      </div>
+
+      <div class="otp-actions">
+        <button type="submit" class="btn" id="otpBtn">
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+          <span>Потврди код</span>
+        </button>
+        <button type="button" class="btn btn-secondary" id="backToPasswordBtn">
+          Назад на пријаву
+        </button>
+      </div>
+    </div>
 
     <p id="loginError" class="login-error"></p>
-    
   </form>
 
   <script>
-
     const teme = [
-      { slika: "/pozadina1.jpg",  boja: "#1d5fa3", hover: "#0f2942" },
+      { slika: "/pozadina1.jpg",  boja: "#194872", hover: "#0f2f4d" },
       { slika: "/pozadina2.jpg",  boja: "#2563eb", hover: "#1e3a8a" },
       { slika: "/pozadina3.jpg",  boja: "#0284c7", hover: "#0c4a6e" },
       { slika: "/pozadina4.jpg",  boja: "#0d9488", hover: "#134e4a" },
@@ -44,11 +90,89 @@
     document.documentElement.style.setProperty("--btn-hover", izabrana.hover);
 
     const loginError = document.getElementById("loginError");
+    const stepPassword = document.getElementById("stepPassword");
+    const stepOtp = document.getElementById("stepOtp");
+    const loginBtn = document.getElementById("loginBtn");
+    const otpBtn = document.getElementById("otpBtn");
+    const usernameInput = document.getElementById("username");
+    const passwordInput = document.getElementById("password");
+    const otpInput = document.getElementById("otpCode");
 
-    // Већ пријављен корисник иде директно на почетну
+    let pending2faToken = "";
+
     if (ELDNEVNIK_API.getSession().user && ELDNEVNIK_API.getToken()) {
       window.location.replace("/home");
     }
+
+    function showStep(step) {
+      stepPassword.classList.toggle("active", step === "password");
+      stepOtp.classList.toggle("active", step === "otp");
+      loginError.textContent = "";
+      if (step === "otp") {
+        otpInput.value = "";
+        setTimeout(() => otpInput.focus(), 50);
+      } else {
+        pending2faToken = "";
+        setTimeout(() => usernameInput.focus(), 50);
+      }
+    }
+
+    function setBusy(btn, busy) {
+      btn.disabled = busy;
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.textContent = "";
+
+      // OTP korak
+      if (stepOtp.classList.contains("active")) {
+        const code = String(otpInput.value || "").replace(/\s+/g, "");
+        if (!/^\d{6}$/.test(code)) {
+          loginError.textContent = "Унесите исправан 6-цифрени код.";
+          return;
+        }
+        setBusy(otpBtn, true);
+        try {
+          await ELDNEVNIK_API.verify2fa(pending2faToken, code);
+          window.location.replace("/home");
+        } catch (err) {
+          loginError.textContent = err?.message || "Неисправан код.";
+          setBusy(otpBtn, false);
+          otpInput.select();
+        }
+        return;
+      }
+
+      // Password korak
+      const username = String(usernameInput.value || "").trim();
+      const password = String(passwordInput.value || "");
+      if (!username || !password) {
+        loginError.textContent = "Унесите корисничко име и лозинку.";
+        return;
+      }
+
+      setBusy(loginBtn, true);
+      try {
+        const data = await ELDNEVNIK_API.login(username, password);
+        if (data && data.requires2fa && data.tempToken) {
+          pending2faToken = data.tempToken;
+          showStep("otp");
+          setBusy(loginBtn, false);
+          return;
+        }
+        window.location.replace("/home");
+      } catch (err) {
+        loginError.textContent = err?.message || "Пријава није успела.";
+        setBusy(loginBtn, false);
+      }
+    });
+
+    document.getElementById("backToPasswordBtn").addEventListener("click", () => {
+      showStep("password");
+      setBusy(loginBtn, false);
+      setBusy(otpBtn, false);
+    });
 
     document.getElementById("ssoBtn").addEventListener("click", async (e) => {
       e.target.disabled = true;
@@ -59,6 +183,11 @@
         loginError.textContent = err?.message || "Пријава није доступна.";
         e.target.disabled = false;
       }
+    });
+
+    // Samo cifre u OTP polju
+    otpInput.addEventListener("input", () => {
+      otpInput.value = otpInput.value.replace(/\D/g, "").slice(0, 6);
     });
   </script>
 </body>
