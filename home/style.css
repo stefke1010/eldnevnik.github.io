@@ -5103,3 +5103,10 @@ header.topbar {
     z-index: 1500 !important;
   }
 }
+
+
+/* HEADER TYPOGRAPHY — bez bold teksta, bez menjanja veličina i rasporeda */
+header.topbar,
+header.topbar * {
+  font-weight: 400 !important;
+}
