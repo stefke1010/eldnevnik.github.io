@@ -4991,3 +4991,70 @@ header.topbar {
     height: 34px !important; object-fit: cover !important; object-position: left center !important;
   }
 }
+
+
+/* HEADER FIX: normalna debljina teksta i ceo profil bez odsecanja */
+@media (min-width: 769px) {
+  header.topbar,
+  body.has-sidebar > header.topbar {
+    min-width: 0 !important;
+    width: 100% !important;
+    overflow: visible !important;
+    gap: 10px !important;
+  }
+
+  header.topbar .group-item label,
+  header.topbar .user-role,
+  header.topbar .user-name,
+  header.topbar .custom-dropdown-trigger,
+  header.topbar .custom-dropdown-label {
+    font-weight: 400 !important;
+  }
+
+  header.topbar .user-profile {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    min-width: max-content !important;
+    width: auto !important;
+    margin-left: auto !important;
+    padding: 0 12px 0 8px !important;
+    gap: 10px !important;
+    align-items: center !important;
+    overflow: visible !important;
+  }
+
+  header.topbar .user-info {
+    display: flex !important;
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    max-width: 190px !important;
+    overflow: hidden !important;
+    align-items: flex-end !important;
+  }
+
+  header.topbar .user-role,
+  header.topbar .user-name {
+    display: block !important;
+    max-width: 190px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-weight: 400 !important;
+  }
+
+  header.topbar .profile-circle {
+    flex: 0 0 38px !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    margin: 0 !important;
+  }
+
+  header.topbar .profile-dropdown {
+    right: 8px !important;
+    left: auto !important;
+    max-width: min(320px, calc(100vw - 24px)) !important;
+    z-index: 1500 !important;
+  }
+}
