@@ -1,1 +1,502 @@
-PLACEHOLDER
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мој профил - elDnevnik</title>
+    <link rel="icon" href="/login/favicon.ico">
+    <link rel="stylesheet" href="/home/style.css">
+    <script src="../api.js"></script>
+    <script src="../common.js"></script>
+    <script src="../layout.js"></script>
+    <style>
+        .profile-layout { display: grid; grid-template-columns: 270px 1fr; gap: 1.25rem; align-items: start; background: #f8fafc; color: #1e293b; border-radius: 8px; padding: 1.25rem; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); }
+        .profile-sidebar { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1.35rem 1rem; text-align: center; }
+        .profile-avatar-wrap { position: relative; width: 136px; height: 136px; margin: 0 auto 0.85rem; }
+        .profile-avatar-lg { width: 136px; height: 136px; border-radius: 50%; background: #9bd2f2 center/cover no-repeat; display: flex; align-items: center; justify-content: center; color: #002664; font-size: 2.25rem; font-weight: 700; border: 3px solid #e2e8f0; }
+        .profile-avatar-badge { position: absolute; right: 2px; bottom: 2px; width: 34px; height: 34px; border-radius: 50%; background: #002664; color: #ffffff; border: 2px solid #ffffff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+        .profile-sidebar-name { font-size: 1.18rem; font-weight: 600; color: #1e293b; margin-bottom: 0.3rem; word-break: break-word; }
+        .profile-sidebar-role { display: inline-block; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: #002664; background: #e0f2fe; border: 1px solid #bae6fd; border-radius: 999px; padding: 0.22rem 0.7rem; }
+        .profile-main-panel { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1.25rem 1.35rem; }
+        .profile-section { margin-bottom: 1.65rem; }
+        .profile-section:last-child { margin-bottom: 0; }
+        .profile-section-heading { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: #002664; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.45rem; margin-bottom: 0.9rem; }
+        .info-rows-list { display: flex; flex-direction: column; gap: 0.65rem; }
+        .info-row-box { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.65rem 0.85rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; flex-wrap: wrap; }
+        .info-row-label { font-size: 0.84rem; font-weight: 600; color: #475569; min-width: 145px; }
+        .info-row-value-wrap { display: flex; align-items: center; gap: 0.5rem; flex: 1; justify-content: flex-end; flex-wrap: wrap; }
+        .info-row-value { font-size: 0.9rem; font-weight: 600; color: #0f172a; }
+        .info-row-muted { font-size: 0.85rem; font-style: italic; color: #64748b; }
+        .security-stack { display: flex; flex-direction: column; gap: 0.85rem; }
+        .security-card-row { padding: 0.8rem 0.95rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; }
+        .security-label-title { font-size: 0.92rem; font-weight: 700; color: #1e293b; margin-bottom: 0.45rem; }
+        .security-subtext { font-size: 0.82rem; color: #64748b; margin-bottom: 0.55rem; }
+        .btn-navy { background: #002664; color: #ffffff; border: 1px solid #001b47; border-radius: 4px; padding: 0.48rem 0.85rem; font-size: 0.84rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem; }
+        .btn-light-outline { background: #ffffff; color: #334155; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0.42rem 0.75rem; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+        .status-pill-off { font-size: 0.76rem; font-weight: 600; color: #475569; background: #e2e8f0; border-radius: 999px; padding: 0.16rem 0.55rem; }
+        .status-pill-on { font-size: 0.76rem; font-weight: 600; color: #15803d; background: #dcfce7; border: 1px solid #86efac; border-radius: 999px; padding: 0.16rem 0.55rem; }
+        .other-options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+        .other-option-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; padding: 0.85rem 0.95rem; }
+        .other-option-title { font-size: 0.9rem; font-weight: 700; color: #1e293b; margin-bottom: 0.5rem; }
+        .choice-pills-row { display: flex; gap: 0.45rem; margin-bottom: 0.55rem; flex-wrap: wrap; }
+        .choice-pill-btn { padding: 0.42rem 0.75rem; border-radius: 4px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; font-size: 0.83rem; font-weight: 600; cursor: pointer; }
+        .choice-pill-btn.active { background: #002664; color: #ffffff; border-color: #002664; }
+        .live-preview-text { font-size: 0.8rem; color: #475569; }
+        .inline-edit-input { padding: 0.36rem 0.55rem; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 0.85rem; min-width: 210px; }
+        .profile-feedback { margin-top: 0.85rem; padding: 0.55rem 0.8rem; border-radius: 4px; font-size: 0.84rem; font-weight: 600; display: none; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+        .ref-modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); opacity: 0; visibility: hidden; display: flex; align-items: center; justify-content: center; z-index: 300; padding: 1rem; transition: opacity 0.18s ease, visibility 0.18s ease; }
+        .ref-modal-backdrop.open, .ref-modal-backdrop.active { opacity: 1; visibility: visible; }
+        .ref-modal-card { width: 100%; max-width: 480px; background: #ffffff; color: #111827; overflow: hidden; box-shadow: 0 18px 45px rgba(0, 0, 0, 0.38); }
+        .ref-modal-banner { background: #002664; color: #ffffff; padding: 0.9rem 1.25rem; display: flex; align-items: center; justify-content: space-between; }
+        .ref-modal-title { font-size: 1rem; font-weight: 700; }
+        .ref-modal-close { background: transparent; border: none; color: #ffffff; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+        .ref-modal-body { padding: 1.15rem 1.25rem; }
+        .ref-label { display: block; font-size: 0.86rem; color: #334155; margin-bottom: 0.35rem; font-weight: 600; }
+        .ref-input { width: 100%; padding: 0.55rem 0.7rem; border: 1px solid #cbd5e1; border-radius: 2px; font-size: 0.9rem; }
+        .ref-modal-footer { display: flex; justify-content: flex-end; gap: 0.6rem; padding: 0.85rem 1.25rem 1.15rem; border-top: 1px solid #e2e8f0; }
+        .ref-cancel-btn { background: #ffffff; color: #111827; border: 1px solid #cbd5e1; border-radius: 2px; padding: 0.52rem 1rem; font-size: 0.86rem; font-weight: 500; cursor: pointer; }
+        .ref-save-btn { background: #002664; color: #ffffff; border: 1px solid #001b47; border-radius: 2px; padding: 0.52rem 1rem; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
+        @media (max-width: 900px) { .profile-layout, .other-options-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="loader-overlay active" id="page-loader"><span class="loader" role="status" aria-label="Учитавање"></span></div>
+
+    <header class="topbar">
+        <div class="group-item logo-group">
+            <h3 class="logo"><a href="/home">elDnevnik</a></h3>
+        </div>
+
+        <div class="mobile-controls">
+            <button type="button" class="mobile-filters-btn" id="mobile-filters-toggle" aria-expanded="false" aria-controls="filters-panel">
+                Избор података
+            </button>
+        </div>
+
+        <div class="filters-wrapper" id="filters-panel">
+            <div class="group-item">
+                <label for="school">Школа</label>
+                <div class="custom-dropdown" data-for="school">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="school" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="year">Година</label>
+                <div class="custom-dropdown" data-for="year">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="year" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="class">Одељење</label>
+                <div class="custom-dropdown" data-for="class">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="class" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+
+            <div class="group-item">
+                <label for="subject">Предмет</label>
+                <div class="custom-dropdown" data-for="subject">
+                    <button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button>
+                    <div class="custom-dropdown-menu"></div>
+                </div>
+                <select id="subject" class="sr-only-select"><option value="">Одаберите</option></select>
+            </div>
+        </div>
+
+        <div class="user-profile">
+            <div class="user-info">
+                <span class="user-role" id="user-role">НАСТАВНИК</span>
+                <span class="user-name" id="user-fullname">Име Презиме</span>
+            </div>
+            <div class="profile-circle" id="profile-trigger" title="Профил"></div>
+            <div class="profile-dropdown" id="profile-menu">
+                <div class="dropdown-header">
+                    <div class="dropdown-avatar" id="dropdown-avatar"></div>
+                    <div class="dropdown-user-details">
+                        <span class="dropdown-name" id="dropdown-fullname">Име Презиме</span>
+                        <span class="dropdown-role" id="dropdown-role">Наставник</span>
+                    </div>
+                </div>
+                <a href="/profile" class="dropdown-item">Мој профил</a>
+                <a href="/support" class="dropdown-item">Подршка</a>
+                <a href="/logout" class="dropdown-item logout">Одјави се</a>
+            </div>
+        </div>
+    </header>
+
+    <nav class="subnav" aria-label="Главна навигација">
+        <div class="subnav-inner">
+            <a href="/home" class="subnav-link">Почетна</a>
+            <a href="/dnevnik" class="subnav-link">Дневник</a>
+            <a href="/gradebook" class="subnav-link">Именик</a>
+            <a href="/settings" class="subnav-link">Подешавања</a>
+        </div>
+    </nav>
+
+    <main class="main-container">
+        <div class="profile-layout">
+            <aside class="profile-sidebar">
+                <div class="profile-avatar-wrap">
+                    <div class="profile-avatar-lg" id="main-profile-avatar">EL</div>
+                    <button type="button" class="profile-avatar-badge" id="open-avatar-btn" title="Промени профилну слику">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                            <circle cx="12" cy="13" r="4"></circle>
+                        </svg>
+                    </button>
+                </div>
+                <div class="profile-sidebar-name" id="sidebar-full-name">Корисник</div>
+                <div class="profile-sidebar-role" id="sidebar-role">Наставник</div>
+            </aside>
+
+            <section class="profile-main-panel">
+                <div class="profile-section">
+                    <div class="profile-section-heading">Општи подаци</div>
+                    <div class="info-rows-list">
+                        <div class="info-row-box">
+                            <span class="info-row-label">ЈМБГ</span>
+                            <div class="info-row-value-wrap">
+                                <span class="info-row-muted" id="jmbg-display">Није унет</span>
+                                <button type="button" class="btn-light-outline" id="toggle-jmbg-btn" style="display:none;">Прикажи</button>
+                            </div>
+                        </div>
+                        <div class="info-row-box">
+                            <span class="info-row-label">Имејл адреса</span>
+                            <div class="info-row-value-wrap"><span class="info-row-muted" id="email-display">Није додата</span></div>
+                        </div>
+                        <div class="info-row-box">
+                            <span class="info-row-label">Корисничко име</span>
+                            <div class="info-row-value-wrap"><span class="info-row-value" id="username-display">korisnik</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="profile-section">
+                    <div class="profile-section-heading">Безбедност</div>
+                    <div class="security-stack">
+                        <div class="security-card-row">
+                            <div class="security-label-title">Лозинка:</div>
+                            <button type="button" class="btn-navy" id="open-reset-password-btn">Ресет лозинке</button>
+                        </div>
+                        <div class="security-card-row" id="twofa-card">
+                            <div class="security-label-title">Двофакторска аутентификација (2FA)</div>
+                            <div class="security-subtext">Статус: <span id="twofa-status-pill" class="status-pill-off">Провера…</span></div>
+                            <div id="twofa-actions" style="margin-top:0.55rem;display:flex;gap:0.5rem;flex-wrap:wrap;"></div>
+                            <div id="twofa-setup-panel" style="display:none;margin-top:0.85rem;padding:0.85rem;background:#fff;border:1px solid #e2e8f0;border-radius:4px;text-align:left;">
+                                <p style="font-size:0.84rem;color:#334155;margin:0 0 0.65rem;">1. Инсталирајте апликацију (Google Authenticator, Authy, Microsoft Authenticator).</p>
+                                <p style="font-size:0.84rem;color:#334155;margin:0 0 0.65rem;">2. Скенирајте QR код или унесите кључ ручно:</p>
+                                <div style="text-align:center;margin:0.75rem 0;">
+                                    <img id="twofa-qr" alt="QR код" width="180" height="180" style="border:1px solid #e2e8f0;border-radius:4px;background:#fff;">
+                                </div>
+                                <div style="font-family:monospace;font-size:0.9rem;background:#f1f5f9;padding:0.5rem 0.7rem;border-radius:4px;word-break:break-all;margin-bottom:0.75rem;" id="twofa-secret-text"></div>
+                                <label class="ref-label" for="twofa-confirm-code">3. Унесите 6-цифрени код из апликације</label>
+                                <input type="text" class="ref-input" id="twofa-confirm-code" inputmode="numeric" maxlength="6" placeholder="123456" style="margin-bottom:0.65rem;">
+                                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                                    <button type="button" class="btn-navy" id="twofa-confirm-btn">Активирај 2FA</button>
+                                    <button type="button" class="btn-light-outline" id="twofa-cancel-setup-btn">Одустани</button>
+                                </div>
+                            </div>
+                            <div id="twofa-disable-panel" style="display:none;margin-top:0.85rem;padding:0.85rem;background:#fff;border:1px solid #e2e8f0;border-radius:4px;text-align:left;">
+                                <p style="font-size:0.84rem;color:#334155;margin:0 0 0.65rem;">За искључивање 2FA унесите лозинку и тренутни код из апликације.</p>
+                                <label class="ref-label" for="twofa-disable-pass">Лозинка</label>
+                                <input type="password" class="ref-input" id="twofa-disable-pass" style="margin-bottom:0.55rem;">
+                                <label class="ref-label" for="twofa-disable-code">2FA код</label>
+                                <input type="text" class="ref-input" id="twofa-disable-code" inputmode="numeric" maxlength="6" placeholder="123456" style="margin-bottom:0.65rem;">
+                                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                                    <button type="button" class="btn-navy" id="twofa-disable-btn" style="background:#b91c1c;border-color:#991b1b;">Искључи 2FA</button>
+                                    <button type="button" class="btn-light-outline" id="twofa-cancel-disable-btn">Одустани</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="profile-section">
+                    <div class="profile-section-heading">Остало</div>
+                    <div class="other-options-grid">
+                        <div class="other-option-card">
+                            <div class="other-option-title">Приказ мог имена и презимена свуда</div>
+                            <div class="choice-pills-row" id="self-order-pills">
+                                <button type="button" class="choice-pill-btn active" data-order="first_last">Прво име</button>
+                                <button type="button" class="choice-pill-btn" data-order="last_first">Прво презиме</button>
+                            </div>
+                            <div class="live-preview-text">Пример: <strong id="self-order-preview">Корисник</strong></div>
+                        </div>
+                        <div class="other-option-card">
+                            <div class="other-option-title">Приказ имена и презимена за ученике свуда</div>
+                            <div class="choice-pills-row" id="students-order-pills">
+                                <button type="button" class="choice-pill-btn active" data-order="first_last">Прво име</button>
+                                <button type="button" class="choice-pill-btn" data-order="last_first">Прво презиме</button>
+                            </div>
+                            <div class="live-preview-text">Пример: <strong id="students-order-preview">Марко Марковић</strong></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="profile-feedback" id="profile-feedback"></div>
+            </section>
+        </div>
+        <footer class="system-footer"><span>Школска 2026/2027. година • Мој профил</span></footer>
+    </main>
+
+    <div class="ref-modal-backdrop" id="password-modal">
+        <div class="ref-modal-card">
+            <div class="ref-modal-banner"><div class="ref-modal-title">Ресет лозинке</div><button type="button" class="ref-modal-close" data-close="password-modal">&times;</button></div>
+            <div class="ref-modal-body">
+                <div class="ref-field-group"><label class="ref-label" for="current-pass-input">Тренутна лозинка</label><input type="password" class="ref-input" id="current-pass-input"></div>
+                <div class="ref-field-group"><label class="ref-label" for="new-pass-input">Нова лозинка</label><input type="password" class="ref-input" id="new-pass-input"></div>
+                <div class="ref-field-group"><label class="ref-label" for="confirm-pass-input">Потврдите нову лозинку</label><input type="password" class="ref-input" id="confirm-pass-input"></div>
+            </div>
+            <div class="ref-modal-footer"><button type="button" class="ref-cancel-btn" data-close="password-modal">Одустани</button><button type="button" class="ref-save-btn" id="confirm-password-btn">Сачувај лозинку</button></div>
+        </div>
+    </div>
+
+    <div class="ref-modal-backdrop" id="avatar-modal">
+        <div class="ref-modal-card">
+            <div class="ref-modal-banner"><div class="ref-modal-title">Профилна слика</div><button type="button" class="ref-modal-close" data-close="avatar-modal">&times;</button></div>
+            <div class="ref-modal-body">
+                <div class="ref-field-group"><label class="ref-label" for="avatar-file-input">Изабери слику са рачунара</label><input type="file" class="ref-input" id="avatar-file-input" accept="image/*"></div>
+                <p class="security-subtext">Препорука: квадратна слика, најмање 200×200 px.</p>
+            </div>
+            <div class="ref-modal-footer"><button type="button" class="ref-cancel-btn" data-close="avatar-modal">Одустани</button><button type="button" class="ref-save-btn" id="confirm-avatar-btn">Сачувај слику</button></div>
+        </div>
+    </div>
+
+    <script>
+        let jmbgVisible = false;
+        let tempAvatarUrl = '';
+        let user = null;
+
+        const L = ELDNEVNIK_LAYOUT;
+        const $ = (id) => document.getElementById(id);
+
+        function showFeedback(msg, isError = false) {
+            const box = $('profile-feedback');
+            if (!box) return;
+            box.textContent = msg;
+            box.style.display = 'block';
+            box.style.background = isError ? '#fee2e2' : '';
+            box.style.color = isError ? '#b91c1c' : '';
+            box.style.borderColor = isError ? '#fecaca' : '';
+        }
+
+        function openModal(id) {
+            const el = $(id);
+            if (el) el.classList.add('open');
+        }
+        function closeModal(id) {
+            const el = $(id);
+            if (el) el.classList.remove('open');
+        }
+
+        document.querySelectorAll('[data-close]').forEach((btn) => {
+            btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close')));
+        });
+
+        function renderProfileUI() {
+            if (!user) return;
+            const name = user.full_name || user.username || 'Корисник';
+            const role = user.role || 'Наставник';
+            const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || 'EL';
+
+            $('sidebar-full-name').textContent = name;
+            $('sidebar-role').textContent = role;
+            $('username-display').textContent = user.username || '—';
+
+            const av = $('main-profile-avatar');
+            if (user.avatar_url) {
+                av.style.backgroundImage = `url(${user.avatar_url})`;
+                av.textContent = '';
+            } else {
+                av.style.backgroundImage = '';
+                av.textContent = initials;
+            }
+
+            if (user.email) {
+                $('email-display').textContent = user.email;
+                $('email-display').className = 'info-row-value';
+            }
+            if (user.jmbg) {
+                $('jmbg-display').textContent = '•••••••••••••';
+                $('jmbg-display').className = 'info-row-value';
+                $('toggle-jmbg-btn').style.display = '';
+            }
+
+            if (typeof L !== 'undefined' && L.applyUserChrome) L.applyUserChrome(user);
+            if (typeof L !== 'undefined' && L.hideLoader) L.hideLoader();
+            else {
+                const loader = $('page-loader');
+                if (loader) loader.classList.remove('active');
+            }
+        }
+
+        $('toggle-jmbg-btn')?.addEventListener('click', () => {
+            jmbgVisible = !jmbgVisible;
+            $('jmbg-display').textContent = jmbgVisible ? (user.jmbg || '—') : '•••••••••••••';
+            $('toggle-jmbg-btn').textContent = jmbgVisible ? 'Сакриј' : 'Прикажи';
+        });
+
+        $('open-reset-password-btn')?.addEventListener('click', () => openModal('password-modal'));
+        $('open-avatar-btn')?.addEventListener('click', () => openModal('avatar-modal'));
+
+        $('confirm-password-btn')?.addEventListener('click', async () => {
+            const cur = $('current-pass-input').value;
+            const neu = $('new-pass-input').value;
+            const conf = $('confirm-pass-input').value;
+            if (!cur || !neu) return showFeedback('Попуните сва поља.', true);
+            if (neu !== conf) return showFeedback('Нове лозинке се не поклапају.', true);
+            try {
+                await ELDNEVNIK_API.changePassword(cur, neu);
+                closeModal('password-modal');
+                showFeedback('Лозинка је промењена.');
+            } catch (err) {
+                showFeedback(err.message || 'Промена лозинке није успела.', true);
+            }
+        });
+
+        $('confirm-avatar-btn')?.addEventListener('click', async () => {
+            const file = $('avatar-file-input').files?.[0];
+            if (!file) return showFeedback('Изаберите слику.', true);
+            try {
+                const dataUrl = await ELDNEVNIK_API.resizeImageFile(file);
+                await ELDNEVNIK_API.updateProfile({ avatar_url: dataUrl });
+                user = { ...user, avatar_url: dataUrl };
+                renderProfileUI();
+                closeModal('avatar-modal');
+                showFeedback('Профилна слика је сачувана.');
+            } catch (err) {
+                showFeedback(err.message || 'Слика није сачувана.', true);
+            }
+        });
+
+        function bindOrderPills(containerId, storageKey, message) {
+            const box = $(containerId);
+            if (!box) return;
+            box.querySelectorAll('.choice-pill-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    box.querySelectorAll('.choice-pill-btn').forEach((b) => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    try { localStorage.setItem(storageKey, btn.dataset.order); } catch (_) {}
+                    showFeedback(message);
+                });
+            });
+        }
+        bindOrderPills('self-order-pills', 'selfNameOrder', 'Подешавање приказа твог имена и презимена је сачувано.');
+        bindOrderPills('students-order-pills', 'studentsNameOrder', 'Подешавање приказа ученика је сачувано.');
+
+        async function refreshTwoFaStatus() {
+            const pill = $('twofa-status-pill');
+            const actions = $('twofa-actions');
+            if (!pill || !actions) return;
+            actions.innerHTML = '';
+            $('twofa-setup-panel').style.display = 'none';
+            $('twofa-disable-panel').style.display = 'none';
+            try {
+                const st = await ELDNEVNIK_API.get2faStatus();
+                if (!st.available) {
+                    pill.className = 'status-pill-off';
+                    pill.textContent = 'Није доступно (потребна миграција / deploy)';
+                    actions.innerHTML = '<span class="security-subtext">Покрените SQL миграцију (totp колоне) и deploy server.js са 2FA рутама.</span>';
+                    return;
+                }
+                if (st.enabled) {
+                    pill.className = 'status-pill-on';
+                    pill.textContent = 'Укључено';
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'btn-light-outline';
+                    btn.textContent = 'Искључи 2FA';
+                    btn.onclick = () => { $('twofa-disable-panel').style.display = 'block'; };
+                    actions.appendChild(btn);
+                } else {
+                    pill.className = 'status-pill-off';
+                    pill.textContent = 'Искључено';
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'btn-navy';
+                    btn.textContent = 'Укључи 2FA';
+                    btn.onclick = startTwoFaSetup;
+                    actions.appendChild(btn);
+                }
+            } catch (err) {
+                pill.className = 'status-pill-off';
+                pill.textContent = 'Није доступно';
+                actions.innerHTML = '<span class="security-subtext">' + (err.message || 'API за 2FA није доступан на серверу.') + '</span>';
+            }
+        }
+
+        async function startTwoFaSetup() {
+            try {
+                const data = await ELDNEVNIK_API.setup2fa();
+                $('twofa-secret-text').textContent = data.secret;
+                $('twofa-qr').src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(data.otpauth);
+                $('twofa-confirm-code').value = '';
+                $('twofa-setup-panel').style.display = 'block';
+                $('twofa-disable-panel').style.display = 'none';
+            } catch (err) {
+                showFeedback(err.message || 'Подешавање 2FA није успело.', true);
+            }
+        }
+
+        $('twofa-confirm-btn')?.addEventListener('click', async () => {
+            const code = String($('twofa-confirm-code').value || '').replace(/\s+/g, '');
+            if (!/^\d{6}$/.test(code)) {
+                showFeedback('Унесите исправан 6-цифрени код.', true);
+                return;
+            }
+            try {
+                await ELDNEVNIK_API.confirm2fa(code);
+                showFeedback('2FA је успешно активирана.');
+                await refreshTwoFaStatus();
+            } catch (err) {
+                showFeedback(err.message || 'Потврда није успела.', true);
+            }
+        });
+
+        $('twofa-cancel-setup-btn')?.addEventListener('click', () => {
+            $('twofa-setup-panel').style.display = 'none';
+        });
+
+        $('twofa-disable-btn')?.addEventListener('click', async () => {
+            const password = $('twofa-disable-pass').value || '';
+            const code = String($('twofa-disable-code').value || '').replace(/\s+/g, '');
+            if (!password || !/^\d{6}$/.test(code)) {
+                showFeedback('Унесите лозинку и 6-цифрени код.', true);
+                return;
+            }
+            try {
+                await ELDNEVNIK_API.disable2fa(password, code);
+                showFeedback('2FA је искључена.');
+                $('twofa-disable-pass').value = '';
+                $('twofa-disable-code').value = '';
+                await refreshTwoFaStatus();
+            } catch (err) {
+                showFeedback(err.message || 'Искључивање није успело.', true);
+            }
+        });
+
+        $('twofa-cancel-disable-btn')?.addEventListener('click', () => {
+            $('twofa-disable-panel').style.display = 'none';
+        });
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await window.waitForFiltersReady();
+            user = ELDNEVNIK_API.getSession().user;
+            if (!user) return;
+            try {
+                const data = await ELDNEVNIK_API.getProfile();
+                if (data?.user) user = { ...user, ...data.user };
+            } catch (_) { /* користи се сачувана сесија */ }
+            renderProfileUI();
+            await refreshTwoFaStatus();
+        });
+    </script>
+</body>
+</html>
