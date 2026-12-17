@@ -141,23 +141,27 @@
         const wrap = document.createElement('div');
         wrap.id = 'browser-warning';
         wrap.setAttribute('role', 'alert');
-        wrap.style.cssText = 'width:100%;box-sizing:border-box;padding:12px;background:#f7f4f2;' +
+        // Siva pozadina preko cele širine, isto kao na traženom izgledu
+        wrap.style.cssText = 'width:100%;box-sizing:border-box;padding:24px 16px;background:#f5f5f5;' +
             'font-family:"Segoe UI",Inter,Arial,Helvetica,sans-serif;position:relative;z-index:50;';
         const link = 'color:#8a1538;font-weight:700;text-decoration:underline;';
         const label = info.version ? info.name + ' ' + info.version : info.name;
         wrap.innerHTML =
-            '<div style="max-width:720px;margin:0 auto;background:#fff1ec;border:1px solid #f3b8a5;border-left:6px solid #e0533d;' +
-                'border-radius:8px;padding:14px 16px;box-sizing:border-box;color:#b3261e;display:flex;gap:12px;align-items:flex-start;">' +
-              '<div style="flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:#e0533d;display:flex;align-items:center;justify-content:center;">' +
-                '<svg viewBox="0 0 24 24" width="20" height="20" fill="#fff" aria-hidden="true"><path d="M11 6h2v8h-2V6Zm0 10h2v2h-2v-2Z"/></svg>' +
+            '<div style="max-width:760px;margin:0 auto;background:#fdf1ec;border:1px solid #f4c7b4;' +
+                'border-radius:10px;padding:22px 24px;box-sizing:border-box;color:#c0392b;display:flex;gap:16px;align-items:flex-start;">' +
+              '<div style="flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:#fbd8c9;display:flex;align-items:center;justify-content:center;">' +
+                '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#e0533d" stroke-width="2" aria-hidden="true">' +
+                  '<path d="M12 3 1 21h22L12 3Z" stroke-linejoin="round"/>' +
+                  '<path d="M12 9.5v5" stroke-linecap="round"/><circle cx="12" cy="17.2" r="0.9" fill="#e0533d" stroke="none"/>' +
+                '</svg>' +
               '</div>' +
               '<div style="min-width:0;overflow-wrap:anywhere;">' +
-                '<h2 style="margin:0 0 6px;font-size:18px;font-weight:600;">Важно упозорење</h2>' +
-                '<p style="margin:0;font-size:15px;line-height:1.5;"><strong></strong> није подржан или је застарео, па не можемо да гарантујемо исправно функционисање есДневник система. ' +
-                  'Инсталирајте најновију верзију: ' +
+                '<h2 style="margin:0 0 10px;font-size:22px;font-weight:700;">Важно упозорење</h2>' +
+                '<p style="margin:0 0 6px;font-size:17px;line-height:1.5;">Ваш интернет претраживач <strong></strong> није подржан. Уколико наставите са коришћењем тренутног претраживача, не можемо да гарантујемо исправно функционисање система.</p>' +
+                '<p style="margin:0;font-size:17px;line-height:1.5;">Како бисте наставили са радом без проблема, молимо вас да инсталирате последњу верзију неких од подржаних бесплатних претраживача: ' +
                   `<a href="https://www.google.com/chrome/" target="_blank" rel="noopener noreferrer" style="${link}">Chrome</a>, ` +
                   `<a href="https://www.microsoft.com/edge" target="_blank" rel="noopener noreferrer" style="${link}">Edge</a>, ` +
-                  `<a href="https://brave.com/download/" target="_blank" rel="noopener noreferrer" style="${link}">Brave</a> или ` +
+                  `<a href="https://brave.com/download/" target="_blank" rel="noopener noreferrer" style="${link}">Brave</a>, ` +
                   `<a href="https://www.opera.com/download" target="_blank" rel="noopener noreferrer" style="${link}">Opera</a>.</p>` +
               '</div>' +
             '</div>';
