@@ -4993,17 +4993,33 @@ header.topbar {
 }
 
 
-/* HEADER FIX: normalna debljina teksta i ceo profil bez odsecanja */
+/* HEADER FINAL FIX — puna širina do leve ivice, bez bold teksta i odsecanja profila */
 @media (min-width: 769px) {
-  header.topbar,
+  /* Header mora da pređe preko body paddinga koji ostavlja sidebar. */
   body.has-sidebar > header.topbar {
+    box-sizing: border-box !important;
+    width: calc(100% + var(--sidebar-w, 184px)) !important;
+    margin-left: calc(-1 * var(--sidebar-w, 184px)) !important;
+    padding-left: 0 !important;
+    padding-right: 12px !important;
     min-width: 0 !important;
-    width: 100% !important;
     overflow: visible !important;
-    gap: 10px !important;
   }
 
-  header.topbar .group-item label,
+  body.has-sidebar.sidebar-collapsed > header.topbar {
+    width: calc(100% + var(--sidebar-w-collapsed, 54px)) !important;
+    margin-left: calc(-1 * var(--sidebar-w-collapsed, 54px)) !important;
+  }
+
+  header.topbar {
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    gap: 0 !important;
+  }
+
+  /* Ista ili veća specifičnost od ranijih pravila koja su vraćala bold. */
+  header.topbar .filters-wrapper .group-item > label,
   header.topbar .user-role,
   header.topbar .user-name,
   header.topbar .custom-dropdown-trigger,
@@ -5014,10 +5030,11 @@ header.topbar {
   header.topbar .user-profile {
     display: flex !important;
     flex: 0 0 auto !important;
-    min-width: max-content !important;
     width: auto !important;
+    min-width: 0 !important;
+    max-width: 360px !important;
     margin-left: auto !important;
-    padding: 0 12px 0 8px !important;
+    padding: 0 8px 0 10px !important;
     gap: 10px !important;
     align-items: center !important;
     overflow: visible !important;
@@ -5026,8 +5043,9 @@ header.topbar {
   header.topbar .user-info {
     display: flex !important;
     flex: 0 1 auto !important;
+    width: auto !important;
     min-width: 0 !important;
-    max-width: 190px !important;
+    max-width: 275px !important;
     overflow: hidden !important;
     align-items: flex-end !important;
   }
@@ -5035,19 +5053,23 @@ header.topbar {
   header.topbar .user-role,
   header.topbar .user-name {
     display: block !important;
-    max-width: 190px !important;
+    max-width: 275px !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
     white-space: nowrap !important;
     font-weight: 400 !important;
   }
 
-  header.topbar .profile-circle {
+  header.topbar .profile-circle,
+  header.topbar #profile-trigger {
     flex: 0 0 38px !important;
     width: 38px !important;
     min-width: 38px !important;
+    max-width: 38px !important;
     height: 38px !important;
     min-height: 38px !important;
+    max-height: 38px !important;
+    aspect-ratio: 1 / 1 !important;
     margin: 0 !important;
   }
 
