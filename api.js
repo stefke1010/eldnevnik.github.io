@@ -1,7 +1,7 @@
 const ELDNEVNIK_API = {
   _classStudentsCache: new Map(),
   _classStudentsPending: new Map(),
-  baseUrl: "",
+  baseUrl: "https://eldnevnik1-f942qx0it-smihajlovix1-8761.vercel.app",
 
   getSession() {
     try {
