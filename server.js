@@ -813,9 +813,12 @@ app.post("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
     if (!classId || !subjectIds.length) continue;
 
     const { data: classRow, error: classError } = await supabase
-      .from("classes").select("id, school_id").eq("id", classId).maybeSingle();
+      .from("classes").select("id, school_id, school_year_id").eq("id", classId).maybeSingle();
     if (classError || !classRow || String(classRow.school_id) !== schoolId) {
       return res.status(400).json({ error: "Једно од одељења не припада изабраној школи." });
+    }
+    if (!classRow.school_year_id) {
+      return res.status(400).json({ error: "Изабрано одељење нема додељену школску годину. Прво подесите школску годину за одељење." });
     }
 
     const { data: subjectRows, error: subjectError } = await supabase
@@ -828,7 +831,11 @@ app.post("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
     if (validSubjectIds.length !== subjectIds.length) {
       return res.status(400).json({ error: "Неки од изабраних предмета не припадају том одељењу." });
     }
-    cleanAssignments.push({ class_id: classId, subject_ids: validSubjectIds });
+    cleanAssignments.push({
+      class_id: classId,
+      school_year_id: classRow.school_year_id,
+      subject_ids: validSubjectIds
+    });
   }
 
   if (!cleanAssignments.length) {
@@ -863,6 +870,7 @@ app.post("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
   const assignmentRows = cleanAssignments.flatMap(item => item.subject_ids.map(subjectId => ({
     teacher_id: createdUser.id,
     school_id: schoolId,
+    school_year_id: item.school_year_id,
     class_id: item.class_id,
     subject_id: subjectId,
     is_active: true
