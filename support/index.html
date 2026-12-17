@@ -11,8 +11,8 @@
     <script src="../layout.js"></script>
     <style>
 
-<!-- css dok podrška nije dostupna (kada se popravi ukloniti ovo) -->
-        .maintanence-msg {
+/* CSS dok podrška nije dostupna (kada se popravi ukloniti ovo) */
+        .maintenance-msg {
   background-color: #fadede;
   border: 2px solid #fa9b9b;
   border-radius: 5px;
@@ -21,23 +21,28 @@
   
 }
 
-.maintanence-msg p{
+.maintenance-msg p{
   color: #ed6666;
   font-size: 15px;
   font-style:oblique
 }
 
-.maintanence-msg h2 {
+.maintenance-msg h2 {
   color: #a60a0a;
 }
 
-.maintanence-msg i {
- color: #ee1515;
+.maintenance-msg i {
+  color: #ee1515;
   font-size: 24px;
-  
+  font-style: normal;
+}
+
+.maintenance-msg i::before {
+  content: "⊗";
+  font-family: Arial, sans-serif;
 }
         
-<!-- KRAJ CSSA DOK PODRSKA NIJE DOSTUPNA -->
+/* KRAJ CSSA DOK PODRSKA NIJE DOSTUPNA */
         
         .support-card { max-width: 720px; margin: 0 auto; background: #f8fafc; color: #1e293b; border-radius: 8px; padding: 1.5rem; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25); }
         .support-card h1 { margin: 0 0 0.4rem; font-size: 1.35rem; color: #002664; }
@@ -153,7 +158,7 @@
 
     <main class="main-container">
         <!-- obrsati kad podrska proradi -->
-        <div class="maintanence-msg">
+        <div class="maintenance-msg">
         <i class="fa-regular fa-circle-xmark"></i>
         <h2>Подршка је у развоју</h2>
         <p>Секција подршка не ради јер се она још не развија. Укоро ће бити доступна.</p>
