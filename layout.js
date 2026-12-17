@@ -268,103 +268,28 @@
             if (!selectEl || selectEl.multiple === undefined || selectEl.closest('.topbar') ||
                 selectEl.classList.contains('sr-only-select') || selectEl.dataset.enhancedSelect === '1' ||
                 selectEl.closest('[data-native-select]')) return;
-            // Svaki vidljivi combobox van headera je pravi multi-select.
-            // Skriveni zajednički filteri (sr-only-select) i header ostaju netaknuti.
+
+            // Pravougaoni listbox sa dva vidljiva reda i ugrađenim scrollbarom.
+            // Zadržava se višestruki izbor i sinhronizacija sa postojećim formama.
             selectEl.multiple = true;
+            selectEl.size = 2;
             selectEl.dataset.enhancedSelect = '1';
             selectEl.classList.add('ed-native-select');
+            selectEl.setAttribute('role', 'listbox');
+            selectEl.setAttribute('aria-multiselectable', 'true');
 
-            const box = document.createElement('div');
-            box.className = 'multiselect-box ed-select-box';
-            box.tabIndex = 0;
-            box.setAttribute('role', 'combobox');
-            box.setAttribute('aria-haspopup', 'listbox');
-            box.setAttribute('aria-expanded', 'false');
-
-            const tags = document.createElement('div');
-            tags.className = 'multiselect-tags';
-            const arrow = document.createElement('span');
-            arrow.className = 'multiselect-arrow';
-            arrow.textContent = '▾';
-            const dropdown = document.createElement('div');
-            dropdown.className = 'multiselect-dropdown';
-            dropdown.setAttribute('role', 'listbox');
-            dropdown.setAttribute('aria-multiselectable', 'true');
-            box.append(tags, arrow, dropdown);
-            selectEl.insertAdjacentElement('afterend', box);
-
-            // Kod multi-selecta placeholder ne sme ostati izabran zajedno sa stvarnim predmetom.
-            // U suprotnom selectEl.value vraća prazan string i postojeće forme prijavljuju
-            // „Izaberite predmet“, iako je korisnik izabrao predmet.
             const syncPlaceholder = () => {
                 const placeholder = Array.from(selectEl.options).find(o => o.value === '');
                 const hasSelection = Array.from(selectEl.options).some(o => o.value !== '' && o.selected);
                 if (placeholder) placeholder.selected = !hasSelection;
             };
-            const selected = () => Array.from(selectEl.options).filter(o => o.selected && o.value !== '');
-            const render = () => {
-                syncPlaceholder();
-                const chosen = selected();
-                tags.innerHTML = chosen.length
-                    ? chosen.map(o => '<span class="multiselect-tag type-tag">' +
-                        escapeHtml(o.textContent) +
-                        '<button type="button" class="remove-tag type-tag-remove" data-remove="' +
-                        escapeHtml(o.value) + '" aria-label="Уклони ' + escapeHtml(o.textContent) + '">×</button></span>').join('')
-                    : '<span class="multiselect-placeholder">' + escapeHtml(selectEl.options[0]?.textContent || 'Одаберите') + '</span>';
 
-                dropdown.innerHTML = Array.from(selectEl.options).filter(o => o.value !== '').map(o =>
-                    '<div class="multiselect-option ' + (o.selected ? 'selected' : '') +
-                    '" role="option" aria-selected="' + o.selected + '" data-value="' +
-                    escapeHtml(o.value) + '">' + escapeHtml(o.textContent) + '</div>'
-                ).join('') || '<div class="multiselect-option">Нема доступних опција</div>';
-            };
-            const close = () => {
-                dropdown.classList.remove('open');
-                box.classList.remove('open');
-                box.setAttribute('aria-expanded', 'false');
-            };
-            const toggle = () => {
-                const open = !dropdown.classList.contains('open');
-                document.querySelectorAll('.ed-select-box.open').forEach(el => {
-                    el.classList.remove('open');
-                    el.setAttribute('aria-expanded', 'false');
-                    el.querySelector('.multiselect-dropdown')?.classList.remove('open');
-                });
-                if (open) {
-                    dropdown.classList.add('open');
-                    box.classList.add('open');
-                    box.setAttribute('aria-expanded', 'true');
-                }
-            };
-            box.addEventListener('click', e => {
-                const remove = e.target.closest('[data-remove]');
-                if (remove) {
-                    e.stopPropagation();
-                    const option = Array.from(selectEl.options).find(o => o.value === remove.dataset.remove);
-                    if (option) option.selected = false;
-                    selectEl.dispatchEvent(new Event('change', { bubbles: true }));
-                    return;
-                }
-                if (e.target.closest('.multiselect-option')) {
-                    e.stopPropagation();
-                    const option = Array.from(selectEl.options).find(o => o.value === e.target.closest('.multiselect-option').dataset.value);
-                    if (!option) return;
-                    option.selected = !option.selected;
-                    selectEl.dispatchEvent(new Event('change', { bubbles: true }));
-                    render();
-                    return;
-                }
-                toggle();
-            });
-            box.addEventListener('keydown', e => {
-                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
-                if (e.key === 'Escape') close();
-            });
-            // Capture faza osigurava da se placeholder uskladi pre nego što ostali
-            // handleri forme pročitaju selectEl.value.
-            selectEl.addEventListener('change', () => { syncPlaceholder(); render(); }, true);
-            new MutationObserver(render).observe(selectEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected'] });
-            render();
+            selectEl.addEventListener('change', syncPlaceholder, true);
+            new MutationObserver(() => {
+                syncPlaceholder();
+                selectEl.size = 2;
+            }).observe(selectEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected'] });
+            syncPlaceholder();
         };
 
         document.querySelectorAll('select').forEach(enhance);
@@ -375,20 +300,7 @@
                 node.querySelectorAll?.('select').forEach(enhance);
             })
         )).observe(document.body, { childList: true, subtree: true });
-
-        document.addEventListener('click', e => {
-            if (e.target.closest('.ed-select-box')) return;
-            document.querySelectorAll('.ed-select-box.open').forEach(el => {
-                el.classList.remove('open');
-                el.setAttribute('aria-expanded', 'false');
-                el.querySelector('.multiselect-dropdown')?.classList.remove('open');
-            });
-        });
     }
-
-    // ------------------------------------------------------------------------
-    // Izvori podataka za filtere
-    // ------------------------------------------------------------------------
     function getAvailableSchools() {
         return overviewData.schools?.length ? overviewData.schools : ELDNEVNIK_API.getSchools();
     }
