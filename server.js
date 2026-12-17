@@ -1372,7 +1372,7 @@ app.get("/api/certificates/student/:studentId", requireUser, async (req, res) =>
   try {
     const [studentRes, classRes, subjectsData, gradesRes, stateRes] = await Promise.all([
       supabase.from("students").select("id, full_name, class_id, jmbg").eq("id", studentId).maybeSingle(),
-      supabase.from("classes").select("id, name, school_id").eq("id", classId).maybeSingle(),
+      supabase.from("classes").select("*").eq("id", classId).maybeSingle(),
       buildStudentSubjects(studentId, classId),
       supabase.from("concluded_grades").select("subject_id, grade, period_key, concluded_date")
         .eq("student_id", studentId).eq("period_key", "sem2"),
@@ -1386,7 +1386,7 @@ app.get("/api/certificates/student/:studentId", requireUser, async (req, res) =>
 
     let school = null;
     if (classRes.data.school_id) {
-      const { data } = await supabase.from("schools").select("id, name").eq("id", classRes.data.school_id).maybeSingle();
+      const { data } = await supabase.from("schools").select("*").eq("id", classRes.data.school_id).maybeSingle();
       school = data || null;
     }
 
