@@ -493,17 +493,15 @@
         if (!header || document.querySelector('.sidebar')) return;
         const ICONS = {
             '/home': '<path d="M3 11 12 3l9 8v10h-6v-6H9v6H3V11Z"/>',
-            '/dnevnik': '<path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2V3Z"/><path d="M5 17h14"/>',
-            '/gradebook': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5a3.2 3.2 0 0 1 0 6M18 14c2.2.7 3.5 2.6 3.5 5"/>',
-            '/assesments/view': '<path d="M5 3h11l4 4v14H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M15 3v5h5M7 12h10M7 16h7"/>',
-            '/settings': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
-            '/reports': '<path d="M4 4h12v16H4z"/><path d="M8 8h4M8 12h6M8 16h5"/>',
-            '/certificates': '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v5h4M9 12h7M9 16h7"/><path d="m9 8 1 1 2-2"/>',
-            '/support': '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>'
+            '/dnevnik': '<path d="M7.5,22q-1.45,0-2.47-1.02T4,18.5V5.5Q4,4.05 5.03,3.02T7.5,2H20V17q-.63,0-1.06.44T18.5,18.5t.44,1.06T20,20v2H7.5ZM6,15.33q.35-.17.73-.25T7.5,15H8V4H7.5Q6.88,4 6.44,4.44T6,5.5v9.82ZM10,15h8V4H10V15ZM7.5,20h9.32q-.15-.35-.24-.71T16.5,18.5q0-.4.07-.77T16.83,17H7.5q-.65,0-1.07.44T6,18.5q0,.65.43,1.07T7.5,20Z"/>',
+            '/gradebook': '<path d="M1,20V17.2q0-.85.44-1.56.44-.71 1.16-1.09 1.55-.78 3.15-1.16T9,13t3.25.39t3.15,1.16q.72.38 1.16,1.09T17,17.2V20H1Zm18,0V17q0-1.1-.61-2.11-.61-1.01-1.74-1.74 1.27.15 2.4.51 1.13.36 2.1.89.9.5 1.38 1.11T23,17v3H19ZM6.18,10.83Q5,9.65 5,8T6.18,5.18 9,4t2.83,1.18T13,8t-1.17,2.82T9,12 6.18,10.83Zm11.65,0Q16.65,12 15,12q-.27,0-.7-.06T13.6,11.8q.67-.8 1.04-1.78T15,8t-.36-2.03T13.6,4.2q.35-.13.7-.16T15,4q1.65,0 2.82,1.18T19,8t-1.18,2.82ZM3,18H15V17.2q0-.27-.14-.5-.14-.22-.36-.35-1.35-.68-2.72-1.01T9,15t-2.77.34T3.5,16.35q-.22.13-.36.35Q3,16.93 3,17.2V18Zm7.41-8.59Q11,8.82 11,8t-.59-1.41T9,6q-.82 0-1.41.59Q7,7.18 7,8t.59 1.41T9,10q.83 0 1.41-.59Z"/>',
+            '/settings': '<path d="M9.25,22l-.4-3.2q-.32-.13-.61-.3T7.68,18.13L4.7,19.38L1.95,14.63l2.58-1.95Q4.5,12.5 4.5,12.34q0-.16 0-.34t0-.34t.03-.34L1.95,9.38L4.7,4.63L7.68,5.88Q7.95,5.68 8.25,5.5t.6-.3L9.25,2h5.5l.4,3.2q.33.13.61.3t.56.38L19.3,4.63l2.75,4.75l-2.57,1.95q.02.18.02.34t0 .34t0 .34t-.05.34l2.57,1.95l-2.75,4.75l-2.95-1.25q-.27.2-.57.38t-.6.3L14.75,22H9.25ZM11,20h1.98l.35-2.65q.78-.2 1.44-.59t1.21-.94l2.47,1.03l.98-1.7l-2.15-1.63q.13-.35.17-.74T17.5,12t-.05-.79q-.05-.39-.17-.74l2.15-1.63l-.98-1.7L15.98,8.2q-.55-.57-1.21-.96T13.33,6.65L13,4h-1.97l-.35,2.65q-.78.2-1.44.59t-1.21.93L5.55,7.15l-.97,1.7l2.15,1.6q-.13.38-.18.75T6.5,12t.05.77t.17.75l-2.14,1.63l.98,1.7L8.03,15.8q.55.58 1.21.96t1.44.59L11,20Zm1.05-4.5q1.45 0 2.47-1.03T15.55,12 14.53,9.52 12.05,8.5q-1.47 0-2.49 1.02T8.55,12t1.01 2.47t2.49 1.03Z"/>',
+            '/control-table': '<path d="M4 3h16v18H4z"/><path d="M8 7h8M8 11h8M8 15h5"/>'
+
         };
         const items = [
             ['/home', 'Почетна'], ['/dnevnik', 'Дневник'], ['/gradebook', 'Именик'],
-            ['/assesments/view', 'Провере знања'], ['/reports', 'Извештаји'], ['/certificates', 'Сведочанства'], ['/settings', 'Подешавања'], ['/support', 'Подршка']
+            ['/control-table', 'Контролна табла'], ['/settings', 'Подешавања']
         ];
         const path = location.pathname.replace(/\/+$/, '') || '/';
         const isActive = (h) => path === h || (h !== '/home' && path.startsWith(h + '/'));
@@ -516,8 +514,7 @@
             const role = String(currentUser?.role || '').toLowerCase();
             const isAdminUser = ['admin', 'administrator', 'администратор'].includes(role) || Boolean(window.ELDNEVNIK_API?.isAdmin?.());
             const selectedClass = (ELDNEVNIK_API.getClasses?.() || []).find(cls => String(cls.id) === String(filters.classId || filters.class_id || ''));
-            const canPrepareCertificates = isAdminUser || Boolean(selectedClass && (selectedClass.isHomeroom || selectedClass.is_homeroom || selectedClass.homeroom_teacher_id === currentUser?.id));
-            const visibleItems = items.filter(([href]) => href !== '/certificates' || canPrepareCertificates);
+            const visibleItems = items;
             const base = visibleItems.map(([h, t]) =>
                 '<a href="' + h + '" class="sidebar-item' + (isActive(h) ? ' active' : '') + '" title="' + t + '" aria-label="' + t + '">' +
                 '<svg viewBox="0 0 24 24">' + ICONS[h] + '</svg><span>' + t + '</span></a>').join('');
