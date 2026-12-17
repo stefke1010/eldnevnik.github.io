@@ -133,8 +133,8 @@
               '</div>' +
               '<div>' +
                 '<h2 style="margin:0 0 6px;font-size:20px;font-weight:600;">Важно упозорење</h2>' +
-                '<p style="margin:0;font-size:16px;line-height:1.55;"><strong>' + browserLabel() + '</strong> није подржан и омета рад елДневника. ' +
-                  'Користите ' +
+                '<p style="margin:0;font-size:16px;line-height:1.55;"><strong>' + browserLabel() + '</strong> није званично подржан, па неке функције (нпр. пријава преко Google налога) можда неће радити. ' +
+                  'Препоручујемо ' +
                   `<a href="https://www.google.com/chrome/" target="_blank" rel="noopener" style="${link}">Chrome</a>, ` +
                   `<a href="https://www.mozilla.org/firefox/new/" target="_blank" rel="noopener" style="${link}">Firefox</a>, ` +
                   `<a href="https://www.opera.com/download" target="_blank" rel="noopener" style="${link}">Opera</a> или ` +

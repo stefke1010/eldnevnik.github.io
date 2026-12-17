@@ -233,7 +233,7 @@ const STATIC_OPTIONS = {
     if ([".jpg", ".jpeg", ".png", ".webp", ".ico", ".svg", ".woff2"].includes(ext)) {
       res.setHeader("Cache-Control", "public, max-age=604800, immutable");
     } else if ([".css", ".js"].includes(ext)) {
-      res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=600");
+      res.setHeader("Cache-Control", "no-cache"); // uvek proveri ETag (304 ako nije menjan) — izmene se vide odmah posle deploy-a
     } else {
       res.setHeader("Cache-Control", "no-cache");
     }
