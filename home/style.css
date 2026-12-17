@@ -4900,3 +4900,55 @@ header.topbar {
     border-right: 3px solid #4b9bd1 !important;
   }
 }
+
+
+/* HOTFIX: sidebar stays completely below the fixed 50px header; icons never clip */
+@media (min-width: 769px) {
+  :root { --header-h: 50px !important; }
+  header.topbar,
+  body.has-sidebar > header.topbar {
+    position: sticky !important;
+    top: 0 !important;
+    height: 50px !important;
+    min-height: 50px !important;
+    max-height: 50px !important;
+    z-index: 1200 !important;
+  }
+  body.has-sidebar aside.sidebar {
+    position: fixed !important;
+    top: 50px !important;
+    height: calc(100vh - 50px) !important;
+    bottom: auto !important;
+    z-index: 1100 !important;
+    overflow-y: auto !important;
+    overflow-x: visible !important;
+  }
+  body.has-sidebar aside.sidebar .sidebar-item {
+    overflow: visible !important;
+  }
+  body.has-sidebar aside.sidebar .sidebar-item svg {
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    flex: 0 0 20px !important;
+    overflow: visible !important;
+    display: block !important;
+    box-sizing: content-box !important;
+    padding: 1px !important;
+    margin: 0 1px 0 0 !important;
+    flex-shrink: 0 !important;
+    clip-path: none !important;
+    vertical-align: middle !important;
+  }
+}
+@media (max-width: 768px) {
+  body.has-sidebar aside.sidebar {
+    top: 0 !important;
+    z-index: 1300 !important;
+  }
+  body.has-sidebar aside.sidebar .sidebar-item svg {
+    overflow: visible !important;
+    flex-shrink: 0 !important;
+  }
+}
