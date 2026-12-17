@@ -4007,3 +4007,102 @@ header.topbar {
   body.sidebar-collapsed .sidebar-item { padding-left: 17px !important; }
   body.sidebar-collapsed .sidebar-item span { display: none !important; }
 }
+
+
+/* FINAL HEADER FIX — uklanja karticu oko logotipa i sprečava izduženi avatar */
+@media (min-width: 769px) {
+  header.topbar,
+  body.has-sidebar > header.topbar {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    height: 50px !important;
+    min-height: 50px !important;
+    max-height: 50px !important;
+    padding: 3px 10px !important;
+    gap: 0 !important;
+    overflow: visible !important;
+  }
+
+  header.topbar .logo-group,
+  header.topbar .logo-group:hover {
+    display: flex !important;
+    flex: 0 0 138px !important;
+    width: 138px !important;
+    min-width: 138px !important;
+    max-width: 138px !important;
+    height: 42px !important;
+    min-height: 0 !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding: 0 !important;
+    margin: 0 8px 0 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  header.topbar .logo,
+  header.topbar .logo a {
+    display: flex !important;
+    width: 100% !important;
+    height: 100% !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  header.topbar .brand-logo-img {
+    display: block !important;
+    width: auto !important;
+    height: 34px !important;
+    max-width: 132px !important;
+    object-fit: contain !important;
+  }
+
+  header.topbar .filters-wrapper {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    height: 44px !important;
+    align-items: center !important;
+  }
+
+  header.topbar .user-profile {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-self: center !important;
+    align-items: center !important;
+    height: 44px !important;
+    padding: 0 0 0 8px !important;
+    margin: 0 0 0 auto !important;
+    gap: 8px !important;
+  }
+
+  header.topbar .profile-circle,
+  header.topbar #profile-trigger {
+    display: flex !important;
+    flex: 0 0 38px !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    aspect-ratio: 1 / 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 2px solid #fff !important;
+    border-radius: 50% !important;
+    background-size: cover !important;
+    background-position: center !important;
+    box-shadow: none !important;
+    align-self: center !important;
+    overflow: hidden !important;
+  }
+}
