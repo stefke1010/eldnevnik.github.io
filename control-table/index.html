@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Контролна табла - elDnevnik</title>
+<link rel="icon" href="/login/favicon.ico">
+<link rel="stylesheet" href="/home/style.css">
+<script src="/api.js"></script>
+<script src="/common.js"></script>
+<script src="/layout.js"></script>
+<style>
+.control-workspace{max-width:1120px;margin:30px auto;padding:0 22px 40px}
+.control-heading{margin:0 0 22px;padding-bottom:16px;border-bottom:1px solid #dce4ed}
+.control-heading h1{margin:0;color:#17365e;font-size:25px;font-weight:700}
+.control-heading p{margin:7px 0 0;color:#718096;font-size:14px}
+.control-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.control-card{display:flex;min-height:170px;flex-direction:column;align-items:flex-start;padding:21px;background:#fff;border:1px solid #dce4ed;border-radius:8px;color:#24364d;text-decoration:none;box-shadow:0 2px 8px rgba(20,45,75,.045);transition:border-color .15s,box-shadow .15s,transform .15s}
+.control-card:hover{border-color:#9bb6d1;box-shadow:0 5px 16px rgba(20,45,75,.09);transform:translateY(-2px)}
+.control-card-icon{display:grid;place-items:center;width:44px;height:44px;margin-bottom:15px;border-radius:8px;background:#edf4fa;color:#28618b}
+.control-card-icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.control-card strong{font-size:17px;color:#17365e}
+.control-card span:last-child{margin-top:7px;color:#718096;font-size:13px;line-height:1.5}
+.control-card[hidden]{display:none}
+@media(max-width:800px){.control-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.control-workspace{margin:20px auto;padding:0 13px 30px}.control-grid{grid-template-columns:1fr}.control-card{min-height:140px}}
+</style>
+</head>
+<body>
+<div class="loader-overlay active" id="page-loader"><span class="loader" role="status" aria-label="Учитавање"></span></div>
+<header class="topbar">
+  <div class="group-item logo-group"><h3 class="logo"><a href="/home">elDnevnik</a></h3></div>
+  <div class="mobile-controls"><button type="button" class="mobile-filters-btn" id="mobile-filters-toggle" aria-expanded="false" aria-controls="filters-panel">Избор података</button></div>
+  <div class="filters-wrapper" id="filters-panel">
+    <div class="group-item"><label for="school">Школа</label><div class="custom-dropdown" data-for="school"><button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button><div class="custom-dropdown-menu"></div></div><select id="school" class="sr-only-select"><option value="">Одаберите</option></select></div>
+    <div class="group-item"><label for="year">Година</label><div class="custom-dropdown" data-for="year"><button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button><div class="custom-dropdown-menu"></div></div><select id="year" class="sr-only-select"><option value="">Одаберите</option></select></div>
+    <div class="group-item"><label for="class">Одељење</label><div class="custom-dropdown" data-for="class"><button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button><div class="custom-dropdown-menu"></div></div><select id="class" class="sr-only-select"><option value="">Одаберите</option></select></div>
+    <div class="group-item"><label for="subject">Предмет</label><div class="custom-dropdown" data-for="subject"><button type="button" class="custom-dropdown-trigger"><span class="custom-dropdown-label">Одаберите</span><span class="custom-dropdown-arrow">&#9662;</span></button><div class="custom-dropdown-menu"></div></div><select id="subject" class="sr-only-select"><option value="">Одаберите</option></select></div>
+  </div>
+  <div class="user-profile">
+    <div class="user-info"><span class="user-role" id="user-role">НАСТАВНИК</span><span class="user-name" id="user-fullname">Име Презиме</span></div>
+    <div class="profile-circle" id="profile-trigger" title="Профил"></div>
+    <div class="profile-dropdown" id="profile-menu"><div class="dropdown-header"><div class="dropdown-avatar" id="dropdown-avatar"></div><div class="dropdown-user-details"><span class="dropdown-name" id="dropdown-fullname">Име Презиме</span><span class="dropdown-role" id="dropdown-role">Наставник</span></div></div><a href="/profile" class="dropdown-item">Мој профил</a><a href="/support" class="dropdown-item">Подршка</a><a href="/logout" class="dropdown-item logout">Одјави се</a></div>
+  </div>
+</header>
+<main class="control-workspace">
+  <div class="control-heading"><h1>Контролна табла</h1><p>Брз приступ извештајима, сведочанствима и проверама знања.</p></div>
+  <section class="control-grid" aria-label="Алати контролне табле">
+    <a class="control-card" href="/reports">
+      <span class="control-card-icon"><svg viewBox="0 0 24 24"><path d="M4 3.5h16v17H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+      <strong>Извештаји</strong><span>Преглед успеха, оцена, изостанака и владања одељења.</span>
+    </a>
+    <a class="control-card" id="control-certificates" href="/certificates">
+      <span class="control-card-icon"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v5h4M9 12h7M9 16h7"/><path d="m9 8 1 1 2-2"/></svg></span>
+      <strong>Сведочанства</strong><span>Припрема, преглед и штампање сведочанстава.</span>
+    </a>
+    <a class="control-card" href="/assesments/view">
+      <span class="control-card-icon"><svg viewBox="0 0 24 24"><path d="M5 3h11l4 4v14H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M15 3v5h5M7 12h10M7 16h7"/></svg></span>
+      <strong>Провере знања</strong><span>Преглед и управљање писменим, контролним и усменим проверама.</span>
+    </a>
+  </section>
+  <footer class="system-footer"><span>elDnevnik • Контролна табла</span></footer>
+</main>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const cert = document.getElementById('control-certificates');
+  try {
+    const role = String(ELDNEVNIK_API.getSession()?.user?.role || '').toLowerCase();
+    const isAdmin = ['admin','administrator','администратор'].includes(role) || ELDNEVNIK_API.isAdmin?.();
+    const classId = ELDNEVNIK_LAYOUT.getSelectedFilters()?.classId;
+    const isHomeroom = Boolean(classId && ELDNEVNIK_API.isHomeroomForClass?.(classId));
+    cert.hidden = !(isAdmin || isHomeroom);
+  } catch (_) { cert.hidden = true; }
+});
+</script>
+</body>
+</html>
