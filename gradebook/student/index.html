@@ -2094,14 +2094,32 @@
             const cGrade = String(selectedConcludeGrade);
             closeModal('conclude-modal');
 
-            runWithPageLoader(() => {
-                state.concluded[periodKey] = {
-                    grade: cGrade,
-                    date: dateVal,
-                    note: noteVal
-                };
-                saveState();
-                renderMonthsAndAverages();
+            runWithPageLoader(async () => {
+                try {
+                    // Сведочанство чита закључне оцене из concluded_grades.
+                    // Зато оцену другог полугодишта уписујемо и у ту табелу.
+                    if (periodKey === 'sem2') {
+                        await ELDNEVNIK_API.upsertConcludedGrade({
+                            student_id: studentId,
+                            subject_id: currentSubjKey(),
+                            period_key: 'sem2',
+                            grade: cGrade,
+                            concluded_date: dateVal,
+                            note: noteVal
+                        });
+                    }
+
+                    state.concluded[periodKey] = {
+                        grade: cGrade,
+                        date: dateVal,
+                        note: noteVal
+                    };
+                    saveState();
+                    renderMonthsAndAverages();
+                } catch (error) {
+                    console.error('Чување закључне оцене није успело:', error);
+                    alert('Закључна оцена није сачувана у бази, па се неће појавити на сведочанству.\n\n' + (error?.message || 'Покушајте поново.'));
+                }
             });
         });
 
