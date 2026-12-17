@@ -4425,3 +4425,99 @@ header.topbar {
     transition: none !important;
   }
 }
+
+
+/* HEADER DESKTOP: logo integralno vidljiv, polja filtera prate tekst izabranog podatka */
+@media (min-width: 769px) {
+  header.topbar .logo-group {
+    flex: 0 0 250px !important;
+    width: 250px !important;
+    min-width: 250px !important;
+    max-width: 250px !important;
+    overflow: visible !important;
+    padding-right: 14px !important;
+  }
+  header.topbar .logo-group a {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+  header.topbar .brand-logo-img {
+    display: block !important;
+    width: 235px !important;
+    min-width: 0 !important;
+    max-width: 235px !important;
+    height: 58px !important;
+    object-fit: contain !important;
+    object-position: left center !important;
+  }
+
+  header.topbar .filters-wrapper {
+    flex: 0 1 auto !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    gap: 0 !important;
+  }
+  header.topbar .filters-wrapper .group-item {
+    flex: 0 0 auto !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  header.topbar .filters-wrapper .group-item:nth-child(1) {
+    width: max-content !important;
+    max-width: 270px !important;
+  }
+  header.topbar .filters-wrapper .group-item:nth-child(2) {
+    width: max-content !important;
+    min-width: 82px !important;
+  }
+  header.topbar .filters-wrapper .group-item:nth-child(3) {
+    width: max-content !important;
+    min-width: 96px !important;
+  }
+  header.topbar .filters-wrapper .group-item:nth-child(4) {
+    width: max-content !important;
+    max-width: min(360px, 30vw) !important;
+  }
+  header.topbar .filters-wrapper .custom-dropdown {
+    display: inline-flex !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  header.topbar .filters-wrapper .custom-dropdown-trigger {
+    display: inline-flex !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    padding: 2px 0 !important;
+    white-space: nowrap !important;
+  }
+  header.topbar .filters-wrapper .custom-dropdown-label {
+    display: inline-block !important;
+    width: auto !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  header.topbar .filters-wrapper .group-item:nth-child(4) .custom-dropdown,
+  header.topbar .filters-wrapper .group-item:nth-child(4) .custom-dropdown-trigger {
+    max-width: min(360px, 30vw) !important;
+  }
+  header.topbar .custom-dropdown-menu {
+    width: max-content !important;
+    min-width: 100% !important;
+    max-width: min(420px, 42vw) !important;
+  }
+}
