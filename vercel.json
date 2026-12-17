@@ -1,6 +1,36 @@
 {
   "version": 2,
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/api?__path=$1" }
+  "builds": [
+    {
+      "src": "server.js",
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": [
+          "*.js",
+          "*.jpg",
+          "*.png",
+          "home/**",
+          "login/**",
+          "profile/**",
+          "settings/**",
+          "gradebook/**",
+          "workbook/**",
+          "support/**",
+          "auth/**",
+          "reports/**",
+          "control-table/**",
+          "certificates/**",
+          "group-entries/**",
+          "supabase/**",
+          "assesments/**"
+        ]
+      }
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "/server.js"
+    }
   ]
 }
