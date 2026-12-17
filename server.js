@@ -1,1 +1,1 @@
-module.exports = require("./api/index.js");
+module.exports = require("./index.js");
