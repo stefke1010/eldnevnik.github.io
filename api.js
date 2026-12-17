@@ -54,7 +54,6 @@ const ELDNEVNIK_API = {
     return user;
   },
 
-  // Administrativne radnje (korisnici, učenici, profilne slike...) — samo АДМИНИСТРАТОР
   isAdmin() {
     const { user } = this.getSession();
     return Boolean(user && user.role === "АДМИНИСТРАТОР");
@@ -96,10 +95,8 @@ const ELDNEVNIK_API = {
     for (const p of permissions) {
       if (!p.class_id) continue;
       if (schoolId && String(p.school_id) !== String(schoolId)) continue;
-
       const existing = map.get(p.class_id);
       const isHomeroom = Boolean(existing?.isHomeroom || p.is_homeroom_teacher);
-
       map.set(p.class_id, {
         id: p.class_id,
         name: p.class_name,
@@ -139,14 +136,12 @@ const ELDNEVNIK_API = {
     );
   },
 
-  // Страница Подешавања: администратор (све) или одељенски старешина (само додавање ученика)
   canOpenSettings() {
     if (this.isAdmin()) return true;
     const { user, permissions } = this.getSession();
     return Boolean(user && user.role !== "ДИРЕКТОР" && permissions.some((p) => p.is_homeroom_teacher));
   },
 
-  // Дугме "Додај ученика": администратор, или одељенски старешина изабраног одељења
   canAddStudents(classId) {
     if (this.isAdmin()) return true;
     const { user, permissions } = this.getSession();
@@ -183,7 +178,6 @@ const ELDNEVNIK_API = {
       this.pendingRequests = Math.max(0, (this.pendingRequests || 1) - 1);
     }
 
-    // Истекла/неважећа сесија → назад на пријаву (осим током саме пријаве)
     if (res.status === 401 && !endpoint.startsWith("/api/login") && token) {
       this.clearSession();
       window.location.href = "/login";
@@ -198,16 +192,45 @@ const ELDNEVNIK_API = {
     return data;
   },
 
-  // ==========================================================================
-  // 1. PRIJAVA, PROFIL I PODEŠAVANJA
-  // ==========================================================================
   async login(username, password) {
     const data = await this.request("/api/login", {
       method: "POST",
       body: JSON.stringify({ username, password })
     });
+    if (data && data.requires2fa) return data;
     this.saveSession(data);
     return data;
+  },
+
+  async verify2fa(tempToken, code) {
+    const data = await this.request("/api/login/2fa", {
+      method: "POST",
+      body: JSON.stringify({ tempToken, code })
+    });
+    this.saveSession(data);
+    return data;
+  },
+
+  async get2faStatus() {
+    return this.request("/api/settings/2fa");
+  },
+
+  async setup2fa() {
+    return this.request("/api/settings/2fa/setup", { method: "POST", body: "{}" });
+  },
+
+  async confirm2fa(code) {
+    return this.request("/api/settings/2fa/confirm", {
+      method: "POST",
+      body: JSON.stringify({ code })
+    });
+  },
+
+  async disable2fa(password, code) {
+    return this.request("/api/settings/2fa/disable", {
+      method: "POST",
+      body: JSON.stringify({ password, code })
+    });
   },
 
   async loginWithGoogle(idToken) {
@@ -267,9 +290,6 @@ const ELDNEVNIK_API = {
     });
   },
 
-  // ==========================================================================
-  // 2. GRADEBOOK (PREGLED ŠKOLA, ODELJENJA, PREDMETA I UČENIKA)
-  // ==========================================================================
   async getGradebookOverview() {
     const data = await this.request("/api/gradebook/overview");
     if (Array.isArray(data.permissions)) {
@@ -282,8 +302,6 @@ const ELDNEVNIK_API = {
     return data;
   },
 
-  // Lista učenika: odmah iz keša (memorija -> localStorage), a osveženje stiže u pozadini.
-  // onFresh(data) se poziva samo ako se podaci sa servera razlikuju od onih iz keša.
   _studentsKey(classId) {
     const { user } = this.getSession();
     return `eldnevnik_students_v1_${user?.id || "x"}_${classId}`;
@@ -303,7 +321,6 @@ const ELDNEVNIK_API = {
     try { localStorage.removeItem(this._studentsKey(key)); } catch { /* ignore */ }
   },
 
-  // Briše sve sačuvane liste učenika (svi predmeti) — posle izmene predmeta učenika
   _clearAllStudentsCache() {
     this._classStudentsCache.clear();
     try {
@@ -329,7 +346,6 @@ const ELDNEVNIK_API = {
   },
 
   async getClassStudents(classId, options = {}) {
-    // Kada je izabran predmet, lista se filtrira (izuzeti učenici nestaju, dodati se pojavljuju)
     const subjectId = options.subjectId ? String(options.subjectId) : "";
     const key = subjectId ? `${classId}::${subjectId}` : String(classId);
     const query = subjectId ? `?subjectId=${encodeURIComponent(subjectId)}` : "";
@@ -351,7 +367,6 @@ const ELDNEVNIK_API = {
 
     const persisted = mem ? mem.data : this._readStudentsCache(key);
     if (persisted) {
-      // Prikaži odmah, osveži tiho u pozadini
       fetchFresh().then(fresh => {
         if (typeof options.onFresh === "function" && JSON.stringify(fresh) !== JSON.stringify(persisted)) {
           options.onFresh(fresh);
@@ -370,9 +385,6 @@ const ELDNEVNIK_API = {
     return this.request(`/api/classes/${encodeURIComponent(classId)}/role`);
   },
 
-  // ==========================================================================
-  // 3. STUDENT DOSIJE, OCENE, AKTIVNOSTI, IZOSTANCI I VLADANJE
-  // ==========================================================================
   async getStudent(studentId) {
     return this.request(`/api/students/${encodeURIComponent(studentId)}`);
   },
@@ -401,12 +413,10 @@ const ELDNEVNIK_API = {
       method: "DELETE"
     });
     if (data?.class_id) this._clearStudentsCache(data.class_id);
-    // Ocisti sve keševe lista učenika
     this._classStudentsCache.clear();
     return data;
   },
 
-  // Profilna slika učenika (samo администратор). image = data-URL; remove=true briše sliku.
   async setStudentAvatar(studentId, { image = null, remove = false, classId = null } = {}) {
     const data = await this.request(`/api/students/${encodeURIComponent(studentId)}/avatar`, {
       method: "PATCH",
@@ -509,7 +519,6 @@ const ELDNEVNIK_API = {
     });
   },
 
-  // Dnevnik -> izostanci učenika (idempotentno; student_ids = trenutno odsutni na času)
   async syncLessonAbsences(payload) {
     return this.request("/api/lessons/absences", {
       method: "PUT",
@@ -517,7 +526,6 @@ const ELDNEVNIK_API = {
     });
   },
 
-  // ---- Podrška (tiketi) ----
   getSupportTickets() { return this.request("/api/support/tickets"); },
   getSupportTicket(id) { return this.request(`/api/support/tickets/${encodeURIComponent(id)}`); },
   replySupportTicket(id, message) {
@@ -560,9 +568,6 @@ const ELDNEVNIK_API = {
     });
   },
 
-  // ==========================================================================
-  // 4. WORKBOOK I SUPPORT
-  // ==========================================================================
   async getWorkbook(classId, subjectId = "") {
     const query = new URLSearchParams({ classId });
     if (subjectId) query.set("subjectId", subjectId);
@@ -577,7 +582,6 @@ const ELDNEVNIK_API = {
   }
 };
 
-// Smanjuje izabranu sliku na kvadrat (središnji isečak) i vraća JPEG data-URL (~15-40 KB).
 ELDNEVNIK_API.resizeImageFile = function (file, size = 320, quality = 0.85) {
   return new Promise((resolve, reject) => {
     if (!file || !/^image\//.test(file.type)) return reject(new Error("Изаберите фајл слике."));
