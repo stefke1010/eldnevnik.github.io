@@ -120,7 +120,9 @@ function updateRosterDetails(){
 
 function empty(title,copy){docs.innerHTML='<div class="cert-empty"><div><strong>'+esc(title)+'</strong>'+esc(copy)+'</div></div>';renderedIds=[];$('cert-print').disabled=true;}
 function paper(data){
- const rows=(data.rows||[]).map(r=>'<tr><td>'+esc(r.subject_name)+'</td><td>'+(r.complete?esc(r.grade):'<span class="cert-missing">Недостаје оцена</span>')+'</td></tr>').join('');
+ const gradeNames={1:'недовољан',2:'довољан',3:'добар',4:'врло добар',5:'одличан'};
+ const rows=(data.rows||[]).map(r=>'<tr><td>'+esc(r.subject_name)+'</td><td>'+(r.complete?esc(gradeNames[Number(r.grade)]||'')+' '+esc(r.grade):'<span class="cert-missing">Недостаје оцена</span>')+'</td></tr>').join('');
+ const place=data.school?.place||data.school?.city||data.school?.municipality||data.school?.address||data.school?.location||'—';
  return '<article class="cert-paper" data-student-id="'+esc(data.student.id)+'">'+
  '<header class="cert-institution"><div class="cert-country">Образовна установа</div><div class="cert-school">'+esc(data.school?.name||'Назив школе')+'</div><div class="cert-kind">ЕВИДЕНЦИЈА ОБРАЗОВНОГ ПОСТИГНУЋА</div></header>'+
  '<h2>СВЕДОЧАНСТВО</h2><div class="cert-subtitle">Преглед успеха ученика</div>'+
@@ -128,7 +130,8 @@ function paper(data){
  '<div class="cert-line"><strong>ИМЕ И ПРЕЗИМЕ</strong><span>'+esc(data.student.full_name||'—')+'</span></div>'+
  '<div class="cert-line"><strong>ОДЕЉЕЊЕ</strong><span>'+esc(data.class?.name||'—')+'</span></div>'+
  '<div class="cert-line"><strong>ЈЕДИНСТВЕНИ БРОЈ (ЈМБГ)</strong><span>'+esc(data.student.jmbg||'—')+'</span></div>'+
- '<div class="cert-line"><strong>РАЗРЕД</strong><span>'+esc(data.class?.grade_level||data.class?.grade||'—')+'</span></div></div>'+
+ '<div class="cert-line"><strong>РАЗРЕД</strong><span>'+esc(data.class?.grade_level||data.class?.grade||data.class?.class_level||'—')+'</span></div>'+
+ '<div class="cert-line"><strong>МЕСТО</strong><span>'+esc(place)+'</span></div></div>'+
  '<p class="cert-statement">На основу евидентираних података о образовном постигнућу, у наставку је приказан успех ученика по наставним предметима и закључним оценама.</p>'+
  '<div class="cert-section-title">УСПЕХ ПО НАСТАВНИМ ПРЕДМЕТИМА</div>'+
  '<table class="cert-table"><thead><tr><th>НАСТАВНИ ПРЕДМЕТ</th><th>ЗАКЉУЧНА ОЦЕНА</th></tr></thead><tbody>'+rows+'</tbody></table>'+
