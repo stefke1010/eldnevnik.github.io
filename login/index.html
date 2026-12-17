@@ -80,7 +80,7 @@
     const loginError = document.getElementById("loginError");
 
     // Већ пријављен корисник иде директно на почетну
-    if (ELDNEVNIK_API.getSession().user && ELDNEVNIK_API.getToken()) {
+    if (!window.__eldnevnikBraveBlocked && ELDNEVNIK_API.getSession().user && ELDNEVNIK_API.getToken()) {
       window.location.replace("/home");
     }
 
