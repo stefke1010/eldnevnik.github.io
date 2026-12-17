@@ -2,10 +2,28 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 
-const ROOT = process.cwd();
+const VERSION = "emergency-v2";
 const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const IDP_URL = (process.env.IDP_URL || "https://idp.licni.site").replace(/\/+$/, "");
 const IDP_CLIENT_ID = process.env.IDP_CLIENT_ID || "eldnevnik";
+
+function resolveRoot() {
+  const candidates = [
+    process.cwd(),
+    __dirname,
+    path.join(__dirname, ".."),
+    path.join(process.cwd(), "..")
+  ];
+  for (const r of candidates) {
+    try {
+      if (fs.existsSync(path.join(r, "login", "index.html")) || fs.existsSync(path.join(r, "package.json"))) {
+        return r;
+      }
+    } catch (_) {}
+  }
+  return process.cwd();
+}
+const ROOT = resolveRoot();
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -17,8 +35,7 @@ const MIME = {
   ".jpeg": "image/jpeg",
   ".ico": "image/x-icon",
   ".svg": "image/svg+xml",
-  ".webp": "image/webp",
-  ".woff2": "font/woff2"
+  ".webp": "image/webp"
 };
 
 const PAGES = {
@@ -38,7 +55,6 @@ function sendJson(res, status, obj) {
   const body = JSON.stringify(obj);
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Content-Length", Buffer.byteLength(body));
   res.end(body);
 }
 
@@ -50,7 +66,9 @@ function sendText(res, status, text) {
 
 function sendFile(res, rel) {
   const full = path.join(ROOT, rel);
-  if (!full.startsWith(ROOT) || !fs.existsSync(full) || !fs.statSync(full).isFile()) return false;
+  try {
+    if (!full.startsWith(ROOT) || !fs.existsSync(full) || !fs.statSync(full).isFile()) return false;
+  } catch (_) { return false; }
   const ext = path.extname(full).toLowerCase();
   res.statusCode = 200;
   res.setHeader("Content-Type", MIME[ext] || "application/octet-stream");
@@ -89,6 +107,7 @@ module.exports = async function handler(req, res) {
     if (pathname === "/health") {
       return sendJson(res, 200, {
         ok: true,
+        version: VERSION,
         root: ROOT,
         hasLogin: fs.existsSync(path.join(ROOT, "login", "index.html")),
         hasLogo: fs.existsSync(path.join(ROOT, "logo-header.png")),
@@ -162,13 +181,14 @@ module.exports = async function handler(req, res) {
 
     if (pathname.startsWith("/api")) {
       return sendJson(res, 503, {
-        error: "Ovaj API endpoint još nije na emergency serveru. Password login i SSO start rade."
+        error: "Ovaj API endpoint još nije na emergency serveru. Password login i SSO start rade.",
+        version: VERSION
       });
     }
 
     if (method === "GET" && PAGES[pathname]) {
       if (sendFile(res, PAGES[pathname])) return;
-      return sendText(res, 404, "Missing page: " + pathname);
+      return sendText(res, 404, "Missing page: " + pathname + " root=" + ROOT + " version=" + VERSION);
     }
 
     if (method === "GET") {
@@ -176,7 +196,7 @@ module.exports = async function handler(req, res) {
       if (sendFile(res, safe.replace(/^\//, ""))) return;
     }
 
-    return sendText(res, 404, "Not found: " + pathname);
+    return sendText(res, 404, "Not found: " + pathname + " version=" + VERSION);
   } catch (err) {
     console.error(err);
     return sendText(res, 500, "Internal: " + String(err && err.message));
