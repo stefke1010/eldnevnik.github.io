@@ -1,47 +1,27 @@
-const express = require("express");
-const path = require("path");
 const fs = require("fs");
+const path = require("path");
 const crypto = require("crypto");
 
-const app = express();
 const ROOT = process.cwd();
 const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const IDP_URL = (process.env.IDP_URL || "https://idp.licni.site").replace(/\/+$/, "");
 const IDP_CLIENT_ID = process.env.IDP_CLIENT_ID || "eldnevnik";
 
-function sendIfExists(res, relPath) {
-  try {
-    const full = path.join(ROOT, relPath);
-    if (fs.existsSync(full) && fs.statSync(full).isFile()) {
-      res.sendFile(full);
-      return true;
-    }
-  } catch (_) {}
-  return false;
-}
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".ico": "image/x-icon",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+  ".woff2": "font/woff2"
+};
 
-function ssoRedirectUri(req) {
-  if (process.env.IDP_REDIRECT_URI) return process.env.IDP_REDIRECT_URI;
-  let proto = String(req.headers["x-forwarded-proto"] || req.protocol || "https").split(",")[0].trim();
-  if (proto !== "http" && proto !== "https") proto = "https";
-  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
-  return `${proto}://${host}/auth/callback`;
-}
-
-app.disable("x-powered-by");
-app.use(express.json({ limit: "1mb" }));
-
-app.get("/health", (req, res) => {
-  res.json({
-    ok: true,
-    root: ROOT,
-    hasLogin: fs.existsSync(path.join(ROOT, "login", "index.html")),
-    hasLogo: fs.existsSync(path.join(ROOT, "logo-header.png")),
-    time: new Date().toISOString()
-  });
-});
-
-const pages = {
+const PAGES = {
   "/": "login/index.html",
   "/login": "login/index.html",
   "/logout": "login/index.html",
@@ -54,118 +34,151 @@ const pages = {
   "/auth/callback": "auth/callback/index.html"
 };
 
-for (const [route, file] of Object.entries(pages)) {
-  app.get(route, (req, res) => {
-    if (sendIfExists(res, file)) return;
-    res.status(404).type("text").send("Missing page: " + route);
+function sendJson(res, status, obj) {
+  const body = JSON.stringify(obj);
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Content-Length", Buffer.byteLength(body));
+  res.end(body);
+}
+
+function sendText(res, status, text) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  res.end(text);
+}
+
+function sendFile(res, rel) {
+  const full = path.join(ROOT, rel);
+  if (!full.startsWith(ROOT) || !fs.existsSync(full) || !fs.statSync(full).isFile()) return false;
+  const ext = path.extname(full).toLowerCase();
+  res.statusCode = 200;
+  res.setHeader("Content-Type", MIME[ext] || "application/octet-stream");
+  if ([".css", ".js"].includes(ext)) res.setHeader("Cache-Control", "no-cache");
+  fs.createReadStream(full).pipe(res);
+  return true;
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      const raw = Buffer.concat(chunks).toString("utf8");
+      if (!raw) return resolve({});
+      try { resolve(JSON.parse(raw)); } catch (e) { reject(e); }
+    });
+    req.on("error", reject);
   });
 }
 
-app.get(["/favicon.ico", "/login/favicon.ico"], (req, res) => {
-  if (sendIfExists(res, "favicon.ico")) return;
-  if (sendIfExists(res, "logo-header.png")) return;
-  res.status(204).end();
-});
+function ssoRedirectUri(req) {
+  if (process.env.IDP_REDIRECT_URI) return process.env.IDP_REDIRECT_URI;
+  let proto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
+  if (proto !== "http" && proto !== "https") proto = "https";
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+  return `${proto}://${host}/auth/callback`;
+}
 
-app.get("/logo-header.png", (req, res) => {
-  if (sendIfExists(res, "logo-header.png")) return;
-  res.status(404).end();
-});
-
-app.use(express.static(ROOT, {
-  index: false,
-  fallthrough: true,
-  setHeaders(res, filePath) {
-    const ext = path.extname(filePath).toLowerCase();
-    if ([".css", ".js"].includes(ext)) res.setHeader("Cache-Control", "no-cache");
-    else if ([".jpg", ".jpeg", ".png", ".webp", ".ico", ".svg"].includes(ext)) {
-      res.setHeader("Cache-Control", "public, max-age=86400");
-    }
-  }
-}));
-
-app.get("/api/sso/start", (req, res) => {
+module.exports = async function handler(req, res) {
   try {
-    if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
-      return res.status(503).json({ error: "SESSION_SECRET nije podešen na serveru." });
-    }
-    const state = crypto.randomBytes(16).toString("base64url");
-    const sig = crypto.createHmac("sha256", SESSION_SECRET).update(state).digest("base64url");
-    const url =
-      `${IDP_URL}/authorize?client_id=${encodeURIComponent(IDP_CLIENT_ID)}` +
-      `&redirect_uri=${encodeURIComponent(ssoRedirectUri(req))}` +
-      `&state=${encodeURIComponent(state + "." + sig)}`;
-    return res.json({ url });
-  } catch (err) {
-    console.error("SSO start error:", err);
-    return res.status(500).json({ error: "SSO trenutno nije dostupan." });
-  }
-});
+    const url = req.url || "/";
+    const pathname = String(url).split("?")[0];
+    const method = (req.method || "GET").toUpperCase();
 
-app.post("/api/login", async (req, res) => {
-  try {
-    const { createClient } = require("@supabase/supabase-js");
-    const bcrypt = require("bcryptjs");
-    const url = process.env.SUPABASE_URL || "";
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-    if (!url || !key) return res.status(503).json({ error: "Baza nije konfigurisana." });
-    if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
-      return res.status(503).json({ error: "SESSION_SECRET nije podešen." });
+    if (pathname === "/health") {
+      return sendJson(res, 200, {
+        ok: true,
+        root: ROOT,
+        hasLogin: fs.existsSync(path.join(ROOT, "login", "index.html")),
+        hasLogo: fs.existsSync(path.join(ROOT, "logo-header.png")),
+        time: new Date().toISOString()
+      });
     }
 
-    const supabase = createClient(url, key);
-    const username = String(req.body.username || "").trim();
-    const password = String(req.body.password || "");
-    if (!username || !password) {
-      return res.status(400).json({ error: "Unesite korisničko ime i lozinku." });
+    if (method === "GET" && pathname === "/api/sso/start") {
+      if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
+        return sendJson(res, 503, { error: "SESSION_SECRET nije podešen na serveru." });
+      }
+      const state = crypto.randomBytes(16).toString("base64url");
+      const sig = crypto.createHmac("sha256", SESSION_SECRET).update(state).digest("base64url");
+      const ssoUrl =
+        `${IDP_URL}/authorize?client_id=${encodeURIComponent(IDP_CLIENT_ID)}` +
+        `&redirect_uri=${encodeURIComponent(ssoRedirectUri(req))}` +
+        `&state=${encodeURIComponent(state + "." + sig)}`;
+      return sendJson(res, 200, { url: ssoUrl });
     }
 
-    const { data: user, error } = await supabase
-      .from("profiles")
-      .select("id, username, full_name, role, avatar_url, is_active, password_hash")
-      .eq("username", username)
-      .maybeSingle();
-
-    if (error || !user || !user.is_active || !user.password_hash) {
-      return res.status(401).json({ error: "Pogrešno korisničko ime ili lozinka." });
+    if (method === "POST" && pathname === "/api/login") {
+      try {
+        const body = await readBody(req);
+        const { createClient } = require("@supabase/supabase-js");
+        const bcrypt = require("bcryptjs");
+        const supabaseUrl = process.env.SUPABASE_URL || "";
+        const key = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+        if (!supabaseUrl || !key) return sendJson(res, 503, { error: "Baza nije konfigurisana." });
+        if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
+          return sendJson(res, 503, { error: "SESSION_SECRET nije podešen." });
+        }
+        const supabase = createClient(supabaseUrl, key);
+        const username = String(body.username || "").trim();
+        const password = String(body.password || "");
+        if (!username || !password) {
+          return sendJson(res, 400, { error: "Unesite korisničko ime i lozinku." });
+        }
+        const { data: user, error } = await supabase
+          .from("profiles")
+          .select("id, username, full_name, role, avatar_url, is_active, password_hash")
+          .eq("username", username)
+          .maybeSingle();
+        if (error || !user || !user.is_active || !user.password_hash) {
+          return sendJson(res, 401, { error: "Pogrešno korisničko ime ili lozinka." });
+        }
+        let hash = user.password_hash;
+        if (hash.startsWith("$2y$")) hash = "$2a$" + hash.slice(4);
+        const ok = await bcrypt.compare(password, hash);
+        if (!ok) return sendJson(res, 401, { error: "Pogrešno korisničko ime ili lozinka." });
+        let permissions = [];
+        try {
+          const { data: perms } = await supabase.from("staff_assignments").select("*").eq("user_id", user.id);
+          permissions = perms || [];
+        } catch (_) {}
+        const payload = Buffer.from(
+          JSON.stringify({ uid: user.id, exp: Date.now() + 12 * 60 * 60 * 1000 })
+        ).toString("base64url");
+        const sig = crypto.createHmac("sha256", SESSION_SECRET).update(payload).digest("base64url");
+        const token = `${payload}.${sig}`;
+        const { password_hash, ...safeUser } = user;
+        return sendJson(res, 200, { user: safeUser, permissions, token });
+      } catch (err) {
+        console.error(err);
+        return sendJson(res, 500, { error: "Greška na serveru." });
+      }
     }
 
-    let hash = user.password_hash;
-    if (hash.startsWith("$2y$")) hash = "$2a$" + hash.slice(4);
-    const ok = await bcrypt.compare(password, hash);
-    if (!ok) return res.status(401).json({ error: "Pogrešno korisničko ime ili lozinka." });
+    if (method === "GET" && pathname === "/api/settings/2fa") {
+      return sendJson(res, 200, { enabled: false, available: false });
+    }
 
-    let permissions = [];
-    try {
-      const { data: perms } = await supabase.from("staff_assignments").select("*").eq("user_id", user.id);
-      permissions = perms || [];
-    } catch (_) {}
+    if (pathname.startsWith("/api")) {
+      return sendJson(res, 503, {
+        error: "Ovaj API endpoint još nije na emergency serveru. Password login i SSO start rade."
+      });
+    }
 
-    const payload = Buffer.from(
-      JSON.stringify({ uid: user.id, exp: Date.now() + 12 * 60 * 60 * 1000 })
-    ).toString("base64url");
-    const sig = crypto.createHmac("sha256", SESSION_SECRET).update(payload).digest("base64url");
-    const token = `${payload}.${sig}`;
-    const { password_hash, ...safeUser } = user;
-    return res.json({ user: safeUser, permissions, token });
+    if (method === "GET" && PAGES[pathname]) {
+      if (sendFile(res, PAGES[pathname])) return;
+      return sendText(res, 404, "Missing page: " + pathname);
+    }
+
+    if (method === "GET") {
+      const safe = path.normalize(pathname).replace(/^(\.\.[\/\\])+/, "");
+      if (sendFile(res, safe.replace(/^\//, ""))) return;
+    }
+
+    return sendText(res, 404, "Not found: " + pathname);
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ error: "Greška na serveru." });
+    return sendText(res, 500, "Internal: " + String(err && err.message));
   }
-});
-
-app.get("/api/settings/2fa", (req, res) => {
-  res.json({ enabled: false, available: false });
-});
-
-app.use("/api", (req, res) => {
-  res.status(503).json({
-    error: "Ovaj API endpoint još nije na emergency serveru. Password login i SSO start rade."
-  });
-});
-
-app.use((req, res) => {
-  res.status(404).type("text").send("Not found: " + req.path);
-});
-
-module.exports = app;
+};
