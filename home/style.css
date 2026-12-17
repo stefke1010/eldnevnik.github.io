@@ -4229,3 +4229,77 @@ header.topbar {
     z-index: 5;
   }
 }
+
+
+/* ISPRAVKA HEADERA: bez izmišljenog broja i bez preklapanja elemenata */
+@media (min-width: 769px) {
+  header.topbar #profile-trigger::after,
+  header.topbar .profile-circle::after {
+    content: none !important;
+    display: none !important;
+  }
+
+  header.topbar .logo-group {
+    flex: 0 0 190px !important;
+    width: 190px !important;
+    min-width: 190px !important;
+    max-width: 190px !important;
+    overflow: hidden !important;
+  }
+  header.topbar .brand-logo-img {
+    width: 178px !important;
+    max-width: 178px !important;
+    height: 48px !important;
+    object-fit: contain !important;
+  }
+
+  header.topbar .filters-wrapper {
+    flex: 0 1 745px !important;
+    width: 745px !important;
+    min-width: 0 !important;
+    max-width: 745px !important;
+    overflow: hidden !important;
+  }
+  header.topbar .filters-wrapper .group-item {
+    flex: 0 0 auto !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  header.topbar .filters-wrapper .group-item:nth-child(1) { width: 300px !important; }
+  header.topbar .filters-wrapper .group-item:nth-child(2) { width: 88px !important; }
+  header.topbar .filters-wrapper .group-item:nth-child(3) { width: 112px !important; }
+  header.topbar .filters-wrapper .group-item:nth-child(4) { width: 245px !important; }
+
+  header.topbar .user-profile {
+    flex: 0 0 auto !important;
+    min-width: max-content !important;
+    max-width: 360px !important;
+    margin-left: auto !important;
+    gap: 10px !important;
+    overflow: visible !important;
+  }
+  header.topbar .user-info {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    max-width: 275px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+  }
+  header.topbar .user-role,
+  header.topbar .user-name {
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  header.topbar .profile-circle,
+  header.topbar #profile-trigger {
+    flex: 0 0 58px !important;
+    width: 58px !important;
+    min-width: 58px !important;
+    max-width: 58px !important;
+    height: 58px !important;
+    min-height: 58px !important;
+    max-height: 58px !important;
+  }
+}
