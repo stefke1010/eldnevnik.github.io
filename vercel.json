@@ -1,39 +1,9 @@
 {
   "version": 2,
   "builds": [
-    {
-      "src": "server.js",
-      "use": "@vercel/node",
-      "config": {
-        "includeFiles": [
-          "login/**",
-          "home/**",
-          "profile/**",
-          "settings/**",
-          "gradebook/**",
-          "workbook/**",
-          "support/**",
-          "auth/**",
-          "reports/**",
-          "certificates/**",
-          "control-table/**",
-          "assesments/**",
-          "group-entries/**",
-          "*.html",
-          "*.js",
-          "*.css",
-          "*.png",
-          "*.jpg",
-          "*.jpeg",
-          "*.ico",
-          "*.svg",
-          "*.webp"
-        ]
-      }
-    }
+    { "src": "server.js", "use": "@vercel/node" }
   ],
   "routes": [
-    { "src": "/(.*\\.(?:js|css|jpg|jpeg|png|ico|svg|webp|woff2?))", "dest": "/$1" },
     { "src": "/(.*)", "dest": "/server.js" }
   ]
 }
