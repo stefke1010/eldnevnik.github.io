@@ -9,14 +9,60 @@
   <script src="/common.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="/login/login.css">
+  <style>
+    /* Critical fallback ako login.css ne stigne odmah */
+    :root { --btn-bg:#194872; --btn-hover:#0f2f4d; --border:#cecece; --text:#081735; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body {
+      min-height:100vh; display:flex; align-items:center; justify-content:center; padding:1rem;
+      background-color:#1e293b; background-size:cover; background-position:center; color:var(--text);
+      font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; font-size:0.9rem;
+    }
+    .loginForm {
+      width:min(400px,100%); padding:36px 32px 28px; color:#fff; text-align:center;
+      background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.28); border-radius:14px;
+      box-shadow:0 12px 40px rgba(0,0,0,0.28); backdrop-filter:blur(14px);
+    }
+    .brand { display:block; margin-bottom:1.5rem; }
+    .brand img { display:block; width:min(220px,100%); height:auto; margin:0 auto; }
+    .login-title { margin:0 0 1.25rem; color:#fff; font-size:1.15rem; font-weight:500; }
+    .form-group { margin-bottom:0.85rem; text-align:left; }
+    .form-label { display:block; margin-bottom:0.35rem; color:rgba(255,255,255,0.9); font-size:0.82rem; }
+    .form-control {
+      display:block; width:100%; padding:0.55rem 0.85rem; font-size:0.95rem; color:var(--text);
+      background:#fff; border:1px solid var(--border); border-radius:0.375rem;
+    }
+    .form-control-lg { padding:0.7rem 1rem; font-size:1.25rem; letter-spacing:0.35em; text-align:center; }
+    .btn {
+      display:inline-flex; align-items:center; justify-content:center; gap:0.5rem; width:100%;
+      min-height:44px; padding:0.55rem 1rem; font-size:0.95rem; font-weight:500; color:#fff;
+      background:var(--btn-bg); border:none; border-radius:0.375rem; cursor:pointer;
+    }
+    .btn:hover:not(:disabled) { background:var(--btn-hover); }
+    .btn-secondary { background:transparent; border:1px solid rgba(255,255,255,0.45); color:#fff; margin-top:0.6rem; }
+    .login-error { min-height:18px; margin-top:0.85rem; color:#fecaca; font-size:0.82rem; }
+    .login-divider { display:flex; align-items:center; gap:0.75rem; margin:1.15rem 0; color:rgba(255,255,255,0.55); font-size:0.75rem; }
+    .login-divider::before, .login-divider::after { content:""; flex:1; height:1px; background:rgba(255,255,255,0.25); }
+    .sso-btn {
+      position:relative; width:100%; min-height:44px; padding:12px 12px 12px 52px; display:flex;
+      align-items:center; justify-content:center; color:#fff; background:#17324d; border-radius:0.375rem; border:none; cursor:pointer; font-size:13px;
+    }
+    .sso-btn .fa-at {
+      position:absolute; left:8px; width:30px; height:30px; display:grid; place-items:center;
+      color:#17324d; background:#fff; border-radius:50%; font-size:15px;
+    }
+    .step { display:none; }
+    .step.active { display:block; }
+    .otp-actions { display:flex; flex-direction:column; gap:0.4rem; margin-top:0.25rem; }
+    .login-hint { margin:0 0 1rem; color:rgba(255,255,255,0.75); font-size:0.78rem; }
+  </style>
 </head>
 <body>
   <form class="loginForm" id="loginForm" onsubmit="return false;">
     <a href="/login" class="brand">
-      <img src="https://eldnevnik.mojbg.rs/logo-header.png" alt="elDnevnik logo" referrerpolicy="no-referrer">
+      <img src="/logo-header.png" alt="elDnevnik logo" onerror="this.style.display='none'">
     </a>
 
-    <!-- Korak 1: korisničko ime + lozinka -->
     <div id="stepPassword" class="step active">
       <h1 class="login-title">Пријава</h1>
 
@@ -43,10 +89,9 @@
       </button>
     </div>
 
-    <!-- Korak 2: 2FA kod -->
     <div id="stepOtp" class="step">
       <h1 class="login-title">Двофакторска аутентификација</h1>
-      <p class="login-hint" style="margin-top:0;margin-bottom:1rem;">
+      <p class="login-hint">
         Унесите 6-цифрени код из апликације за аутентификацију
         (Google Authenticator, Authy, Microsoft Authenticator…).
       </p>
@@ -100,7 +145,12 @@
 
     let pending2faToken = "";
 
-    if (ELDNEVNIK_API.getSession().user && ELDNEVNIK_API.getToken()) {
+    // Sačekaj api.js (ako kasni zbog deploy-a)
+    function apiReady() {
+      return typeof window.ELDNEVNIK_API !== "undefined";
+    }
+
+    if (apiReady() && ELDNEVNIK_API.getSession().user && ELDNEVNIK_API.getToken()) {
       window.location.replace("/home");
     }
 
@@ -125,7 +175,11 @@
       e.preventDefault();
       loginError.textContent = "";
 
-      // OTP korak
+      if (!apiReady()) {
+        loginError.textContent = "api.js није учитан. Освежите страницу (Ctrl+F5).";
+        return;
+      }
+
       if (stepOtp.classList.contains("active")) {
         const code = String(otpInput.value || "").replace(/\s+/g, "");
         if (!/^\d{6}$/.test(code)) {
@@ -144,7 +198,6 @@
         return;
       }
 
-      // Password korak
       const username = String(usernameInput.value || "").trim();
       const password = String(passwordInput.value || "");
       if (!username || !password) {
@@ -175,6 +228,10 @@
     });
 
     document.getElementById("ssoBtn").addEventListener("click", async (e) => {
+      if (!apiReady()) {
+        loginError.textContent = "api.js није учитан. Освежите страницу (Ctrl+F5).";
+        return;
+      }
       e.target.disabled = true;
       loginError.textContent = "";
       try {
@@ -185,7 +242,6 @@
       }
     });
 
-    // Samo cifre u OTP polju
     otpInput.addEventListener("input", () => {
       otpInput.value = otpInput.value.replace(/\D/g, "").slice(0, 6);
     });
