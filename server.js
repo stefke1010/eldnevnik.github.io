@@ -1370,17 +1370,19 @@ app.get("/api/certificates/student/:studentId", requireUser, async (req, res) =>
   }
 
   try {
-    const [studentRes, classRes, subjectsData, gradesRes] = await Promise.all([
+    const [studentRes, classRes, subjectsData, gradesRes, stateRes] = await Promise.all([
       supabase.from("students").select("id, full_name, class_id, jmbg").eq("id", studentId).maybeSingle(),
       supabase.from("classes").select("id, name, school_id").eq("id", classId).maybeSingle(),
       buildStudentSubjects(studentId, classId),
       supabase.from("concluded_grades").select("subject_id, grade, period_key, concluded_date")
-        .eq("student_id", studentId).eq("period_key", "sem2")
+        .eq("student_id", studentId).eq("period_key", "sem2"),
+      supabase.from("student_states").select("state").eq("student_id", studentId).maybeSingle()
     ]);
 
     if (studentRes.error || !studentRes.data) return res.status(404).json({ error: "Ученик није пронађен." });
     if (classRes.error || !classRes.data) return res.status(404).json({ error: "Одељење није пронађено." });
     if (gradesRes.error) return res.status(500).json({ error: "Закључне оцене нису могле да се учитају: " + gradesRes.error.message });
+    if (stateRes.error) return res.status(500).json({ error: "Стање дневника није могло да се учита: " + stateRes.error.message });
 
     let school = null;
     if (classRes.data.school_id) {
@@ -1390,6 +1392,36 @@ app.get("/api/certificates/student/:studentId", requireUser, async (req, res) =>
 
     const subjects = subjectsData.subjects || [];
     const gradesBySubject = new Map((gradesRes.data || []).map(row => [String(row.subject_id), row]));
+    // Старије закључне оцене су се чувале у JSON стању ученика по предмету.
+    // Користимо их као резервни извор и мигрирамо у concluded_grades да би сведочанство
+    // приказало и оцене закључене пре увођења директног уписа у ту табелу.
+    const savedState = stateRes.data?.state && typeof stateRes.data.state === "object" ? stateRes.data.state : {};
+    const bySubject = savedState.bySubject && typeof savedState.bySubject === "object" ? savedState.bySubject : {};
+    const legacyConcluded = savedState.concluded && typeof savedState.concluded === "object" ? savedState.concluded : {};
+    const legacyRows = [];
+    for (const subject of subjects) {
+      const subjectState = bySubject[String(subject.id)] || {};
+      const concluded = subjectState.concluded || (!Object.keys(bySubject).length ? legacyConcluded : {});
+      const item = concluded.sem2 || {};
+      const grade = Number(item.grade);
+      if (Number.isInteger(grade) && grade >= 1 && grade <= 5 && !gradesBySubject.has(String(subject.id))) {
+        const row = {
+          student_id: studentId,
+          subject_id: subject.id,
+          period_key: "sem2",
+          grade: String(grade),
+          concluded_date: item.date || todayIso(),
+          note: item.note || ""
+        };
+        legacyRows.push(row);
+        gradesBySubject.set(String(subject.id), row);
+      }
+    }
+    if (legacyRows.length) {
+      const { error: migrationError } = await supabase.from("concluded_grades")
+        .upsert(legacyRows, { onConflict: "student_id,subject_id,period_key" });
+      if (migrationError) console.error("Certificate concluded-grade migration error:", migrationError.message);
+    }
     const rows = subjects.map(subject => {
       const saved = gradesBySubject.get(String(subject.id));
       const grade = saved ? Number(saved.grade) : null;
