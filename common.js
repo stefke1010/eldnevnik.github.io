@@ -106,14 +106,11 @@
 })();
 
 // ----------------------------------------------------------------------------
-// Brave pregledač: obavezno upozorenje preko celog ekrana (i na loginu, pre prijave).
-// Brave Shields može da blokira prijavu, čuvanje podataka i deo skripti.
-// navigator.brave postoji samo u Brave-u, pa se prepoznaje odmah (bez čekanja).
+// Brave pregledač: obavezno upozorenje ispod headera (posle prijave), bez zatvaranja.
+// navigator.brave postoji samo u Brave-u.
 // ----------------------------------------------------------------------------
 (function () {
-    const isBraveSync = Boolean(navigator.brave);
-    // Stranica za prijavu čita ovo pre preusmeravanja već prijavljenog korisnika
-    window.__eldnevnikBraveBlocked = isBraveSync;
+    const isBrave = Boolean(navigator.brave);
 
     function browserLabel() {
         const m = (navigator.userAgent || '').match(/Chrome\/([\d.]+)/);
@@ -123,43 +120,43 @@
     function buildWarning() {
         const wrap = document.createElement('div');
         wrap.id = 'brave-warning';
-        wrap.setAttribute('role', 'alertdialog');
-        wrap.setAttribute('aria-modal', 'true');
-        wrap.setAttribute('aria-labelledby', 'brave-warning-title');
-        wrap.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483647;overflow:auto;box-sizing:border-box;' +
-            'display:flex;align-items:center;justify-content:center;padding:20px;' +
-            'background:radial-gradient(1200px 600px at 20% 0%,#1b4fb8 0%,#0d348f 45%,#09193d 100%);' +
-            'font-family:"Segoe UI",Inter,Arial,Helvetica,sans-serif;';
+        wrap.setAttribute('role', 'alert');
+        wrap.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:100000;overflow:auto;box-sizing:border-box;' +
+            'padding:20px 14px;background:#f7f4f2;font-family:"Segoe UI",Inter,Arial,Helvetica,sans-serif;';
 
-        const btn = 'display:inline-block;padding:10px 18px;border-radius:999px;background:#eef3fb;color:#0d348f;' +
-            'font-weight:600;font-size:15px;text-decoration:none;border:1px solid #cfdcf3;';
-
+        const link = 'color:#8a1538;font-weight:700;text-decoration:underline;';
         wrap.innerHTML =
-            '<div style="width:100%;max-width:520px;background:#ffffff;border-radius:16px;padding:34px 30px 30px;' +
-                'box-shadow:0 24px 70px rgba(0,0,0,.45);text-align:center;color:#1e293b;box-sizing:border-box;">' +
-              '<div style="width:68px;height:68px;margin:0 auto 18px;border-radius:50%;background:#fff4e5;display:flex;align-items:center;justify-content:center;">' +
-                '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#e8890c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-                  '<path d="M12 3 4 6v6c0 4.4 3.1 7.7 8 9 4.9-1.3 8-4.6 8-9V6l-8-3Z"/><path d="M12 8v5M12 16h.01"/></svg>' +
+            '<div style="max-width:720px;margin:0 auto;background:#fff1ec;border:1px solid #f3b8a5;border-left:6px solid #e0533d;' +
+                'border-radius:8px;padding:20px 22px;box-sizing:border-box;color:#b3261e;display:flex;gap:16px;align-items:flex-start;">' +
+              '<div style="flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:#e0533d;display:flex;align-items:center;justify-content:center;">' +
+                '<svg viewBox="0 0 24 24" width="22" height="22" fill="#fff" aria-hidden="true"><path d="M11 6h2v8h-2V6Zm0 10h2v2h-2v-2Z"/></svg>' +
               '</div>' +
-              '<h2 id="brave-warning-title" style="margin:0 0 12px;font-size:24px;font-weight:700;color:#0d2a6b;">Овај прегледач није подржан</h2>' +
-              '<p style="margin:0 0 10px;font-size:16px;line-height:1.6;color:#475569;">Приступате преко прегледача <strong style="color:#1e293b;">' + browserLabel() + '</strong>. ' +
-                'Његова заштита приватности (Brave Shields) ремети рад елДневника — пријава, чување оцена и учитавање страница не раде поуздано.</p>' +
-              '<p style="margin:0 0 22px;font-size:16px;line-height:1.6;color:#475569;">Отворите елДневник у неком од препоручених прегледача:</p>' +
-              '<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">' +
-                `<a href="https://www.google.com/chrome/" target="_blank" rel="noopener" style="${btn}">Chrome</a>` +
-                `<a href="https://www.mozilla.org/firefox/new/" target="_blank" rel="noopener" style="${btn}">Firefox</a>` +
-                `<a href="https://www.opera.com/download" target="_blank" rel="noopener" style="${btn}">Opera</a>` +
-                `<a href="https://www.microsoft.com/edge" target="_blank" rel="noopener" style="${btn}">Edge</a>` +
+              '<div>' +
+                '<h2 style="margin:0 0 6px;font-size:20px;font-weight:600;">Важно упозорење</h2>' +
+                '<p style="margin:0;font-size:16px;line-height:1.55;"><strong>' + browserLabel() + '</strong> није подржан и омета рад елДневника. ' +
+                  'Користите ' +
+                  `<a href="https://www.google.com/chrome/" target="_blank" rel="noopener" style="${link}">Chrome</a>, ` +
+                  `<a href="https://www.mozilla.org/firefox/new/" target="_blank" rel="noopener" style="${link}">Firefox</a>, ` +
+                  `<a href="https://www.opera.com/download" target="_blank" rel="noopener" style="${link}">Opera</a> или ` +
+                  `<a href="https://www.microsoft.com/edge" target="_blank" rel="noopener" style="${link}">Edge</a>.</p>` +
               '</div>' +
             '</div>';
         return wrap;
     }
 
-    function showBraveWarning() {
-        if (document.getElementById('brave-warning')) return;
+    function placeBelowHeader(el) {
+        const header = document.querySelector('header.topbar');
+        el.style.top = (header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 0) + 'px';
+    }
+
+    function show() {
+        // Samo na stranicama sa headerom (posle prijave); na loginu se ne prikazuje
+        if (!isBrave || !document.querySelector('header.topbar') || document.getElementById('brave-warning')) return;
         const el = buildWarning();
+        placeBelowHeader(el);
         document.body.appendChild(el);
         document.documentElement.style.overflow = 'hidden';
+        window.addEventListener('resize', () => placeBelowHeader(el));
 
         // Ne može da se ukloni: ako se obriše iz stranice, odmah se vraća
         new MutationObserver(() => {
@@ -167,10 +164,6 @@
         }).observe(document.body, { childList: true });
     }
 
-    function run() {
-        if (isBraveSync) showBraveWarning();
-    }
-
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
-    else run();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show);
+    else show();
 })();
