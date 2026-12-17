@@ -4521,3 +4521,63 @@ header.topbar {
     max-width: min(420px, 42vw) !important;
   }
 }
+
+
+/* LOGO RESTORE — originalna mera, bez hover animacije ili pomeranja */
+@media (min-width: 769px) {
+  header.topbar .logo-group,
+  header.topbar .logo-group:hover,
+  header.topbar .logo-group:focus,
+  header.topbar .logo-group:focus-within {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    max-height: 54px !important;
+    padding: 0 12px 0 4px !important;
+    margin: 0 8px 0 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    border-right: 1px solid rgba(255,255,255,.2) !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  header.topbar .logo-group .logo,
+  header.topbar .logo-group .logo a,
+  header.topbar .logo-group .logo a:hover {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 54px !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  header.topbar .brand-logo-img,
+  header.topbar .brand-logo-img:hover {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: 40px !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    object-fit: contain !important;
+    object-position: left center !important;
+    transform: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+}
