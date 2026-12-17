@@ -43,7 +43,7 @@
     <div class="profile-dropdown" id="profile-menu"><div class="dropdown-header"><div class="dropdown-avatar" id="dropdown-avatar"></div><div class="dropdown-user-details"><span class="dropdown-name" id="dropdown-fullname">Име Презиме</span><span class="dropdown-role" id="dropdown-role">Наставник</span></div></div><a href="/profile" class="dropdown-item">Мој профил</a><a href="/support" class="dropdown-item">Подршка</a><a href="/logout" class="dropdown-item logout">Одјави се</a></div>
   </div>
 </header>
-<main class="control-workspace">
+<main class="main-container"><div class="control-workspace">
   <div class="control-heading"><h1>Контролна табла</h1><p>Брз приступ извештајима, сведочанствима и проверама знања.</p></div>
   <section class="control-grid" aria-label="Алати контролне табле">
     <a class="control-card" href="/reports">
@@ -60,17 +60,19 @@
     </a>
   </section>
   <footer class="system-footer"><span>elDnevnik • Контролна табла</span></footer>
-</main>
+</div></main>
 <script>
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   const cert = document.getElementById('control-certificates');
   try {
     const role = String(ELDNEVNIK_API.getSession()?.user?.role || '').toLowerCase();
-    const isAdmin = ['admin','administrator','администратор'].includes(role) || ELDNEVNIK_API.isAdmin?.();
-    const classId = ELDNEVNIK_LAYOUT.getSelectedFilters()?.classId;
+    const isAdmin = ['admin','administrator','администратор'].includes(role) || Boolean(ELDNEVNIK_API.isAdmin?.());
+    const classId = window.getSelectedFilters?.()?.classId || window.getSelectedClassId?.();
     const isHomeroom = Boolean(classId && ELDNEVNIK_API.isHomeroomForClass?.(classId));
     cert.hidden = !(isAdmin || isHomeroom);
   } catch (_) { cert.hidden = true; }
+  try { await window.waitForFiltersReady?.(); } catch (_) {}
+  document.getElementById('page-loader')?.classList.remove('active');
 });
 </script>
 </body>
