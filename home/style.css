@@ -5105,8 +5105,17 @@ header.topbar {
 }
 
 
-/* HEADER TYPOGRAPHY — bez bold teksta, bez menjanja veličina i rasporeda */
+/* HEADER TYPOGRAPHY — tanak Segoe UI, bez promene dimenzija i rasporeda */
 header.topbar,
-header.topbar * {
-  font-weight: 400 !important;
+header.topbar .logo,
+header.topbar .logo a,
+header.topbar .group-item > label,
+header.topbar .user-role,
+header.topbar .user-name,
+header.topbar .custom-dropdown-trigger,
+header.topbar .custom-dropdown-label,
+header.topbar .custom-dropdown-option,
+header.topbar .mobile-filters-btn {
+  font-family: "Segoe UI", Arial, sans-serif !important;
+  font-weight: 300 !important;
 }
