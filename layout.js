@@ -270,7 +270,14 @@
             if (!selectEl || selectEl.closest('.topbar') ||
                 selectEl.classList.contains('sr-only-select') || selectEl.dataset.enhancedSelect === '1' ||
                 selectEl.closest('[data-native-select]')) return;
+            // Zapamti da li je HTML eksplicitno definisao početnu opciju.
+            // Kod single-select kontrola bez eksplicitnog izbora ukloni podrazumevani
+            // izbor prve opcije koji pregledač pravi kada se size postavi na 2.
+            const hasExplicitDefault = Array.from(selectEl.options).some(option => option.defaultSelected);
             selectEl.size = 2;
+            if (!selectEl.multiple && !hasExplicitDefault) {
+                selectEl.selectedIndex = -1;
+            }
             selectEl.dataset.enhancedSelect = '1';
             selectEl.classList.add('ed-native-select');
             selectEl.setAttribute('role', 'listbox');
