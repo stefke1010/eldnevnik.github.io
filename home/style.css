@@ -4371,3 +4371,57 @@ header.topbar {
     overflow: visible !important;
   }
 }
+
+
+/* Završno zbijanje header dropdown-a i stabilan logo na hover */
+@media (min-width: 769px) {
+  header.topbar .custom-dropdown-menu {
+    padding: 2px !important;
+    gap: 0 !important;
+    row-gap: 0 !important;
+  }
+  header.topbar .custom-dropdown-option {
+    padding: 5px 9px !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+    line-height: 1.2 !important;
+    border-radius: 2px !important;
+  }
+  header.topbar .custom-dropdown-loading {
+    padding: 6px 9px !important;
+  }
+
+  /* Hover na logou ne sme da menja dimenzije niti pomera header */
+  header.topbar .logo-group,
+  header.topbar .logo-group:hover,
+  header.topbar .logo-group:focus,
+  header.topbar .logo-group:focus-within,
+  header.topbar .logo-group *,
+  header.topbar .logo-group *:hover {
+    transform: none !important;
+    translate: none !important;
+    scale: none !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+  }
+  header.topbar .logo-group,
+  header.topbar .logo-group:hover {
+    position: relative !important;
+    flex-shrink: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transition: none !important;
+  }
+  header.topbar .brand-logo-img,
+  header.topbar .brand-logo-img:hover {
+    display: block !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
