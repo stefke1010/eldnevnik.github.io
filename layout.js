@@ -517,7 +517,7 @@
             const visibleItems = items;
             const base = visibleItems.map(([h, t]) =>
                 '<a href="' + h + '" class="sidebar-item' + (isActive(h) ? ' active' : '') + '" title="' + t + '" aria-label="' + t + '">' +
-                '<svg viewBox="0 0 24 24">' + ICONS[h] + '</svg><span>' + t + '</span></a>').join('');
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[h] + '</svg><span>' + t + '</span></a>').join('');
             const group = hasSubject
                 ? '<a href="/group-entries/select" class="sidebar-item' + (path.startsWith('/group-entries') || path.startsWith('/gradebook/group-entry') ? ' active' : '') + '" title="Групни уноси" aria-label="Групни уноси">' +
                   '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h3M15 13h1M8 17h8"/></svg><span>Групни уноси</span></a>'
