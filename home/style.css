@@ -4993,22 +4993,39 @@ header.topbar {
 }
 
 
-/* HEADER FINAL FIX — puna širina do leve ivice, bez bold teksta i odsecanja profila */
+/* HEADER FINAL FIX — stabilna leva ivica i vraćen profilni krug */
 @media (min-width: 769px) {
-  /* Header mora da pređe preko body paddinga koji ostavlja sidebar. */
+  :root {
+    --sidebar-w: 184px !important;
+    --sidebar-w-collapsed: 54px !important;
+  }
+
+  body.has-sidebar {
+    padding-left: var(--sidebar-w) !important;
+  }
+  body.has-sidebar.sidebar-collapsed {
+    padding-left: var(--sidebar-w-collapsed) !important;
+  }
+
+  /* Header se računa prema viewportu, a ne prema promenljivoj širini body sadržaja. */
   body.has-sidebar > header.topbar {
+    position: relative !important;
+    left: calc(-1 * var(--sidebar-w)) !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
     box-sizing: border-box !important;
-    width: calc(100% + var(--sidebar-w, 184px)) !important;
-    margin-left: calc(-1 * var(--sidebar-w, 184px)) !important;
-    padding-left: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 12px !important;
     padding-right: 12px !important;
     min-width: 0 !important;
     overflow: visible !important;
   }
 
   body.has-sidebar.sidebar-collapsed > header.topbar {
-    width: calc(100% + var(--sidebar-w-collapsed, 54px)) !important;
-    margin-left: calc(-1 * var(--sidebar-w-collapsed, 54px)) !important;
+    left: calc(-1 * var(--sidebar-w-collapsed)) !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
   }
 
   header.topbar {
@@ -5018,7 +5035,6 @@ header.topbar {
     gap: 0 !important;
   }
 
-  /* Ista ili veća specifičnost od ranijih pravila koja su vraćala bold. */
   header.topbar .filters-wrapper .group-item > label,
   header.topbar .user-role,
   header.topbar .user-name,
@@ -5060,17 +5076,24 @@ header.topbar {
     font-weight: 400 !important;
   }
 
+  /* Vraćen originalni veći krug profilne slike. */
   header.topbar .profile-circle,
   header.topbar #profile-trigger {
-    flex: 0 0 38px !important;
-    width: 38px !important;
-    min-width: 38px !important;
-    max-width: 38px !important;
-    height: 38px !important;
-    min-height: 38px !important;
-    max-height: 38px !important;
+    display: flex !important;
+    position: relative !important;
+    flex: 0 0 58px !important;
+    width: 58px !important;
+    min-width: 58px !important;
+    max-width: 58px !important;
+    height: 58px !important;
+    min-height: 58px !important;
+    max-height: 58px !important;
     aspect-ratio: 1 / 1 !important;
     margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    overflow: visible !important;
+    align-self: center !important;
   }
 
   header.topbar .profile-dropdown {
