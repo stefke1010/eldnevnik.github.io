@@ -289,8 +289,21 @@
                 placeholder.selected = !hasSelection;
             };
             selectEl.addEventListener('change', syncPlaceholder, true);
-            new MutationObserver(() => { syncPlaceholder(); selectEl.size = 2; })
-                .observe(selectEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected'] });
+            new MutationObserver(() => {
+                syncPlaceholder();
+                selectEl.size = 2;
+                // Kada se opcije ubace naknadno, browser automatski izabere prvu.
+                // Ukloni taj izbor ako nijedna opcija nema eksplicitni selected atribut.
+                if (!selectEl.multiple &&
+                    !Array.from(selectEl.options).some(option => option.defaultSelected)) {
+                    selectEl.selectedIndex = -1;
+                }
+            }).observe(selectEl, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['selected']
+            });
             syncPlaceholder();
         };
         document.querySelectorAll('select').forEach(enhance);
