@@ -5334,3 +5334,383 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
     margin: 0 !important;
   }
 }
+
+
+/* ==========================================================================
+   elDnevnik — usklađen header i sidebar prema referentnom izgledu
+   Jedinstven desktop stil; postojeći sadržaj i ponašanje navigacije ostaju isti.
+   ========================================================================== */
+@media (min-width: 769px) {
+  :root {
+    --sidebar-w: 238px !important;
+    --sidebar-w-collapsed: 62px !important;
+    --header-h: 72px !important;
+  }
+
+  /* Header: puna plava traka, jasne celine i tanak tipografski ritam. */
+  html body.has-sidebar > header.topbar,
+  html body > header.topbar {
+    display: flex !important;
+    align-items: stretch !important;
+    width: calc(100% + var(--sidebar-w)) !important;
+    max-width: none !important;
+    height: 72px !important;
+    min-height: 72px !important;
+    max-height: 72px !important;
+    margin-left: calc(-1 * var(--sidebar-w)) !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    overflow: visible !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 1200 !important;
+    color: #fff !important;
+    background: linear-gradient(105deg, #174f78 0%, #17648d 58%, #1688b5 100%) !important;
+    box-shadow: 0 1px 4px rgba(8, 43, 72, .16) !important;
+    border: 0 !important;
+  }
+  html body.has-sidebar.sidebar-collapsed > header.topbar {
+    width: calc(100% + var(--sidebar-w-collapsed)) !important;
+    margin-left: calc(-1 * var(--sidebar-w-collapsed)) !important;
+  }
+
+  header.topbar .hamburger-btn { display: none !important; }
+  header.topbar .logo-group {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    flex: 0 0 var(--sidebar-w) !important;
+    width: var(--sidebar-w) !important;
+    min-width: var(--sidebar-w) !important;
+    height: 72px !important;
+    padding: 0 20px !important;
+    margin: 0 !important;
+    border-right: 1px solid rgba(219, 239, 250, .2) !important;
+    overflow: hidden !important;
+  }
+  header.topbar .logo-group .logo,
+  header.topbar .logo-group .logo a {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    height: 72px !important;
+    min-height: 72px !important;
+    max-height: 72px !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #fff !important;
+    text-decoration: none !important;
+    line-height: 1 !important;
+  }
+  header.topbar .brand-logo-img {
+    display: block !important;
+    width: 190px !important;
+    max-width: 100% !important;
+    height: 48px !important;
+    max-height: 48px !important;
+    object-fit: contain !important;
+    object-position: left center !important;
+  }
+
+  header.topbar .mobile-controls { display: none !important; }
+  header.topbar .filters-wrapper {
+    display: flex !important;
+    align-items: stretch !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+    height: 72px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    background: transparent !important;
+  }
+  header.topbar .filters-wrapper > .group-item {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    min-width: 0 !important;
+    max-width: 260px !important;
+    height: 72px !important;
+    margin: 0 !important;
+    padding: 9px 16px 8px !important;
+    gap: 4px !important;
+    border: 0 !important;
+    border-right: 1px solid rgba(219, 239, 250, .2) !important;
+    background: transparent !important;
+    overflow: hidden !important;
+  }
+  header.topbar .filters-wrapper > .group-item > label {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #9bc8df !important;
+    font-family: "Segoe UI", Arial, sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    letter-spacing: 1.15px !important;
+    line-height: 1.2 !important;
+    text-transform: uppercase !important;
+    white-space: nowrap !important;
+  }
+  header.topbar .custom-dropdown {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  header.topbar .custom-dropdown-trigger {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 26px !important;
+    height: 28px !important;
+    padding: 0 16px 0 0 !important;
+    gap: 8px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #fff !important;
+    box-shadow: none !important;
+    font-family: "Segoe UI", Arial, sans-serif !important;
+    font-size: 17px !important;
+    font-weight: 400 !important;
+    line-height: 1.25 !important;
+    text-align: left !important;
+  }
+  header.topbar .custom-dropdown-trigger:hover {
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #fff !important;
+  }
+  header.topbar .custom-dropdown-label {
+    display: block !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    color: #fff !important;
+    font-size: 17px !important;
+    font-weight: 400 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  header.topbar .custom-dropdown-arrow {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    color: #c1dfed !important;
+    font-size: 12px !important;
+  }
+  header.topbar .custom-dropdown-menu {
+    top: calc(100% + 10px) !important;
+    min-width: 190px !important;
+    border: 1px solid #dce7ed !important;
+    border-radius: 4px !important;
+    box-shadow: 0 10px 26px rgba(14, 48, 70, .2) !important;
+  }
+
+  header.topbar .user-profile {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 190px !important;
+    max-width: 340px !important;
+    height: 72px !important;
+    margin: 0 !important;
+    padding: 0 22px 0 16px !important;
+    gap: 14px !important;
+    overflow: visible !important;
+  }
+  header.topbar .user-info {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    max-width: 245px !important;
+    gap: 3px !important;
+    overflow: hidden !important;
+  }
+  header.topbar .user-role {
+    color: #9bc8df !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    letter-spacing: 1.1px !important;
+    line-height: 1.2 !important;
+    text-transform: uppercase !important;
+  }
+  header.topbar .user-name {
+    color: #fff !important;
+    font-size: 17px !important;
+    font-weight: 400 !important;
+    line-height: 1.25 !important;
+  }
+  header.topbar .profile-circle,
+  header.topbar #profile-trigger {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: relative !important;
+    flex: 0 0 64px !important;
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 3px solid #fff !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    box-shadow: 0 1px 5px rgba(0, 27, 52, .2) !important;
+    align-self: center !important;
+  }
+  header.topbar .profile-dropdown {
+    top: calc(100% + 5px) !important;
+    right: 12px !important;
+    z-index: 1500 !important;
+  }
+
+  /* Sidebar: svetao, miran i pregledan kao u referenci. */
+  body.has-sidebar { padding-left: var(--sidebar-w) !important; }
+  body.has-sidebar.sidebar-collapsed { padding-left: var(--sidebar-w-collapsed) !important; }
+  body.has-sidebar aside.sidebar {
+    position: fixed !important;
+    left: 0 !important;
+    top: 72px !important;
+    bottom: 0 !important;
+    width: var(--sidebar-w) !important;
+    min-width: var(--sidebar-w) !important;
+    max-width: var(--sidebar-w) !important;
+    height: calc(100vh - 72px) !important;
+    padding: 8px 0 18px !important;
+    background: #fff !important;
+    border: 0 !important;
+    border-right: 1px solid #e5ebef !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    z-index: 1100 !important;
+  }
+  aside.sidebar .sidebar-item {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    margin: 0 !important;
+    padding: 0 22px !important;
+    gap: 17px !important;
+    border: 0 !important;
+    border-right: 3px solid transparent !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    color: #526c7b !important;
+    font-family: "Segoe UI", Arial, sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    line-height: 1.25 !important;
+    text-align: left !important;
+    text-decoration: none !important;
+    box-shadow: none !important;
+    transition: background .15s ease, color .15s ease !important;
+  }
+  aside.sidebar .sidebar-item span {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  aside.sidebar .sidebar-item svg {
+    display: block !important;
+    flex: 0 0 23px !important;
+    width: 23px !important;
+    height: 23px !important;
+    min-width: 23px !important;
+    min-height: 23px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    fill: none !important;
+    stroke: #7295a7 !important;
+    stroke-width: 1.65 !important;
+    stroke-linecap: round !important;
+    stroke-linejoin: round !important;
+  }
+  aside.sidebar .sidebar-item:hover {
+    background: #f5f9fb !important;
+    color: #315c75 !important;
+  }
+  aside.sidebar .sidebar-item.active {
+    background: #eaf3f8 !important;
+    color: #245477 !important;
+    border-right: 3px solid #4b9bd1 !important;
+    font-weight: 500 !important;
+  }
+  aside.sidebar .sidebar-item.active svg { stroke: #4e86a1 !important; }
+  aside.sidebar .sidebar-toggle {
+    height: 52px !important;
+    min-height: 52px !important;
+    margin: 0 0 7px !important;
+    padding: 0 22px !important;
+    border-bottom: 1px solid #edf1f4 !important;
+    color: #657b87 !important;
+    font-size: 15px !important;
+  }
+
+  /* Kada se sidebar skupi, logo zadržava prepoznatljivu ikonicu knjige. */
+  body.has-sidebar.sidebar-collapsed aside.sidebar {
+    width: var(--sidebar-w-collapsed) !important;
+    min-width: var(--sidebar-w-collapsed) !important;
+    max-width: var(--sidebar-w-collapsed) !important;
+  }
+  body.sidebar-collapsed aside.sidebar .sidebar-item {
+    width: var(--sidebar-w-collapsed) !important;
+    min-width: var(--sidebar-w-collapsed) !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  body.sidebar-collapsed aside.sidebar .sidebar-item span { display: none !important; }
+  body.has-sidebar.sidebar-collapsed header.topbar .logo-group {
+    flex-basis: var(--sidebar-w-collapsed) !important;
+    width: var(--sidebar-w-collapsed) !important;
+    min-width: var(--sidebar-w-collapsed) !important;
+    max-width: var(--sidebar-w-collapsed) !important;
+    padding: 0 9px !important;
+  }
+  body.has-sidebar.sidebar-collapsed header.topbar .brand-logo-img {
+    width: 43px !important;
+    min-width: 43px !important;
+    max-width: 43px !important;
+    height: 42px !important;
+    object-fit: cover !important;
+    object-position: left center !important;
+  }
+}
+
+/* Mobile header/sidebar: keep existing responsive behavior, but align palette. */
+@media (max-width: 768px) {
+  header.topbar {
+    background: linear-gradient(105deg, #174f78 0%, #17648d 58%, #1688b5 100%) !important;
+  }
+  body.has-sidebar aside.sidebar {
+    background: #fff !important;
+    border-right: 1px solid #e5ebef !important;
+  }
+  aside.sidebar .sidebar-item { color: #526c7b !important; }
+  aside.sidebar .sidebar-item.active {
+    background: #eaf3f8 !important;
+    border-right: 3px solid #4b9bd1 !important;
+  }
+}
