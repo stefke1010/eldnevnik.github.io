@@ -5180,3 +5180,59 @@ body { color: #0f172a; -webkit-font-smoothing: antialiased; text-rendering: opti
 [style*="color:#475569"], [style*="color: #475569"] { color: #475569 !important; }
 [style*="color:#64748b"], [style*="color: #64748b"],
 [style*="color:#334155"], [style*="color: #334155"] { color: #334155 !important; }
+
+
+/* Унификован изглед свих date picker поља у апликацији, укључујући модале. */
+input[type="date"]:not(.unstyled-date) {
+    min-height: 40px;
+    width: 100%;
+    padding: 0.52rem 2.35rem 0.52rem 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
+    color: #172033;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    color-scheme: light;
+}
+input[type="date"]:not(.unstyled-date):focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.15);
+}
+input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: .78;
+    filter: none;
+}
+.css-date-wrapper { width: 100%; }
+.css-date-wrapper .css-date-input { width: 100%; }
+.behavior-inline-form {
+    margin: 0 0 18px;
+    padding: 0;
+    border: 1px solid #d7e0ec;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(15,35,65,.06);
+}
+.behavior-inline-form[hidden], .behavior-inline-grid[hidden] { display: none !important; }
+.behavior-inline-form-header {
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    padding:16px 20px; border-bottom:1px solid #dbe3ee; background:#f7f9fc;
+}
+.behavior-inline-kicker { display:block; color:#64748b; font-size:10px; letter-spacing:.12em; font-weight:700; margin-bottom:4px; }
+.behavior-inline-form-header h2 { margin:0; color:#172033; font-size:19px; font-weight:600; }
+.behavior-inline-close { border:0; background:transparent; color:#64748b; font-size:26px; cursor:pointer; line-height:1; }
+.behavior-inline-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding:20px; }
+.behavior-inline-field { display:flex; flex-direction:column; gap:7px; min-width:0; color:#344256; font-size:13px; font-weight:600; }
+.behavior-inline-wide { grid-column:1/-1; }
+.behavior-inline-field .ref-select, .behavior-inline-field .ref-textarea { width:100%; }
+.behavior-inline-optional { color:#8491a3; font-size:12px; font-weight:400; }
+.behavior-inline-label { display:block; color:#344256; font-size:13px; font-weight:600; margin-bottom:8px; }
+.behavior-inline-actions { display:flex; justify-content:flex-end; gap:9px; padding:14px 20px 18px; border-top:1px solid #e6ebf2; }
+@media(max-width:640px) {
+ .behavior-inline-grid { grid-template-columns:1fr; padding:15px; }
+ .behavior-inline-wide { grid-column:auto; }
+ .behavior-inline-form-header { padding:14px 15px; }
+ .behavior-inline-actions { padding:12px 15px 15px; }
+}
