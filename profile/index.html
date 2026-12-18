@@ -349,10 +349,10 @@
         <div class="ref-modal-card">
             <div class="ref-modal-banner"><div class="ref-modal-title">Профилна слика</div><button type="button" class="ref-modal-close" data-close="avatar-modal">&times;</button></div>
             <div class="ref-modal-body">
-                <div class="ref-field-group"><label class="ref-label" for="avatar-file-input">Изабери слику са рачунара</label><input type="file" class="ref-input" id="avatar-file-input" accept="image/*"></div>
+                <div class="ref-field-group"><label class="ref-label" for="avatar-file-input">Отпреми слику са рачунара</label><input type="file" class="ref-input" id="avatar-file-input" accept="image/*"></div><div class="ref-field-group"><label class="ref-label" for="avatar-url-input">Или налепи URL слике</label><input type="url" class="ref-input" id="avatar-url-input" placeholder="https://primer.com/slika.jpg"></div>
                 <p class="security-subtext">Препорука: квадратна слика, најмање 200×200 px.</p>
             </div>
-            <div class="ref-modal-footer"><button type="button" class="ref-cancel-btn" data-close="avatar-modal">Одустани</button><button type="button" class="ref-save-btn" id="confirm-avatar-btn">Сачувај слику</button></div>
+            <div class="ref-modal-footer"><button type="button" class="ref-cancel-btn" id="remove-avatar-btn">Обриши профилну</button><button type="button" class="ref-cancel-btn" data-close="avatar-modal">Одустани</button><button type="button" class="ref-save-btn" id="confirm-avatar-btn">Сачувај слику</button></div>
         </div>
     </div>
 
@@ -455,16 +455,42 @@
 
         $('confirm-avatar-btn')?.addEventListener('click', async () => {
             const file = $('avatar-file-input').files?.[0];
-            if (!file) return showFeedback('Изаберите слику.', true);
+            const url = $('avatar-url-input').value.trim();
+            if (!file && !url) return showFeedback('Изаберите слику или унесите њен URL.', true);
+            if (url && !/^https?:\/\//i.test(url)) return showFeedback('URL мора почети са http:// или https://.', true);
             try {
-                const dataUrl = await ELDNEVNIK_API.resizeImageFile(file);
-                await ELDNEVNIK_API.updateProfile({ avatar_url: dataUrl });
-                user = { ...user, avatar_url: dataUrl };
+                let avatarUrl = url;
+                if (file) avatarUrl = await ELDNEVNIK_API.resizeImageFile(file);
+                if (avatarUrl && !file) {
+                    const probe = new Image();
+                    await new Promise((resolve, reject) => {
+                        probe.onload = resolve;
+                        probe.onerror = () => reject(new Error('Слика са овог URL-а није доступна.'));
+                        probe.src = avatarUrl;
+                    });
+                }
+                await ELDNEVNIK_API.updateProfile({ avatar_url: avatarUrl });
+                user = { ...user, avatar_url: avatarUrl };
+                $('avatar-file-input').value = '';
+                $('avatar-url-input').value = '';
                 renderProfileUI();
                 closeModal('avatar-modal');
                 showFeedback('Профилна слика је сачувана.');
             } catch (err) {
                 showFeedback(err.message || 'Слика није сачувана.', true);
+            }
+        });
+        $('remove-avatar-btn')?.addEventListener('click', async () => {
+            try {
+                await ELDNEVNIK_API.updateProfile({ avatar_url: null });
+                user = { ...user, avatar_url: null };
+                $('avatar-file-input').value = '';
+                $('avatar-url-input').value = '';
+                renderProfileUI();
+                closeModal('avatar-modal');
+                showFeedback('Профилна слика је обрисана. Приказује се подразумевана силуета.');
+            } catch (err) {
+                showFeedback(err.message || 'Брисање профилне слике није успело.', true);
             }
         });
 
