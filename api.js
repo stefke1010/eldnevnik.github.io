@@ -168,13 +168,22 @@ const ELDNEVNIK_API = {
 
     this.pendingRequests = (this.pendingRequests || 0) + 1;
     let res, data;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
     try {
       res = await fetch(`${this.baseUrl}${endpoint}`, {
         ...options,
+        signal: controller.signal,
         headers
       });
       data = await res.json().catch(() => ({}));
+    } catch (error) {
+      if (error && error.name === "AbortError") {
+        throw new Error("Сервер није одговорио у року од 15 секунди. Подаци нису потврђено сачувани.");
+      }
+      throw error;
     } finally {
+      clearTimeout(timeoutId);
       this.pendingRequests = Math.max(0, (this.pendingRequests || 1) - 1);
     }
 
