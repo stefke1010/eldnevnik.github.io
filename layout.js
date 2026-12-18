@@ -76,9 +76,9 @@
 
     // Podrazumevana profilna slika po polu (nepoznat pol -> bez slike)
     function defaultAvatar(gender) {
-        const g = String(gender || '').toLowerCase();
-        if (g === 'female') return '/2.jpeg';
-        if (g === 'male') return '/1.jpg';
+        const g = String(gender || '').trim().toLowerCase();
+        if (g === 'female' || g === 'f' || g.includes('жен') || g.includes('zens')) return '/2.jpeg';
+        if (g === 'male' || g === 'm' || g.includes('муш') || g.includes('mus')) return '/1.jpg';
         return '';
     }
 
