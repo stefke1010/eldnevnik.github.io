@@ -574,7 +574,7 @@
 
         // Nova verzija podešavanja: stare sesije su često ostajale trajno skupljene.
         // Na računaru je podrazumevano otvoren sidebar; pamti se samo novo ručno podešavanje.
-        const sidebarPreferenceKey = 'eldnevnik_sidebar_collapsed_v3';
+        const sidebarPreferenceKey = 'eldnevnik_sidebar_collapsed_v4';
         try {
             if (window.matchMedia('(min-width: 769px)').matches &&
                 localStorage.getItem(sidebarPreferenceKey) === '1') {
@@ -614,7 +614,7 @@
             document.querySelectorAll('.topbar .logo a').forEach((a) => {
                 if (a.querySelector('img')) return;
                 a.title = 'elDnevnik';
-                a.innerHTML = '<img src="/logo-header.png" alt="elDnevnik — електронски дневник" class="brand-logo-img">';
+                a.innerHTML = '<img src="/logo-header.png" alt="" class="brand-logo-img"><span class="brand-wordmark"><strong>elDnevnik</strong><small>ЕЛЕКТРОНСКИ ДНЕВНИК</small></span>';
             });
 
             setupCustomDropdowns();
