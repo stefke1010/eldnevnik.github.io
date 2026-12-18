@@ -5714,3 +5714,276 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
     border-right: 3px solid #4b9bd1 !important;
   }
 }
+
+
+/* FINAL HEADER FIX — exact compact height and dropdowns below the bar */
+@media (min-width: 769px) {
+  :root {
+    --sidebar-w: 238px !important;
+    --sidebar-w-collapsed: 62px !important;
+    --header-h: 72px !important;
+  }
+
+  body.has-sidebar > header.topbar,
+  body > header.topbar {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: stretch !important;
+    height: 72px !important;
+    min-height: 72px !important;
+    max-height: 72px !important;
+    padding: 0 !important;
+    margin-top: 0 !important;
+    overflow: visible !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 5000 !important;
+    isolation: isolate !important;
+  }
+
+  header.topbar .logo-group {
+    box-sizing: border-box !important;
+    flex: 0 0 238px !important;
+    width: 238px !important;
+    min-width: 238px !important;
+    max-width: 238px !important;
+    height: 72px !important;
+    min-height: 72px !important;
+    max-height: 72px !important;
+    padding: 0 18px !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    overflow: hidden !important;
+    border-right: 1px solid rgba(225,241,250,.22) !important;
+  }
+  header.topbar .logo-group .logo,
+  header.topbar .logo-group .logo a {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    height: 72px !important;
+    max-height: 72px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    overflow: hidden !important;
+  }
+  header.topbar .brand-logo-img {
+    width: 202px !important;
+    min-width: 0 !important;
+    max-width: 202px !important;
+    height: 52px !important;
+    max-height: 52px !important;
+    object-fit: contain !important;
+    object-position: left center !important;
+  }
+
+  header.topbar .filters-wrapper {
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex: 1 1 auto !important;
+    align-items: stretch !important;
+    height: 72px !important;
+    min-height: 72px !important;
+    max-height: 72px !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    position: relative !important;
+    z-index: 5100 !important;
+  }
+  header.topbar .filters-wrapper > .group-item {
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex: 1 1 0 !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 230px !important;
+    height: 72px !important;
+    min-height: 72px !important;
+    max-height: 72px !important;
+    padding: 8px 13px !important;
+    margin: 0 !important;
+    gap: 4px !important;
+    overflow: visible !important;
+    position: relative !important;
+    border: 0 !important;
+    border-right: 1px solid rgba(225,241,250,.2) !important;
+    background: transparent !important;
+  }
+  header.topbar .filters-wrapper > .group-item > label {
+    margin: 0 !important;
+    color: #a9cfe1 !important;
+    font-size: 10px !important;
+    line-height: 12px !important;
+    font-weight: 600 !important;
+    letter-spacing: 1.1px !important;
+    text-transform: uppercase !important;
+    white-space: nowrap !important;
+  }
+  header.topbar .custom-dropdown {
+    position: relative !important;
+    z-index: 5200 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+  header.topbar .custom-dropdown.open {
+    z-index: 5300 !important;
+  }
+  header.topbar .custom-dropdown-trigger {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 3px 0 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #fff !important;
+    box-shadow: none !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    line-height: 20px !important;
+    text-align: left !important;
+  }
+  header.topbar .custom-dropdown-label {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    color: #fff !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  header.topbar .custom-dropdown-arrow {
+    flex: 0 0 auto !important;
+    margin-left: 6px !important;
+    color: #c4e0ed !important;
+    font-size: 11px !important;
+  }
+
+  /* The list must float OUTSIDE the header, directly underneath its trigger. */
+  header.topbar .custom-dropdown-menu {
+    display: none;
+    position: absolute !important;
+    top: calc(100% + 9px) !important;
+    left: -13px !important;
+    right: auto !important;
+    z-index: 99999 !important;
+    min-width: max(100%, 205px) !important;
+    max-width: 290px !important;
+    max-height: min(360px, calc(100vh - 105px)) !important;
+    padding: 5px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    background: #fff !important;
+    color: #314b5b !important;
+    border: 1px solid #dbe5eb !important;
+    border-radius: 5px !important;
+    box-shadow: 0 12px 28px rgba(15,45,65,.22) !important;
+  }
+  header.topbar .custom-dropdown.open .custom-dropdown-menu {
+    display: block !important;
+  }
+  header.topbar .custom-dropdown-option {
+    display: block !important;
+    padding: 9px 11px !important;
+    margin: 0 !important;
+    border-radius: 3px !important;
+    color: #344e5e !important;
+    font-size: 14px !important;
+    line-height: 1.35 !important;
+    cursor: pointer !important;
+  }
+  header.topbar .custom-dropdown-option:hover,
+  header.topbar .custom-dropdown-option.selected {
+    background: #eaf3f8 !important;
+    color: #174f78 !important;
+  }
+
+  header.topbar .user-profile {
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    height: 72px !important;
+    min-height: 72px !important;
+    max-height: 72px !important;
+    min-width: 185px !important;
+    max-width: 290px !important;
+    padding: 0 18px 0 12px !important;
+    margin: 0 !important;
+    gap: 12px !important;
+    overflow: visible !important;
+    position: relative !important;
+    z-index: 5400 !important;
+  }
+  header.topbar .user-info {
+    min-width: 0 !important;
+    max-width: 205px !important;
+    overflow: hidden !important;
+    gap: 3px !important;
+  }
+  header.topbar .user-role {
+    color: #a9cfe1 !important;
+    font-size: 10px !important;
+    font-weight: 600 !important;
+    letter-spacing: 1px !important;
+    line-height: 12px !important;
+  }
+  header.topbar .user-name {
+    color: #fff !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    line-height: 20px !important;
+    white-space: nowrap !important;
+  }
+  header.topbar .profile-circle,
+  header.topbar #profile-trigger {
+    flex: 0 0 58px !important;
+    width: 58px !important;
+    min-width: 58px !important;
+    max-width: 58px !important;
+    height: 58px !important;
+    min-height: 58px !important;
+    max-height: 58px !important;
+    margin: 0 !important;
+    border: 3px solid #fff !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+  }
+  header.topbar .profile-dropdown {
+    top: calc(100% + 7px) !important;
+    right: 10px !important;
+    z-index: 99999 !important;
+  }
+
+  body.has-sidebar aside.sidebar { top: 72px !important; height: calc(100vh - 72px) !important; }
+  body.has-sidebar { padding-top: 0 !important; }
+  body.has-sidebar.sidebar-collapsed header.topbar .logo-group {
+    flex-basis: 62px !important;
+    width: 62px !important;
+    min-width: 62px !important;
+    max-width: 62px !important;
+    padding: 0 8px !important;
+  }
+  body.has-sidebar.sidebar-collapsed header.topbar .brand-logo-img {
+    width: 45px !important;
+    max-width: 45px !important;
+    height: 44px !important;
+  }
+}
