@@ -290,6 +290,7 @@ app.get(["/workbook", "/workbook/"], (req, res) => {
 });
 
 const pages = {
+  "/404": [path.join("404", "index.html")],
   "/login": [path.join("login", "index.html"), "login.html"],
   "/home": [path.join("home", "index.html"), "home.html"],
   "/profile": [path.join("profile", "index.html"), "profile.html"],
@@ -2654,6 +2655,14 @@ app.patch("/api/support/tickets/:ticketId", requireUser, async (req, res) => {
 // ============================================================================
 
 app.use("/api", (req, res) => res.status(404).json({ error: "Рута не постоји." }));
+
+// Sve nepoznate web stranice vode na prilagođenu 404 stranicu.
+app.use((req, res, next) => {
+  if ((req.method === "GET" || req.method === "HEAD") && req.accepts("html")) {
+    return res.redirect(302, "/404/");
+  }
+  return res.status(404).end();
+});
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
