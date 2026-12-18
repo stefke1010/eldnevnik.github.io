@@ -5236,3 +5236,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
  .behavior-inline-form-header { padding:14px 15px; }
  .behavior-inline-actions { padding:12px 15px 15px; }
 }
+
+
+/* У .css-date-wrapper задржавамо једну, прилагођену икону календара. */
+.css-date-input::-webkit-calendar-picker-indicator { opacity: 0 !important; position: absolute; right: 0; width: 38px; height: 100%; cursor: pointer; }
