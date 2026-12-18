@@ -60,6 +60,8 @@
 
         /* Profil — raspored inspirisan referentnim eDnevnik ekranom */
         body.profile-page { background: #f5f7fa; }
+        /* style.css ima opšte pravilo .profile-page (padding 36px) koje je spuštalo header; ovde ga poništavamo */
+        body.profile-page { max-width: none !important; margin: 0 !important; padding-top: 0 !important; padding-right: 0 !important; padding-bottom: 0 !important; }
         body.profile-page .subnav { display: none !important; }
         body.profile-page .topbar .filters-wrapper .group-item:nth-child(4) { display: none !important; }
         body.profile-page .main-container { max-width: 1240px; margin: 0 auto; padding: 28px 34px 40px; }
