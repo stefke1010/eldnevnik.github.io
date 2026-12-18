@@ -61,3 +61,15 @@ alter table public.grades
 alter table public.grades
   add constraint grades_teacher_id_fkey
   foreign key (teacher_id) references public.profiles(id) not valid;
+
+
+-- 9) Trajno čuvanje dodatnog stanja učenika (vladanje, napomene i mere).
+-- Bez ove tabele API ne može da sačuva podatke sa stranice učenika.
+create table if not exists public.student_states (
+  student_id uuid primary key references public.students(id) on delete cascade,
+  state jsonb not null default '{}'::jsonb,
+  updated_by uuid references public.profiles(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_student_states_updated_at on public.student_states (updated_at);
+notify pgrst, 'reload schema';
