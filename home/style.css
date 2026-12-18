@@ -6164,3 +6164,13 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
     height: 44px !important;
   }
 }
+
+@media (min-width: 769px) {
+ header.topbar .logo-group { flex:0 0 238px!important; width:238px!important; min-width:238px!important; max-width:238px!important; padding:0 12px!important; gap:9px!important; }
+ header.topbar .logo-group .logo a { display:flex!important; flex-direction:row!important; align-items:center!important; justify-content:flex-start!important; gap:8px!important; text-decoration:none!important; }
+ header.topbar .brand-logo-img { flex:0 0 52px!important; width:52px!important; min-width:52px!important; max-width:52px!important; height:52px!important; max-height:52px!important; object-fit:contain!important; }
+ header.topbar .brand-wordmark { display:flex!important; flex-direction:column!important; justify-content:center!important; gap:1px!important; min-width:0!important; color:#fff!important; white-space:nowrap!important; line-height:1.1!important; }
+ header.topbar .brand-wordmark strong { color:#fff!important; font-size:22px!important; font-weight:700!important; letter-spacing:-.5px!important; }
+ header.topbar .brand-wordmark small { color:rgba(255,255,255,.86)!important; font-size:8px!important; font-weight:500!important; letter-spacing:.35px!important; }
+ body.has-sidebar.sidebar-collapsed header.topbar .brand-wordmark { display:none!important; }
+}
