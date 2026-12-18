@@ -1616,10 +1616,11 @@
                         document.querySelectorAll('#bgrade-choice-buttons .grade-choice-btn').forEach(b => {
                             b.classList.toggle('active', Number(b.dataset.bgrade) === selectedBehaviorGrade);
                         });
-                        document.getElementById('bgrade-date-input').value = bg.date || todayIsoDate();
-                        document.getElementById('bgrade-reason-select').value = bg.reason || '';
-                        document.getElementById('bgrade-note-input').value = bg.note || '';
-                        openModal('behavior-grade-modal');
+                        openBehaviorInlineForm('grade');
+                        document.getElementById('inline-bgrade-date').value = bg.date || todayIsoDate();
+                        document.getElementById('inline-bgrade-period').value = bg.period || 'sem1';
+                        document.getElementById('inline-bgrade-reason').value = bg.reason || '';
+                        document.getElementById('inline-bgrade-note').value = bg.note || '';
                     });
                 });
 
@@ -1642,11 +1643,11 @@
                         const m = state.measures[idx];
                         if (!m) return;
                         editingMeasureIndex = idx;
-                        document.getElementById('measure-type-select').value = m.measure;
-                        document.getElementById('measure-consequence-select').value = m.consequence;
-                        document.getElementById('measure-date-input').value = m.date || todayIsoDate();
-                        document.getElementById('measure-note-input').value = m.note || '';
-                        openModal('measure-modal');
+                        openBehaviorInlineForm('measure');
+                        document.getElementById('inline-measure-type').value = m.measure;
+                        document.getElementById('inline-measure-consequence').value = m.consequence;
+                        document.getElementById('inline-measure-date').value = m.date || todayIsoDate();
+                        document.getElementById('inline-measure-note').value = m.note || '';
                     });
                 });
 
@@ -1668,9 +1669,10 @@
                         const n = state.behaviorNotes[idx];
                         if (!n) return;
                         editingNoteIndex = idx;
-                        document.getElementById('behavior-note-date-input').value = n.date || todayIsoDate();
-                        document.getElementById('behavior-note-text-input').value = n.text || '';
-                        openModal('behavior-note-modal');
+                        openBehaviorInlineForm('note');
+                        document.getElementById('inline-note-date').value = n.date || todayIsoDate();
+                        document.getElementById('inline-note-lesson').value = String(n.lastLessonNumber || '1').replace(/[^0-9]/g, '') || '1';
+                        document.getElementById('inline-note-text').value = n.text || '';
                     });
                 });
 
@@ -2172,139 +2174,131 @@
             });
         });
 
-        // Bočna dugmad u tabu Владање
+        // Inline forme za владање — приказују се испод заглавља, поред бочне траке.
+        let activeBehaviorForm = '';
+        function openBehaviorInlineForm(type) {
+            activeBehaviorForm = type;
+            const panel = document.getElementById('behavior-inline-form');
+            const configs = {
+                note: ['Напомена из владања', 'behavior-note-fields'],
+                measure: ['Васпитна мера', 'behavior-measure-fields'],
+                grade: ['Оцена из владања', 'behavior-grade-fields']
+            };
+            const config = configs[type];
+            if (!config || !panel) return;
+            document.getElementById('behavior-form-title').textContent = config[0];
+            ['behavior-note-fields','behavior-measure-fields','behavior-grade-fields'].forEach(id => {
+                document.getElementById(id).hidden = id !== config[1];
+            });
+            panel.hidden = false;
+            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            const dateId = type === 'note' ? 'inline-note-date' : type === 'measure' ? 'inline-measure-date' : 'inline-bgrade-date';
+            const dateInput = document.getElementById(dateId);
+            if (!dateInput.value) dateInput.value = todayIsoDate();
+        }
+        function closeBehaviorInlineForm() {
+            document.getElementById('behavior-inline-form').hidden = true;
+            activeBehaviorForm = '';
+            editingNoteIndex = null;
+            editingMeasureIndex = null;
+            editingBehaviorGradeIndex = null;
+            selectedBehaviorGrade = null;
+            document.querySelectorAll('#inline-bgrade-choices .grade-choice-btn').forEach(b => b.classList.remove('active'));
+        }
+        document.getElementById('behavior-form-close')?.addEventListener('click', closeBehaviorInlineForm);
+        document.getElementById('behavior-form-cancel')?.addEventListener('click', closeBehaviorInlineForm);
+
         document.getElementById('sidebar-add-vladanje-btn')?.addEventListener('click', () => {
             if (!isHomeroomStaresina) return;
             editingBehaviorGradeIndex = null;
             selectedBehaviorGrade = null;
-            document.querySelectorAll('#bgrade-choice-buttons .grade-choice-btn').forEach(b => b.classList.remove('active'));
-            document.getElementById('bgrade-note-input').value = '';
-            openModal('behavior-grade-modal');
+            document.getElementById('inline-bgrade-date').value = todayIsoDate();
+            document.getElementById('inline-bgrade-period').value = 'sem1';
+            document.getElementById('inline-bgrade-reason').value = '';
+            document.getElementById('inline-bgrade-note').value = '';
+            document.querySelectorAll('#inline-bgrade-choices .grade-choice-btn').forEach(b => b.classList.remove('active'));
+            openBehaviorInlineForm('grade');
         });
-
         document.getElementById('sidebar-add-meru-btn')?.addEventListener('click', () => {
             if (!isHomeroomStaresina) return;
             editingMeasureIndex = null;
-            document.getElementById('measure-note-input').value = '';
-            openModal('measure-modal');
+            document.getElementById('inline-measure-date').value = todayIsoDate();
+            document.getElementById('inline-measure-type').selectedIndex = 0;
+            document.getElementById('inline-measure-consequence').selectedIndex = 0;
+            document.getElementById('inline-measure-note').value = '';
+            openBehaviorInlineForm('measure');
         });
-
         document.getElementById('sidebar-add-napomenu-btn')?.addEventListener('click', () => {
             editingNoteIndex = null;
-            document.getElementById('behavior-note-text-input').value = '';
-            openModal('behavior-note-modal');
+            document.getElementById('inline-note-date').value = todayIsoDate();
+            document.getElementById('inline-note-lesson').value = '1';
+            document.getElementById('inline-note-text').value = '';
+            openBehaviorInlineForm('note');
         });
 
-        // 4. Napomena / Beleška o vladanju
-        document.getElementById('save-behavior-note-modal')?.addEventListener('click', () => {
-            const dateVal = document.getElementById('behavior-note-date-input').value || todayIsoDate();
-            const textVal = document.getElementById('behavior-note-text-input').value.trim();
-
-            if (!textVal) {
-                alert('Изаберите или упишите напомену / белешку о владању.');
-                return;
-            }
-
-            const entry = {
-                date: dateVal,
-                subject: getSelectedSubjectLabel(),
-                lastLessonNumber: getLastLessonNumberForSubject(),
-                enteredDate: dateVal,
-                text: textVal
-            };
-            const editIdx = editingNoteIndex;
-            closeModal('behavior-note-modal');
-
-            runWithPageLoader(() => {
-                if (editIdx !== null && state.behaviorNotes[editIdx]) {
-                    state.behaviorNotes[editIdx] = entry;
-                    editingNoteIndex = null;
-                } else {
-                    state.behaviorNotes.push(entry);
-                }
-                saveState();
-                renderSecondaryTab('behavior');
-            });
-        });
-
-        // 5. Vaspitna mera (samo odeljenjski staresina)
-        document.getElementById('save-measure-modal')?.addEventListener('click', () => {
-            if (!isHomeroomStaresina) return;
-            const measureVal = document.getElementById('measure-type-select').value;
-            const consequenceVal = document.getElementById('measure-consequence-select').value;
-            const dateVal = document.getElementById('measure-date-input').value || todayIsoDate();
-            const noteVal = document.getElementById('measure-note-input').value.trim();
-
-            if (!noteVal) {
-                alert('Белешка је обавезна за васпитну меру.');
-                return;
-            }
-
-            const measureEntry = {
-                date: dateVal,
-                measure: measureVal,
-                consequence: consequenceVal,
-                note: noteVal
-            };
-            const editIdx = editingMeasureIndex;
-            closeModal('measure-modal');
-
-            runWithPageLoader(() => {
-                if (editIdx !== null && state.measures[editIdx]) {
-                    state.measures[editIdx] = measureEntry;
-                    editingMeasureIndex = null;
-                } else {
-                    state.measures.push(measureEntry);
-                }
-                saveState();
-                renderSecondaryTab('behavior');
-            });
-        });
-
-        // 6. Ocena iz vladanja (vise ocena, samo odeljenjski staresina)
-        document.getElementById('bgrade-choice-buttons')?.addEventListener('click', (e) => {
-            const btn = e.target.closest('.grade-choice-btn[data-bgrade]');
+        document.getElementById('inline-bgrade-choices')?.addEventListener('click', e => {
+            const btn = e.target.closest('[data-inline-bgrade]');
             if (!btn) return;
-            selectedBehaviorGrade = Number(btn.dataset.bgrade);
-            document.querySelectorAll('#bgrade-choice-buttons .grade-choice-btn').forEach(b => {
-                b.classList.toggle('active', Number(b.dataset.bgrade) === selectedBehaviorGrade);
+            selectedBehaviorGrade = Number(btn.dataset.inlineBgrade);
+            document.querySelectorAll('#inline-bgrade-choices .grade-choice-btn').forEach(b => {
+                b.classList.toggle('active', Number(b.dataset.inlineBgrade) === selectedBehaviorGrade);
             });
         });
 
-        document.getElementById('save-bgrade-modal')?.addEventListener('click', () => {
-            if (!isHomeroomStaresina) return;
-            const dateVal = document.getElementById('bgrade-date-input').value || todayIsoDate();
-            const reasonVal = document.getElementById('bgrade-reason-select').value;
-            const noteVal = document.getElementById('bgrade-note-input').value.trim();
-
-            if (!selectedBehaviorGrade) {
-                alert('Изаберите оцену из владања (1–5).');
+        document.getElementById('behavior-form-save')?.addEventListener('click', () => {
+            if (!activeBehaviorForm) return;
+            if (activeBehaviorForm === 'note') {
+                const dateVal = document.getElementById('inline-note-date').value;
+                const lessonVal = document.getElementById('inline-note-lesson').value;
+                const textVal = document.getElementById('inline-note-text').value.trim();
+                if (!dateVal) return alert('Изаберите датум.');
+                if (!textVal) return alert('Унесите белешку.');
+                const entry = { date: dateVal, subject: getSelectedSubjectLabel(), lastLessonNumber: lessonVal, enteredDate: todayIsoDate(), text: textVal };
+                const editIdx = editingNoteIndex;
+                runWithPageLoader(() => {
+                    if (editIdx !== null && state.behaviorNotes[editIdx]) state.behaviorNotes[editIdx] = entry;
+                    else state.behaviorNotes.push(entry);
+                    saveState(); closeBehaviorInlineForm(); renderSecondaryTab('behavior');
+                });
                 return;
             }
-
-            if (!Array.isArray(state.behaviorGrades)) {
-                state.behaviorGrades = [];
+            if (activeBehaviorForm === 'measure') {
+                if (!isHomeroomStaresina) return;
+                const dateVal = document.getElementById('inline-measure-date').value;
+                if (!dateVal) return alert('Изаберите датум.');
+                const measureEntry = {
+                    date: dateVal,
+                    measure: document.getElementById('inline-measure-type').value,
+                    consequence: document.getElementById('inline-measure-consequence').value,
+                    note: document.getElementById('inline-measure-note').value.trim()
+                };
+                const editIdx = editingMeasureIndex;
+                runWithPageLoader(() => {
+                    if (editIdx !== null && state.measures[editIdx]) state.measures[editIdx] = measureEntry;
+                    else state.measures.push(measureEntry);
+                    saveState(); closeBehaviorInlineForm(); renderSecondaryTab('behavior');
+                });
+                return;
             }
-
-            const bGradeObj = {
-                grade: selectedBehaviorGrade,
-                date: dateVal,
-                reason: reasonVal,
-                note: noteVal
-            };
-            const editIdx = editingBehaviorGradeIndex;
-            closeModal('behavior-grade-modal');
-
-            runWithPageLoader(() => {
-                if (editIdx !== null && state.behaviorGrades[editIdx]) {
-                    state.behaviorGrades[editIdx] = bGradeObj;
-                    editingBehaviorGradeIndex = null;
-                } else {
-                    state.behaviorGrades.push(bGradeObj);
-                }
-                saveState();
-                renderSecondaryTab('behavior');
-            });
+            if (activeBehaviorForm === 'grade') {
+                if (!isHomeroomStaresina) return;
+                const dateVal = document.getElementById('inline-bgrade-date').value;
+                if (!dateVal) return alert('Изаберите датум.');
+                if (!selectedBehaviorGrade) return alert('Изаберите оцену из владања (1–5).');
+                const bGradeObj = {
+                    grade: selectedBehaviorGrade,
+                    date: dateVal,
+                    period: document.getElementById('inline-bgrade-period').value,
+                    reason: document.getElementById('inline-bgrade-reason').value,
+                    note: document.getElementById('inline-bgrade-note').value.trim()
+                };
+                const editIdx = editingBehaviorGradeIndex;
+                runWithPageLoader(() => {
+                    if (editIdx !== null && state.behaviorGrades[editIdx]) state.behaviorGrades[editIdx] = bGradeObj;
+                    else state.behaviorGrades.push(bGradeObj);
+                    saveState(); closeBehaviorInlineForm(); renderSecondaryTab('behavior');
+                });
+            }
         });
 
         document.getElementById('student-tabs-bar')?.addEventListener('click', (e) => {
