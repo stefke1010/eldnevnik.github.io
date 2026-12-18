@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="sr">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>404 - ova stranica ne postoji</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        min-height: 100vh;
+        margin: 0;
+        padding: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: Arial, sans-serif;
+        background: #fff7f7;
+      }
+      .error-msg {
+        background-color: #facdcd;
+        border-radius: 10px;
+        padding: 10px 15px 22px;
+        border: 3px solid #850c0c;
+        text-align: center;
+        width: min(100%, 560px);
+      }
+      .error-msg h2 {
+        font-size: 25px;
+        background-color: #faafaf;
+        color: #540e0e;
+        padding: 12px;
+        border-radius: 6px;
+      }
+      .error-msg p {
+        font-size: clamp(22px, 5vw, 30px);
+        color: #540e0e;
+      }
+      .error-msg h3 { color: #540e0e; }
+      .error-msg a {
+        display: inline-block;
+        text-decoration: none;
+        font-size: 20px;
+        color: #fff;
+        background: #850c0c;
+        padding: 12px 18px;
+        border-radius: 7px;
+      }
+      .error-msg a:hover { background: #540e0e; }
+      .error-msg a:focus-visible { outline: 3px solid #1c60b6; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main class="error-msg">
+      <h2>404</h2>
+      <p>Ова страница не постоји.</p>
+      <h3>елДневник</h3>
+      <a href="https://eldnevnik.mojbg.rs/">Вратите се назад</a>
+    </main>
+  </body>
+</html>
