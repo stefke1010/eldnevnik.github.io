@@ -37,13 +37,7 @@ $('student-name').textContent=(stu.student||stu).full_name||(stu.student||stu).f
 for(const k of ['behaviorGrades','behaviorNotes','measures'])if(!Array.isArray(state[k]))state[k]=[];
 if(mode==='edit'){if(!Number.isInteger(idx)||idx<0||!state[cfg.key][idx])throw Error('Унос за измену није пронађен.');const x=state[cfg.key][idx];$('date').value=x.date||today();if(kind==='grades'){grade=+x.grade;document.querySelector('[data-grade="'+grade+'"]')?.classList.add('active');$('period').value=x.period||'sem1';$('reason').value=x.reason||'';$('note').value=x.note||''}if(kind==='note'){$('lesson').value=String(x.lastLessonNumber||1);$('note').value=x.text||''}if(kind==='measure'){$('measure').value=x.measure||'Опомена';$('consequence').value=x.consequence||'нема последице';$('note').value=x.note||''}}
 $('save').onclick=async()=>{const b=$('save');b.disabled=true;b.textContent='Чување...';$('message').textContent='';try{if(!$('date').value)throw Error('Изаберите датум.');let x;if(kind==='grades'){if(!grade)throw Error('Изаберите оцену из владања.');x={grade,date:$('date').value,period:$('period').value,reason:$('reason').value.trim(),note:$('note').value.trim()}}if(kind==='note'){if(!$('note').value.trim())throw Error('Унесите белешку.');x={date:$('date').value,subject:'Владање',lastLessonNumber:$('lesson').value,enteredDate:today(),text:$('note').value.trim()}}if(kind==='measure')x={date:$('date').value,measure:$('measure').value,consequence:$('consequence').value,note:$('note').value.trim()};if(mode==='edit')state[cfg.key][idx]=x;else state[cfg.key].push(x);
-let timeoutId;
-try {
-  await Promise.race([
-    ELDNEVNIK_API.saveStudentState(sid,state),
-    new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('Сервер не одговара. Чување није потврђено — покушај поново за тренутак.')),20000)})
-  ]);
-} finally { clearTimeout(timeoutId); }
+await ELDNEVNIK_API.saveStudentState(sid,state);
 location.href=back;
 }catch(e){$('message').textContent=e.message||'Чување није успело.';b.disabled=false;b.textContent='Сачувај'}};
 }catch(e){$('student-name').textContent='';$('message').textContent=e.message;$('save').disabled=true}finally{$('page-loader')?.classList.add('fade-out')}
