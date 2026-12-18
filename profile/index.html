@@ -399,7 +399,7 @@
 
             const av = $('main-profile-avatar');
             const gender = String(user.gender || '').toLowerCase();
-            const defaultAvatar = gender === 'female' ? '/avatar-zensko.png' : gender === 'male' ? '/avatar-musko.png' : '';
+            const defaultAvatar = gender === 'female' ? '/2.jpeg' : gender === 'male' ? '/1.jpg' : '';
             const avatarUrl = user.avatar_url || defaultAvatar;
             if (avatarUrl) {
                 av.style.backgroundImage = `url("${avatarUrl.replace(/["\\\\]/g, '')}")`;
