@@ -6669,3 +6669,117 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
     z-index: 9000 !important;
   }
 }
+
+/* HEADER MUST KEEP THE SAME COMPACT GRID WHEN SIDEBAR OPENS. */
+@media (min-width: 769px) {
+  html body.has-sidebar header.topbar {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100vw !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow: visible !important;
+  }
+
+  /* Expanded sidebar: reserve only a small logo cell, never let it stretch. */
+  html body.has-sidebar:not(.sidebar-collapsed) header.topbar > .logo-group {
+    flex: 0 0 92px !important;
+    width: 92px !important;
+    min-width: 92px !important;
+    max-width: 92px !important;
+    padding: 0 7px !important;
+  }
+  html body.has-sidebar:not(.sidebar-collapsed) header.topbar .brand-wordmark {
+    display: none !important;
+  }
+  html body.has-sidebar:not(.sidebar-collapsed) header.topbar .brand-logo-img {
+    display: block !important;
+    width: 76px !important;
+    min-width: 0 !important;
+    max-width: 76px !important;
+    height: 52px !important;
+    max-height: 52px !important;
+    object-fit: contain !important;
+  }
+
+  /* Four filter cells share the remaining space evenly without intrinsic expansion. */
+  html body.has-sidebar header.topbar .filters-wrapper {
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow: visible !important;
+  }
+  html body.has-sidebar header.topbar .filters-wrapper > .group-item {
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    overflow: visible !important;
+  }
+  html body.has-sidebar header.topbar .group-item .custom-dropdown,
+  html body.has-sidebar header.topbar .group-item .custom-dropdown-trigger,
+  html body.has-sidebar header.topbar .group-item .custom-dropdown-label {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  html body.has-sidebar header.topbar .custom-dropdown-label {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  /* Keep the account block compact and pinned to the right. */
+  html body.has-sidebar header.topbar .user-profile {
+    flex: 0 1 300px !important;
+    width: 300px !important;
+    min-width: 210px !important;
+    max-width: 300px !important;
+    padding: 0 10px !important;
+    justify-content: flex-end !important;
+  }
+  html body.has-sidebar header.topbar #user-fullname {
+    display: block !important;
+    max-width: 210px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  html body.has-sidebar header.topbar .profile-circle,
+  html body.has-sidebar header.topbar #profile-trigger {
+    flex: 0 0 64px !important;
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+  }
+
+  /* Expanded sidebar is 238px; collapsed sidebar is 62px. */
+  html body.has-sidebar:not(.sidebar-collapsed) aside.sidebar {
+    width: 238px !important;
+    min-width: 238px !important;
+    max-width: 238px !important;
+    left: 0 !important;
+  }
+  html body.has-sidebar:not(.sidebar-collapsed) {
+    padding-left: 238px !important;
+  }
+  html body.has-sidebar.sidebar-collapsed aside.sidebar {
+    width: 62px !important;
+    min-width: 62px !important;
+    max-width: 62px !important;
+    left: 0 !important;
+  }
+  html body.has-sidebar.sidebar-collapsed {
+    padding-left: 62px !important;
+  }
+}
