@@ -6403,3 +6403,67 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
   header.topbar .custom-dropdown-menu,
   header.topbar .profile-dropdown { z-index: 99999 !important; }
 }
+
+/* Fine alignment after visual comparison with the reference screenshot. */
+@media (min-width: 769px) {
+  :root { --header-h: 42px !important; }
+  html body > header.topbar,
+  html body.has-sidebar > header.topbar {
+    height: 42px !important;
+    min-height: 42px !important;
+    max-height: 42px !important;
+    overflow: visible !important;
+  }
+  header.topbar .logo-group,
+  header.topbar .logo-group:hover,
+  header.topbar .logo-group:focus,
+  header.topbar .logo-group:focus-within,
+  header.topbar .logo-group .logo,
+  header.topbar .logo-group .logo a,
+  header.topbar .filters-wrapper,
+  header.topbar .filters-wrapper > .group-item {
+    height: 42px !important;
+    min-height: 42px !important;
+    max-height: 42px !important;
+  }
+  header.topbar .logo-group,
+  header.topbar .logo-group:hover,
+  header.topbar .logo-group:focus,
+  header.topbar .logo-group:focus-within {
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  header.topbar .brand-logo-img {
+    height: 36px !important;
+    max-height: 36px !important;
+    object-fit: contain !important;
+    object-position: center !important;
+  }
+  header.topbar .user-profile {
+    height: 42px !important;
+    min-height: 42px !important;
+    max-height: 42px !important;
+    display: flex !important;
+    align-items: center !important;
+    overflow: visible !important;
+  }
+  header.topbar .profile-circle,
+  header.topbar #profile-trigger {
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    flex: 0 0 64px !important;
+    align-self: center !important;
+    transform: translateY(-4px) !important;
+  }
+  body.has-sidebar aside.sidebar,
+  body.has-sidebar.sidebar-collapsed aside.sidebar {
+    top: 42px !important;
+    height: calc(100vh - 42px) !important;
+  }
+  header.topbar .custom-dropdown-menu,
+  header.topbar .profile-dropdown { z-index: 99999 !important; }
+}
