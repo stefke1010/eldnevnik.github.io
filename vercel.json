@@ -20,6 +20,7 @@
           "group-entries/**",
           "behavior/**",
           "reports/**",
+          "404/**",
           "api.js",
           "common.js",
           "layout.js",
