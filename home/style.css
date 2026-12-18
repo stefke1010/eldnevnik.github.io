@@ -7071,3 +7071,77 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
     padding-left: 17px !important;
   }
 }
+
+/* SIDEBAR WIDTH REFINEMENT — snug fit, without unused horizontal space. */
+@media (min-width: 769px) {
+  :root {
+    --sidebar-w: 190px !important;
+    --sidebar-w-collapsed: 58px !important;
+  }
+
+  html body.has-sidebar {
+    padding-left: 190px !important;
+  }
+  html body.has-sidebar.sidebar-collapsed {
+    padding-left: 58px !important;
+  }
+  html body.has-sidebar > header.topbar {
+    margin-left: -190px !important;
+  }
+  html body.has-sidebar.sidebar-collapsed > header.topbar {
+    margin-left: -58px !important;
+  }
+
+  html body.has-sidebar aside.sidebar {
+    width: 190px !important;
+    min-width: 190px !important;
+    max-width: 190px !important;
+  }
+  html body.has-sidebar.sidebar-collapsed aside.sidebar {
+    width: 58px !important;
+    min-width: 58px !important;
+    max-width: 58px !important;
+  }
+
+  html body.has-sidebar aside.sidebar .sidebar-item {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding-left: 13px !important;
+    padding-right: 9px !important;
+    gap: 10px !important;
+    font-size: 13px !important;
+    letter-spacing: -.1px !important;
+  }
+  html body.has-sidebar aside.sidebar .sidebar-item svg {
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    flex: 0 0 20px !important;
+  }
+  html body.has-sidebar aside.sidebar .sidebar-item span {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  html body.has-sidebar aside.sidebar .sidebar-toggle {
+    padding-left: 13px !important;
+    padding-right: 9px !important;
+    gap: 10px !important;
+    font-size: 13px !important;
+  }
+
+  html body.has-sidebar.sidebar-collapsed aside.sidebar .sidebar-item {
+    width: 58px !important;
+    min-width: 58px !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  html body.has-sidebar.sidebar-collapsed header.topbar .logo-group {
+    flex-basis: 58px !important;
+    width: 58px !important;
+    min-width: 58px !important;
+    max-width: 58px !important;
+  }
+}
