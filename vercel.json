@@ -18,6 +18,7 @@
           "certificates/**",
           "control-table/**",
           "group-entries/**",
+          "behavior/**",
           "reports/**",
           "api.js",
           "common.js",
