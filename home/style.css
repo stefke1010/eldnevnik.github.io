@@ -5299,26 +5299,38 @@ input[type="date"]:not(.unstyled-date){min-height:40px;width:100%;padding:.52rem
 input[type="date"]:not(.unstyled-date):focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
 input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78}
 
-
-/* ISPRAVKA HEADERA: profilni krug (58px) je bio veći od headera (50px) i izlazio je van trake.
-   Sada staje u header na desktopu; mobilni header ostaje nepromenjen. */
+/* ISPRAVKA HEADERA: profilni krug ostaje velik (58px), a header je povišen na 64px
+   da ga primi (pre je krug izlazio van trake). Sidebar prati istu visinu. Mobilni header nepromenjen. */
 @media (min-width: 769px) {
+  :root { --header-h: 64px !important; }
+  header.topbar,
+  body.has-sidebar > header.topbar {
+    height: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+  }
+  body.has-sidebar aside.sidebar,
+  .sidebar {
+    top: 64px !important;
+  }
+  body.has-sidebar aside.sidebar {
+    height: calc(100vh - 64px) !important;
+  }
+  header.topbar .logo-group, header.topbar .logo-group .logo, header.topbar .logo-group .logo a {
+    height: 64px !important; min-height: 64px !important; max-height: 64px !important;
+  }
+  header.topbar .user-profile {
+    height: 64px !important;
+    align-items: center !important;
+  }
   header.topbar .profile-circle,
   header.topbar #profile-trigger {
     box-sizing: border-box !important;
-    flex: 0 0 44px !important;
-    width: 44px !important;
-    min-width: 44px !important;
-    max-width: 44px !important;
-    height: 44px !important;
-    min-height: 44px !important;
-    max-height: 44px !important;
+    flex: 0 0 58px !important;
+    width: 58px !important; min-width: 58px !important; max-width: 58px !important;
+    height: 58px !important; min-height: 58px !important; max-height: 58px !important;
     border: 2px solid #ffffff !important;
     overflow: hidden !important;
     margin: 0 !important;
-  }
-  header.topbar .user-profile {
-    height: 50px !important;
-    align-items: center !important;
   }
 }
