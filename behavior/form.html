@@ -38,8 +38,12 @@ if(!sid||!cfg||!['new','edit'].includes(mode))throw Error('Недостаје ID
 $('title').textContent=(mode==='edit'?'Измена ':'Нова ')+cfg.title;$('date').value=today();
 show('grade-wrap',kind==='grades');show('period-wrap',kind==='grades');show('reason-wrap',kind==='grades');show('lesson-wrap',kind==='note');show('measure-wrap',kind==='measure');show('consequence-wrap',kind==='measure');
 if(kind!=='grades')$('note-optional').hidden=false;
-const [stu,saved]=await Promise.all([ELDNEVNIK_API.getStudent(sid),ELDNEVNIK_API.getStudentState(sid).catch(e=>e.status===404?{state:{}}:Promise.reject(e))]);
-$('student-name').textContent=(stu.student||stu).full_name||(stu.student||stu).fullName||'Ученик';
+// Učitaj i prikaži učenika pre stanja, da greška u čuvanju stanja
+// nikada ne obriše ime učenika sa forme.
+const stu=await ELDNEVNIK_API.getStudent(sid);
+const student=stu?.student||stu;
+$('student-name').textContent=student?.full_name||student?.fullName||'Ученик';
+const saved=await ELDNEVNIK_API.getStudentState(sid).catch(e=>e.status===404?{state:{}}:Promise.reject(e));
 // Sačuvaj kompletno postojeće stanje: server je primaran, ali lokalni podaci
 // koji još nisu stigli do servera ne smeju biti prepisani praznim objektom.
 const remoteState=saved.state&&typeof saved.state==='object'?saved.state:{};
@@ -61,6 +65,6 @@ if(!result||result.success!==true)throw Error('Сервер није потвр�
 state=nextState;
 location.href=back;
 }catch(e){$('message').textContent=e.message||'Чување није успело.';b.disabled=false;b.textContent='Сачувај'}};
-}catch(e){$('student-name').textContent='';$('message').textContent=e.message;$('save').disabled=true}finally{$('page-loader')?.classList.add('fade-out')}
+}catch(e){$('message').textContent=e.message||'Подаци нису учитани.';$('save').disabled=true}finally{$('page-loader')?.classList.add('fade-out')}
 })();
 </script></body></html>
