@@ -76,21 +76,37 @@
 
     // Podrazumevana profilna slika po polu (nepoznat pol -> bez slike)
     function defaultAvatar(gender) {
-        const g = String(gender || '').trim().toLowerCase();
-        if (g === 'female' || g === 'f' || g.includes('жен') || g.includes('zens')) return '/2.jpeg';
-        if (g === 'male' || g === 'm' || g.includes('муш') || g.includes('mus')) return '/1.jpg';
+        const g = String(gender || '').trim().toLowerCase()
+            .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+        if (['female', 'f', 'z', 'zensko', 'zenski', 'женско', 'женски'].includes(g) ||
+            g.includes('жен') || g.includes('zens')) return '/2.jpeg';
+        if (['male', 'm', 'musko', 'muski', 'мушки', 'мушко'].includes(g) ||
+            g.includes('муш') || g.includes('mus')) return '/1.jpg';
         return '';
     }
 
     function setAvatar(el, url, initials) {
         if (!el) return;
-        if (url) {
-            el.style.backgroundImage = cssUrl(url);
-            el.textContent = '';
-        } else {
+        const fallback = () => {
             el.style.backgroundImage = '';
             el.textContent = initials;
-        }
+        };
+        if (!url) { fallback(); return; }
+        const probe = new Image();
+        probe.onload = () => {
+            el.style.backgroundImage = cssUrl(url);
+            el.textContent = '';
+        };
+        probe.onerror = () => {
+            const genderFallback = defaultAvatar(currentUser?.gender);
+            if (genderFallback && genderFallback !== url) {
+                const backup = new Image();
+                backup.onload = () => { el.style.backgroundImage = cssUrl(genderFallback); el.textContent = ''; };
+                backup.onerror = fallback;
+                backup.src = genderFallback;
+            } else fallback();
+        };
+        probe.src = url;
     }
 
     // ------------------------------------------------------------------------
