@@ -798,6 +798,46 @@ app.get("/api/gradebook/overview", requireUser, async (req, res) => {
 });
 
 
+// Списак корисника за административну табелу.
+app.get("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
+  const { data: profiles, error: profilesError } = await supabase
+    .from("profiles")
+    .select("id, username, full_name, role, is_active, created_at")
+    .order("full_name", { ascending: true });
+  if (profilesError) return res.status(500).json({ error: profilesError.message });
+
+  const { data: assignments, error: assignmentsError } = await supabase
+    .from("teacher_assignments")
+    .select("teacher_id, school_id, class_id, subject_id, is_active");
+  if (assignmentsError) return res.status(500).json({ error: assignmentsError.message });
+
+  const rows = assignments || [];
+  const schoolIds = [...new Set(rows.map(x => x.school_id).filter(Boolean))];
+  const classIds = [...new Set(rows.map(x => x.class_id).filter(Boolean))];
+  const subjectIds = [...new Set(rows.map(x => x.subject_id).filter(Boolean))];
+  const [schoolsRes, classesRes, subjectsRes] = await Promise.all([
+    schoolIds.length ? supabase.from("schools").select("id,name").in("id", schoolIds) : Promise.resolve({ data: [] }),
+    classIds.length ? supabase.from("classes").select("id,name,homeroom_teacher_id").in("id", classIds) : Promise.resolve({ data: [] }),
+    subjectIds.length ? supabase.from("subjects").select("id,name").in("id", subjectIds) : Promise.resolve({ data: [] })
+  ]);
+  if (schoolsRes.error || classesRes.error || subjectsRes.error) {
+    return res.status(500).json({ error: "Не могу да учитам доделе корисника." });
+  }
+  const byId = list => new Map((list || []).map(x => [String(x.id), x]));
+  const schools = byId(schoolsRes.data), classes = byId(classesRes.data), subjects = byId(subjectsRes.data);
+  const users = (profiles || []).map(profile => ({
+    ...profile,
+    assignments: rows.filter(x => String(x.teacher_id) === String(profile.id)).map(x => ({
+      school_name: schools.get(String(x.school_id))?.name || "—",
+      class_name: classes.get(String(x.class_id))?.name || "—",
+      subject_name: subjects.get(String(x.subject_id))?.name || "—",
+      is_homeroom_teacher: String(classes.get(String(x.class_id))?.homeroom_teacher_id || "") === String(profile.id),
+      is_active: x.is_active !== false
+    }))
+  }));
+  return res.json({ users });
+});
+
 // Администратор креира локални налог и доделе наставника у једном току.
 app.post("/api/admin/users", requireUser, requireAdmin, async (req, res) => {
 
