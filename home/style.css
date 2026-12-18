@@ -6238,3 +6238,91 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
   }
   body.has-sidebar.sidebar-collapsed aside.sidebar .sidebar-item span { opacity: 0 !important; }
 }
+
+/* FINAL HEADER GEOMETRY — reference header is ~66px; avatar remains 64px. */
+@media (min-width: 769px) {
+  :root { --header-h: 66px !important; }
+  html body > header.topbar,
+  html body.has-sidebar > header.topbar {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    height: 66px !important;
+    min-height: 66px !important;
+    max-height: 66px !important;
+    padding: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    overflow: visible !important;
+  }
+  header.topbar .logo-group,
+  header.topbar .logo-group:hover,
+  header.topbar .logo-group:focus,
+  header.topbar .logo-group:focus-within {
+    box-sizing: border-box !important;
+    height: 66px !important;
+    min-height: 66px !important;
+    max-height: 66px !important;
+    padding: 0 14px !important;
+    align-items: center !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  header.topbar .logo-group .logo,
+  header.topbar .logo-group .logo a {
+    height: 66px !important;
+    min-height: 66px !important;
+    max-height: 66px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-items: center !important;
+  }
+  header.topbar .brand-logo-img {
+    width: 46px !important;
+    min-width: 46px !important;
+    max-width: 46px !important;
+    height: 46px !important;
+    max-height: 46px !important;
+    object-fit: contain !important;
+  }
+  header.topbar .filters-wrapper,
+  header.topbar .filters-wrapper > .group-item {
+    box-sizing: border-box !important;
+    height: 66px !important;
+    min-height: 66px !important;
+    max-height: 66px !important;
+  }
+  header.topbar .filters-wrapper > .group-item {
+    padding: 8px 13px !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+  }
+  header.topbar .user-profile {
+    box-sizing: border-box !important;
+    height: 66px !important;
+    min-height: 66px !important;
+    max-height: 66px !important;
+    padding: 0 14px 0 10px !important;
+    align-items: center !important;
+    align-self: center !important;
+    overflow: visible !important;
+  }
+  header.topbar .profile-circle,
+  header.topbar #profile-trigger {
+    box-sizing: border-box !important;
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    flex: 0 0 64px !important;
+    margin: 0 !important;
+    align-self: center !important;
+  }
+  header.topbar .profile-dropdown { top: calc(100% + 7px) !important; }
+  body.has-sidebar aside.sidebar { top: 66px !important; height: calc(100vh - 66px) !important; }
+  body.has-sidebar.sidebar-collapsed aside.sidebar { top: 66px !important; height: calc(100vh - 66px) !important; }
+}
