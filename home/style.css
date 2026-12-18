@@ -6943,7 +6943,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
 @media (min-width: 769px) {
   :root {
     --header-h: 56px !important;
-    --sidebar-w: 210px !important;
+    --sidebar-w: 190px !important;
   }
 
   html body.has-sidebar header.topbar {
@@ -7028,9 +7028,9 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
 
   html body.has-sidebar aside.sidebar {
     top: 56px !important;
-    width: 210px !important;
-    min-width: 210px !important;
-    max-width: 210px !important;
+    width: 190px !important;
+    min-width: 190px !important;
+    max-width: 190px !important;
     height: calc(100vh - 56px) !important;
     padding: 7px 0 14px !important;
   }
@@ -7042,7 +7042,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
     height: calc(100vh - 56px) !important;
   }
   html body.has-sidebar:not(.sidebar-collapsed) {
-    padding-left: 210px !important;
+    padding-left: 190px !important;
   }
   html body.has-sidebar.sidebar-collapsed {
     padding-left: 58px !important;
@@ -7069,150 +7069,5 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
   html body.has-sidebar.sidebar-collapsed aside.sidebar .sidebar-item {
     gap: 32px !important;
     padding-left: 17px !important;
-  }
-}
-
-/* SIDEBAR WIDTH REFINEMENT — snug fit, without unused horizontal space. */
-@media (min-width: 769px) {
-  :root {
-    --sidebar-w: 190px !important;
-    --sidebar-w-collapsed: 58px !important;
-  }
-
-  html body.has-sidebar {
-    padding-left: 190px !important;
-  }
-  html body.has-sidebar.sidebar-collapsed {
-    padding-left: 58px !important;
-  }
-  html body.has-sidebar > header.topbar {
-    margin-left: -190px !important;
-  }
-  html body.has-sidebar.sidebar-collapsed > header.topbar {
-    margin-left: -58px !important;
-  }
-
-  html body.has-sidebar aside.sidebar {
-    width: 190px !important;
-    min-width: 190px !important;
-    max-width: 190px !important;
-  }
-  html body.has-sidebar.sidebar-collapsed aside.sidebar {
-    width: 58px !important;
-    min-width: 58px !important;
-    max-width: 58px !important;
-  }
-
-  html body.has-sidebar aside.sidebar .sidebar-item {
-    width: 100% !important;
-    min-width: 0 !important;
-    padding-left: 13px !important;
-    padding-right: 9px !important;
-    gap: 10px !important;
-    font-size: 13px !important;
-    letter-spacing: -.1px !important;
-  }
-  html body.has-sidebar aside.sidebar .sidebar-item svg {
-    width: 20px !important;
-    height: 20px !important;
-    min-width: 20px !important;
-    flex: 0 0 20px !important;
-  }
-  html body.has-sidebar aside.sidebar .sidebar-item span {
-    min-width: 0 !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
-  }
-  html body.has-sidebar aside.sidebar .sidebar-toggle {
-    padding-left: 13px !important;
-    padding-right: 9px !important;
-    gap: 10px !important;
-    font-size: 13px !important;
-  }
-
-  html body.has-sidebar.sidebar-collapsed aside.sidebar .sidebar-item {
-    width: 58px !important;
-    min-width: 58px !important;
-    justify-content: center !important;
-    padding: 0 !important;
-    gap: 0 !important;
-  }
-  html body.has-sidebar.sidebar-collapsed header.topbar .logo-group {
-    flex-basis: 58px !important;
-    width: 58px !important;
-    min-width: 58px !important;
-    max-width: 58px !important;
-  }
-}
-
-/* FINAL SIDEBAR FIT: keep the header's established grid and full viewport width. */
-@media (min-width: 769px) {
-  :root {
-    --sidebar-w: 184px !important;
-    --sidebar-w-collapsed: 58px !important;
-  }
-
-  html body.has-sidebar {
-    padding-left: 184px !important;
-  }
-  html body.has-sidebar.sidebar-collapsed {
-    padding-left: 58px !important;
-  }
-
-  /* The header keeps its existing 56px height and grid; only compensate
-     for the body's sidebar offset so it still spans the entire viewport. */
-  html body.has-sidebar > header.topbar {
-    width: calc(100% + 184px) !important;
-    max-width: none !important;
-    margin-left: -184px !important;
-    box-sizing: border-box !important;
-  }
-  html body.has-sidebar.sidebar-collapsed > header.topbar {
-    width: calc(100% + 58px) !important;
-    max-width: none !important;
-    margin-left: -58px !important;
-  }
-
-  html body.has-sidebar > aside.sidebar {
-    box-sizing: border-box !important;
-    width: 184px !important;
-    min-width: 184px !important;
-    max-width: 184px !important;
-    overflow-x: hidden !important;
-  }
-  html body.has-sidebar.sidebar-collapsed > aside.sidebar {
-    width: 58px !important;
-    min-width: 58px !important;
-    max-width: 58px !important;
-  }
-
-  html body.has-sidebar aside.sidebar .sidebar-item {
-    box-sizing: border-box !important;
-    width: 100% !important;
-    padding-left: 12px !important;
-    padding-right: 7px !important;
-    gap: 9px !important;
-    font-size: 13px !important;
-  }
-  html body.has-sidebar aside.sidebar .sidebar-item svg {
-    width: 20px !important;
-    height: 20px !important;
-    min-width: 20px !important;
-    flex: 0 0 20px !important;
-  }
-  html body.has-sidebar aside.sidebar .sidebar-item span {
-    display: block !important;
-    min-width: 0 !important;
-    overflow: hidden !important;
-    text-overflow: clip !important;
-    white-space: nowrap !important;
-  }
-  html body.has-sidebar.sidebar-collapsed aside.sidebar .sidebar-item {
-    width: 58px !important;
-    min-width: 58px !important;
-    padding: 0 !important;
-    justify-content: center !important;
-    gap: 0 !important;
   }
 }
