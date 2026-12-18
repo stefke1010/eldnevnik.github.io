@@ -1499,7 +1499,7 @@
                             <div class="vladanje-ploca-body">
                                 <div class="vladanje-ploca-content">
                                     <span class="vladanje-ploca-main">${escapeHtml(gradeLabel)} (${escapeHtml(String(bg.grade))})</span>
-                                    <span class="vladanje-ploca-sub">Закључна оцена — ${escapeHtml(BEHAVIOR_PERIOD_LABELS[bg.period] || bg.period || 'Период није наведен')}${[bg.reason, bg.note].filter(Boolean).length ? ' • ' + escapeHtml([bg.reason, bg.note].filter(Boolean).join(' • ')) : ''}</span>
+                                    <span class="vladanje-ploca-sub">${bg.period ? `Закључна оцена — ${escapeHtml(BEHAVIOR_PERIOD_LABELS[bg.period] || bg.period)}` : 'Оцена из владања'}${[bg.reason, bg.note].filter(Boolean).length ? ' • ' + escapeHtml([bg.reason, bg.note].filter(Boolean).join(' • ')) : ''}</span>
                                 </div>
                                 ${staresinaControls}
                             </div>
