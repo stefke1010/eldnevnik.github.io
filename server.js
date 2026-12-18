@@ -648,7 +648,6 @@ app.post("/api/login/sso", authRateLimit({ max: 10 }), async (req, res) => {
     const user = await findProfileByIdentity(identity.jmbg, identity.email);
     if (!user) return res.status(401).json({ error: "Подаци се не поклапају ни са једним корисником." });
     if (!user.is_active) return res.status(403).json({ error: "Ваш налог је деактивиран." });
-    if (await maybeRequire2fa(user, res, { supabase, signTemp2faToken })) return;
     const { permissions, error: permError } = await loadPermissions(user.id);
     if (permError) return res.status(500).json({ error: "Грешка при учитавању дозвола." });
     return res.json({ user: await attachGender(user), permissions, token: signToken(user.id) });
