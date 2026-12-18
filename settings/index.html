@@ -460,30 +460,34 @@
                 return ELDNEVNIK_API.isAdmin();
             }
 
-            function renderPermissionsTable(user, permissions) {
+            async function loadUsersTable() {
                 const tbody = document.getElementById('users-tbody');
                 if (!tbody) return;
-                if (!Array.isArray(permissions) || !permissions.length) {
-                    tbody.innerHTML = `<tr>
-                        <td><strong>${escapeHtml(user.full_name || user.username)}</strong></td>
-                        <td>${escapeHtml(user.username || '-')}</td>
-                        <td>${escapeHtml(user.role || '-')}</td>
-                        <td colspan="4">Нема уписаних додела у дозволама.</td>
-                    </tr>`;
+                tbody.innerHTML = '<tr><td colspan="7">Учитавање корисника...</td></tr>';
+                const response = await fetch('/api/admin/users', {
+                    headers: { Authorization: `Bearer ${ELDNEVNIK_API.getToken()}` }
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || 'Не могу да учитам кориснике.');
+                const users = Array.isArray(data.users) ? data.users : [];
+                if (!users.length) {
+                    tbody.innerHTML = '<tr><td colspan="7">Нема корисника.</td></tr>';
                     return;
                 }
-
-                tbody.innerHTML = permissions.map(p => `
-                    <tr>
-                        <td><strong>${escapeHtml(user.full_name || user.username)}</strong></td>
-                        <td>${escapeHtml(user.username || '-')}</td>
-                        <td>${escapeHtml(user.role || '-')}</td>
-                        <td>${escapeHtml(p.school_name || p.school_id || '-')}</td>
-                        <td>${escapeHtml(p.subject_name || p.subject_id || '-')}</td>
-                        <td>${escapeHtml(p.class_name || p.class_id || '-')}</td>
-                        <td>${p.is_homeroom_teacher ? 'Да' : 'Не'}</td>
-                    </tr>
-                `).join('');
+                tbody.innerHTML = users.map(user => {
+                    const assignments = user.assignments || [];
+                    const rows = assignments.length ? assignments : [null];
+                    return rows.map((item, index) => `
+                        <tr>
+                            <td><strong>${escapeHtml(user.full_name || user.username)}</strong></td>
+                            <td>${escapeHtml(user.username || '-')}</td>
+                            <td>${escapeHtml(user.role || '-')}</td>
+                            <td>${escapeHtml(item?.school_name || '—')}</td>
+                            <td>${escapeHtml(item?.subject_name || '—')}</td>
+                            <td>${escapeHtml(item?.class_name || '—')}</td>
+                            <td>${item ? (item.is_homeroom_teacher ? 'Да' : 'Не') : '—'}</td>
+                        </tr>`).join('');
+                }).join('');
             }
 
             let adminOverview = { schools: [], classes: [], subjects: [] };
@@ -653,6 +657,7 @@
                     const result = await response.json();
                     if (!response.ok) throw new Error(result.error || 'Корисник није сачуван.');
                     showToast('Корисник и доделе су успешно сачувани.');
+                    await loadUsersTable();
                     e.target.reset();
                     closeModal('user-modal');
                 } catch (error) { showToast(error.message, true); }
@@ -770,7 +775,7 @@
                         schoolSel.innerHTML = `<option value="">Одаберите школу</option>` +
                             schools.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
                     }
-                    renderPermissionsTable(user, overview.permissions || ELDNEVNIK_API.getSession().permissions);
+                    await loadUsersTable();
                 } catch (err) {
                     showToast(err?.message || 'Грешка при учитавању података.', true);
                 } finally {
