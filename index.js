@@ -179,7 +179,7 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 200, { enabled: false, available: false });
     }
 
-    if (pathname.startsWith("/api")) {
+    if (pathname === "/api" || pathname.startsWith("/api/")) {
       return sendJson(res, 503, {
         error: "Ovaj API endpoint još nije na emergency serveru. Password login i SSO start rade.",
         version: VERSION
