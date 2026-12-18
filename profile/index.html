@@ -57,9 +57,94 @@
         .ref-cancel-btn { background: #ffffff; color: #111827; border: 1px solid #cbd5e1; border-radius: 2px; padding: 0.52rem 1rem; font-size: 0.86rem; font-weight: 500; cursor: pointer; }
         .ref-save-btn { background: #002664; color: #ffffff; border: 1px solid #001b47; border-radius: 2px; padding: 0.52rem 1rem; font-size: 0.86rem; font-weight: 600; cursor: pointer; }
         @media (max-width: 900px) { .profile-layout, .other-options-grid { grid-template-columns: 1fr; } }
+
+        /* Profil — raspored inspirisan referentnim eDnevnik ekranom */
+        body.profile-page { background: #f5f7fa; }
+        body.profile-page .subnav { display: none !important; }
+        body.profile-page .topbar .filters-wrapper .group-item:nth-child(4) { display: none !important; }
+        body.profile-page .main-container { max-width: 1240px; margin: 0 auto; padding: 28px 34px 40px; }
+        body.profile-page .profile-layout {
+            display: grid; grid-template-columns: 300px minmax(0,1fr); gap: 48px;
+            align-items: start; padding: 12px 18px 28px; background: #fff;
+            border: 0; border-radius: 0; box-shadow: none; color: #26384b;
+        }
+        body.profile-page .profile-sidebar {
+            background: transparent; border: 0; border-radius: 0; padding: 22px 8px;
+            text-align: center;
+        }
+        body.profile-page .profile-avatar-wrap { width: 168px; height: 168px; margin: 0 auto 16px; }
+        body.profile-page .profile-avatar-lg {
+            width: 168px; height: 168px; border: 0; background-color: #b9d9ed;
+            background-position: center; background-size: cover; color: #1267ad;
+            font-size: 2.4rem; font-weight: 500;
+        }
+        body.profile-page .profile-avatar-badge {
+            right: 0; bottom: 0; width: 36px; height: 36px;
+            background: #1267ad; box-shadow: 0 2px 8px rgba(0,0,0,.16);
+        }
+        body.profile-page .profile-sidebar-name {
+            margin: 10px 0 4px; color: #354b60; font-size: 1.7rem;
+            font-weight: 400; line-height: 1.2;
+        }
+        body.profile-page .profile-sidebar-role {
+            padding: 0; border: 0; background: transparent; border-radius: 0;
+            color: #8292a2; font-size: .78rem; font-weight: 500;
+        }
+        body.profile-page .profile-main-panel {
+            padding: 20px 18px; border: 0; border-radius: 0; background: #fff;
+        }
+        body.profile-page .profile-section { margin-bottom: 30px; }
+        body.profile-page .profile-section-heading {
+            color: #173b64; font-size: .82rem; font-weight: 800;
+            letter-spacing: .35px; text-transform: uppercase;
+            border: 0; padding: 0; margin: 0 0 20px;
+        }
+        body.profile-page .info-rows-list { gap: 0; }
+        body.profile-page .info-row-box {
+            display: grid; grid-template-columns: minmax(150px, 210px) minmax(0,1fr);
+            align-items: center; justify-content: initial; gap: 14px;
+            padding: 10px 0; background: transparent; border: 0; border-radius: 0;
+            border-bottom: 1px solid #edf1f5; flex-wrap: nowrap;
+        }
+        body.profile-page .info-row-label {
+            min-width: 0; color: #78899a; font-size: .88rem; font-weight: 500;
+        }
+        body.profile-page .info-row-value-wrap { justify-content: flex-start; }
+        body.profile-page .info-row-value, body.profile-page .info-row-muted {
+            color: #34485c; font-size: .92rem; font-style: normal; font-weight: 500;
+        }
+        body.profile-page .security-stack { gap: 0; }
+        body.profile-page .security-card-row {
+            padding: 13px 0; border: 0; border-bottom: 1px solid #edf1f5;
+            border-radius: 0; background: transparent;
+        }
+        body.profile-page .security-label-title { color: #40566b; font-size: .9rem; font-weight: 600; }
+        body.profile-page .other-options-grid { grid-template-columns: 1fr 1fr; gap: 18px; }
+        body.profile-page .other-option-card {
+            padding: 14px; border: 1px solid #e3eaf1; border-radius: 5px; background: #fff;
+        }
+        body.profile-page .other-option-title { color: #40566b; font-size: .88rem; }
+        body.profile-page .choice-pill-btn { border-radius: 4px; font-weight: 500; }
+        body.profile-page .choice-pill-btn.active { background: #1769aa; border-color: #1769aa; }
+        body.profile-page .btn-navy { background: #1769aa; border-color: #12598f; border-radius: 4px; }
+        body.profile-page .profile-feedback { border-radius: 4px; }
+        body.profile-page .system-footer { margin-top: 8px; color: #8795a3; }
+        @media (max-width: 900px) {
+            body.profile-page .main-container { padding: 16px 12px 28px; }
+            body.profile-page .profile-layout { grid-template-columns: 1fr; gap: 4px; padding: 8px 12px 20px; }
+            body.profile-page .profile-sidebar { padding: 16px 8px 8px; }
+            body.profile-page .profile-main-panel { padding: 18px 6px; }
+            body.profile-page .profile-avatar-wrap, body.profile-page .profile-avatar-lg { width: 142px; height: 142px; }
+            body.profile-page .profile-sidebar-name { font-size: 1.45rem; }
+        }
+        @media (max-width: 560px) {
+            body.profile-page .info-row-box { grid-template-columns: 1fr; gap: 5px; }
+            body.profile-page .other-options-grid { grid-template-columns: 1fr; }
+        }
+
     </style>
 </head>
-<body>
+<body class="profile-page">
     <div class="loader-overlay active" id="page-loader"><span class="loader" role="status" aria-label="Учитавање"></span></div>
 
     <header class="topbar">
@@ -311,8 +396,13 @@
             $('username-display').textContent = user.username || '—';
 
             const av = $('main-profile-avatar');
-            if (user.avatar_url) {
-                av.style.backgroundImage = `url(${user.avatar_url})`;
+            const gender = String(user.gender || '').toLowerCase();
+            const defaultAvatar = gender === 'female' ? '/avatar-zensko.png' : gender === 'male' ? '/avatar-musko.png' : '';
+            const avatarUrl = user.avatar_url || defaultAvatar;
+            if (avatarUrl) {
+                av.style.backgroundImage = `url("${avatarUrl.replace(/["\\\\]/g, '')}")`;
+                av.style.backgroundSize = 'cover';
+                av.style.backgroundPosition = 'center';
                 av.textContent = '';
             } else {
                 av.style.backgroundImage = '';
