@@ -1,7 +1,36 @@
 {
   "version": 2,
   "builds": [
-    { "src": "index.js", "use": "@vercel/node" }
+    {
+      "src": "index.js",
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": [
+          "login/**",
+          "home/**",
+          "profile/**",
+          "settings/**",
+          "gradebook/**",
+          "workbook/**",
+          "support/**",
+          "auth/**",
+          "assesments/**",
+          "certificates/**",
+          "control-table/**",
+          "group-entries/**",
+          "reports/**",
+          "api.js",
+          "common.js",
+          "layout.js",
+          "totp.js",
+          "routes-2fa.js",
+          "*.png",
+          "*.jpg",
+          "*.css",
+          "*.js"
+        ]
+      }
+    }
   ],
   "routes": [
     { "src": "/(.*)", "dest": "/index.js" }
