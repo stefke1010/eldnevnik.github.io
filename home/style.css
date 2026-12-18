@@ -6467,3 +6467,84 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
   header.topbar .custom-dropdown-menu,
   header.topbar .profile-dropdown { z-index: 99999 !important; }
 }
+
+/* Correct final alignment: the loader precedes the header, so target header without a direct-child selector. */
+@media (min-width: 769px) {
+  :root { --header-h: 64px !important; }
+  html body header.topbar {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  html body header.topbar .logo-group,
+  html body header.topbar .logo-group:hover,
+  html body header.topbar .logo-group:focus,
+  html body header.topbar .logo-group:focus-within,
+  html body header.topbar .logo-group .logo,
+  html body header.topbar .logo-group .logo a,
+  html body header.topbar .filters-wrapper,
+  html body header.topbar .filters-wrapper > .group-item,
+  html body header.topbar .user-profile {
+    box-sizing: border-box !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    align-self: stretch !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  html body header.topbar .logo-group,
+  html body header.topbar .logo-group:hover,
+  html body header.topbar .logo-group:focus,
+  html body header.topbar .logo-group:focus-within {
+    display: flex !important;
+    align-items: center !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  html body header.topbar .logo-group .logo,
+  html body header.topbar .logo-group .logo a {
+    display: flex !important;
+    align-items: center !important;
+  }
+  html body header.topbar .filters-wrapper > .group-item {
+    justify-content: center !important;
+    padding-left: 13px !important;
+    padding-right: 13px !important;
+  }
+  html body header.topbar .user-profile {
+    display: flex !important;
+    align-items: center !important;
+    overflow: visible !important;
+  }
+  html body header.topbar .profile-circle,
+  html body header.topbar #profile-trigger {
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    flex: 0 0 64px !important;
+    margin: 0 !important;
+    align-self: center !important;
+    transform: none !important;
+  }
+  body.has-sidebar aside.sidebar,
+  body.has-sidebar.sidebar-collapsed aside.sidebar {
+    top: 64px !important;
+    height: calc(100vh - 64px) !important;
+  }
+  html body header.topbar .custom-dropdown-menu,
+  html body header.topbar .profile-dropdown {
+    z-index: 99999 !important;
+  }
+}
