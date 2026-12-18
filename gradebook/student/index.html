@@ -693,6 +693,11 @@
             { key: 'VII', label: 'VII', sem: 2, monthNum: 7 }
         ];
 
+        const BEHAVIOR_PERIOD_LABELS = {
+            sem1: 'Прво полугодиште',
+            sem2: 'Друго полугодиште',
+            aug31: '31. август'
+        };
         const BEHAVIOR_GRADE_LABELS = {
             5: 'примерно',
             4: 'врло добро',
@@ -1543,7 +1548,7 @@
                             <div class="vladanje-ploca-body">
                                 <div class="vladanje-ploca-content">
                                     <span class="vladanje-ploca-main">${escapeHtml(gradeLabel)} (${escapeHtml(String(bg.grade))})</span>
-                                    ${bg.reason || bg.note ? `<span class="vladanje-ploca-sub">${escapeHtml([bg.reason, bg.note].filter(Boolean).join(' • '))}</span>` : ''}
+                                    <span class="vladanje-ploca-sub">Закључна оцена — ${escapeHtml(BEHAVIOR_PERIOD_LABELS[bg.period] || bg.period || 'Период није наведен')}${[bg.reason, bg.note].filter(Boolean).length ? ' • ' + escapeHtml([bg.reason, bg.note].filter(Boolean).join(' • ')) : ''}</span>
                                 </div>
                                 ${staresinaControls}
                             </div>
