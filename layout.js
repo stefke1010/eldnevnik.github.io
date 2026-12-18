@@ -574,7 +574,7 @@
 
         // Nova verzija podešavanja: stare sesije su često ostajale trajno skupljene.
         // Na računaru je podrazumevano otvoren sidebar; pamti se samo novo ručno podešavanje.
-        const sidebarPreferenceKey = 'eldnevnik_sidebar_collapsed_v2';
+        const sidebarPreferenceKey = 'eldnevnik_sidebar_collapsed_v3';
         try {
             if (window.matchMedia('(min-width: 769px)').matches &&
                 localStorage.getItem(sidebarPreferenceKey) === '1') {
