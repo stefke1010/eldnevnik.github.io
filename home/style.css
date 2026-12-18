@@ -7145,3 +7145,74 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
     max-width: 58px !important;
   }
 }
+
+/* FINAL SIDEBAR FIT: keep the header's established grid and full viewport width. */
+@media (min-width: 769px) {
+  :root {
+    --sidebar-w: 184px !important;
+    --sidebar-w-collapsed: 58px !important;
+  }
+
+  html body.has-sidebar {
+    padding-left: 184px !important;
+  }
+  html body.has-sidebar.sidebar-collapsed {
+    padding-left: 58px !important;
+  }
+
+  /* The header keeps its existing 56px height and grid; only compensate
+     for the body's sidebar offset so it still spans the entire viewport. */
+  html body.has-sidebar > header.topbar {
+    width: calc(100% + 184px) !important;
+    max-width: none !important;
+    margin-left: -184px !important;
+    box-sizing: border-box !important;
+  }
+  html body.has-sidebar.sidebar-collapsed > header.topbar {
+    width: calc(100% + 58px) !important;
+    max-width: none !important;
+    margin-left: -58px !important;
+  }
+
+  html body.has-sidebar > aside.sidebar {
+    box-sizing: border-box !important;
+    width: 184px !important;
+    min-width: 184px !important;
+    max-width: 184px !important;
+    overflow-x: hidden !important;
+  }
+  html body.has-sidebar.sidebar-collapsed > aside.sidebar {
+    width: 58px !important;
+    min-width: 58px !important;
+    max-width: 58px !important;
+  }
+
+  html body.has-sidebar aside.sidebar .sidebar-item {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    padding-left: 12px !important;
+    padding-right: 7px !important;
+    gap: 9px !important;
+    font-size: 13px !important;
+  }
+  html body.has-sidebar aside.sidebar .sidebar-item svg {
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    flex: 0 0 20px !important;
+  }
+  html body.has-sidebar aside.sidebar .sidebar-item span {
+    display: block !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+  }
+  html body.has-sidebar.sidebar-collapsed aside.sidebar .sidebar-item {
+    width: 58px !important;
+    min-width: 58px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    gap: 0 !important;
+  }
+}
