@@ -6938,3 +6938,136 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
     margin: 0 !important;
   }
 }
+
+/* FINAL COMPACT SIZING: shorter header, smaller avatar, narrower sidebar. */
+@media (min-width: 769px) {
+  :root {
+    --header-h: 56px !important;
+    --sidebar-w: 210px !important;
+  }
+
+  html body.has-sidebar header.topbar {
+    grid-template-columns: 120px minmax(0, 1fr) 280px !important;
+    grid-template-rows: 56px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+  }
+
+  html body.has-sidebar header.topbar > .logo-group {
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+    padding: 0 7px !important;
+  }
+  html body.has-sidebar header.topbar > .logo-group .logo,
+  html body.has-sidebar header.topbar > .logo-group .logo a {
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+  }
+  html body.has-sidebar header.topbar .brand-logo-img {
+    width: 104px !important;
+    max-width: 104px !important;
+    height: 46px !important;
+    max-height: 46px !important;
+  }
+
+  html body.has-sidebar header.topbar > .filters-wrapper,
+  html body.has-sidebar header.topbar > .filters-wrapper > .group-item {
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+  }
+  html body.has-sidebar header.topbar > .filters-wrapper {
+    grid-template-rows: 56px !important;
+  }
+  html body.has-sidebar header.topbar > .filters-wrapper > .group-item {
+    padding: 3px 10px !important;
+  }
+  html body.has-sidebar header.topbar > .filters-wrapper .group-label,
+  html body.has-sidebar header.topbar > .filters-wrapper .filter-label {
+    font-size: 10px !important;
+    line-height: 1.1 !important;
+  }
+  html body.has-sidebar header.topbar > .filters-wrapper .custom-dropdown-label {
+    font-size: 16px !important;
+    line-height: 1.2 !important;
+  }
+
+  html body.has-sidebar header.topbar > .user-profile {
+    width: 280px !important;
+    min-width: 0 !important;
+    max-width: 280px !important;
+    height: 56px !important;
+    min-height: 56px !important;
+    max-height: 56px !important;
+    padding: 0 7px !important;
+  }
+  html body.has-sidebar header.topbar > .user-profile .user-info {
+    max-width: 205px !important;
+  }
+  html body.has-sidebar header.topbar > .user-profile #user-fullname {
+    max-width: 205px !important;
+    font-size: 17px !important;
+    line-height: 1.15 !important;
+  }
+  html body.has-sidebar header.topbar > .user-profile .profile-circle,
+  html body.has-sidebar header.topbar > .user-profile #profile-trigger {
+    flex: 0 0 54px !important;
+    width: 54px !important;
+    min-width: 54px !important;
+    max-width: 54px !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    max-height: 54px !important;
+  }
+
+  html body.has-sidebar aside.sidebar {
+    top: 56px !important;
+    width: 210px !important;
+    min-width: 210px !important;
+    max-width: 210px !important;
+    height: calc(100vh - 56px) !important;
+    padding: 7px 0 14px !important;
+  }
+  html body.has-sidebar.sidebar-collapsed aside.sidebar {
+    top: 56px !important;
+    width: 58px !important;
+    min-width: 58px !important;
+    max-width: 58px !important;
+    height: calc(100vh - 56px) !important;
+  }
+  html body.has-sidebar:not(.sidebar-collapsed) {
+    padding-left: 210px !important;
+  }
+  html body.has-sidebar.sidebar-collapsed {
+    padding-left: 58px !important;
+  }
+
+  html body.has-sidebar aside.sidebar .sidebar-item {
+    gap: 12px !important;
+    min-height: 51px !important;
+    height: 51px !important;
+    padding: 0 13px 0 16px !important;
+    font-size: 13px !important;
+  }
+  html body.has-sidebar aside.sidebar .sidebar-item svg {
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    flex: 0 0 20px !important;
+  }
+  html body.has-sidebar aside.sidebar .sidebar-toggle {
+    min-height: 50px !important;
+    height: 50px !important;
+    padding-left: 16px !important;
+  }
+  html body.has-sidebar.sidebar-collapsed aside.sidebar .sidebar-item {
+    gap: 32px !important;
+    padding-left: 17px !important;
+  }
+}
