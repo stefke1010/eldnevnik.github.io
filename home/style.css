@@ -2993,20 +2993,8 @@ body.sidebar-collapsed .sidebar { width: var(--sidebar-w-collapsed); }
 body.sidebar-collapsed .sidebar-item { padding-left: 18px; gap: 40px; }
 body.sidebar-collapsed .sidebar-item span { opacity: 0; }
 
-/* Већа профилна слика која вири испод хедера */
-@media (min-width: 769px) {
-  .topbar .user-profile { align-self: flex-start; padding-top: 0; }
-  .topbar .profile-circle {
-    width: 76px !important; height: 76px !important; font-size: 24px !important;
-    margin: 4px 0 -24px 0 !important; border: 3px solid #fff !important;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, .3); position: relative; z-index: 30;
-  }
-  .topbar .profile-dropdown { top: calc(100% + 30px); }
-  .topbar .user-info { align-self: center; }
-}
+/* Avatar ne sme da menja visinu headera; dimenzije su definisane u završnom layout pravilu. */
 @media (max-width: 768px) {
-  .topbar .profile-circle { width: 52px !important; height: 52px !important; margin: 2px 0 -14px 0 !important; border: 2px solid #fff !important; position: relative; z-index: 30; }
-  .topbar .user-profile { align-self: flex-start; }
 
   body.has-sidebar, body.has-sidebar.sidebar-collapsed { padding-left: 0; }
   body.has-sidebar > header.topbar, body.has-sidebar.sidebar-collapsed > header.topbar { margin-left: 0; }
@@ -6019,4 +6007,160 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
     transform:none!important; translate:none!important; scale:none!important; filter:none!important;
   }
   body.has-sidebar aside.sidebar { top:72px!important; height:calc(100vh - 72px)!important; }
+}
+
+
+/* CLEAN DESKTOP SHELL — final geometry, no hover layout shifts */
+@media (min-width: 769px) {
+  :root { --sidebar-w: 238px !important; --sidebar-w-collapsed: 62px !important; --header-h: 72px !important; }
+
+  html body.has-sidebar > header.topbar,
+  html body > header.topbar {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: stretch !important;
+    height: 72px !important;
+    min-height: 72px !important;
+    max-height: 72px !important;
+    padding: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    overflow: visible !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 5000 !important;
+  }
+  header.topbar .logo-group,
+  header.topbar .logo-group:hover,
+  header.topbar .logo-group:focus,
+  header.topbar .logo-group:focus-within {
+    box-sizing: border-box !important;
+    flex: 0 0 238px !important;
+    width: 238px !important;
+    min-width: 238px !important;
+    max-width: 238px !important;
+    height: 72px !important;
+    min-height: 72px !important;
+    max-height: 72px !important;
+    margin: 0 !important;
+    padding: 0 18px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+    transition: none !important;
+    overflow: hidden !important;
+  }
+  header.topbar .logo-group .logo,
+  header.topbar .logo-group .logo a {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    height: 72px !important;
+    min-height: 72px !important;
+    max-height: 72px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  header.topbar .brand-logo-img {
+    display: block !important;
+    width: 202px !important;
+    max-width: 202px !important;
+    height: 52px !important;
+    max-height: 52px !important;
+    object-fit: contain !important;
+    object-position: left center !important;
+  }
+  header.topbar .filters-wrapper,
+  header.topbar .filters-wrapper > .group-item {
+    height: 72px !important;
+    min-height: 72px !important;
+    max-height: 72px !important;
+  }
+  header.topbar .filters-wrapper { overflow: visible !important; }
+  header.topbar .filters-wrapper > .group-item {
+    box-sizing: border-box !important;
+    padding: 8px 13px !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+    transition: none !important;
+  }
+  header.topbar .filters-wrapper > .group-item:hover {
+    background: transparent !important;
+  }
+  header.topbar .user-profile {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    align-self: stretch !important;
+    height: 72px !important;
+    min-height: 72px !important;
+    max-height: 72px !important;
+    margin: 0 0 0 auto !important;
+    padding: 0 18px 0 12px !important;
+    gap: 12px !important;
+    overflow: visible !important;
+  }
+  header.topbar .user-info { align-self: center !important; padding: 0 !important; }
+  header.topbar .user-info:hover { background: transparent !important; }
+  header.topbar .profile-circle,
+  header.topbar #profile-trigger {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 64px !important;
+    width: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+    height: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    aspect-ratio: 1 / 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-self: center !important;
+    border: 3px solid #fff !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    position: relative !important;
+    top: auto !important;
+    bottom: auto !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,.2) !important;
+  }
+  header.topbar .profile-dropdown { top: calc(100% + 7px) !important; }
+
+  body.has-sidebar { padding-left: 238px !important; }
+  body.has-sidebar.sidebar-collapsed { padding-left: 62px !important; }
+  body.has-sidebar aside.sidebar {
+    top: 72px !important;
+    width: 238px !important;
+    min-width: 238px !important;
+    max-width: 238px !important;
+    height: calc(100vh - 72px) !important;
+  }
+  body.has-sidebar.sidebar-collapsed aside.sidebar {
+    width: 62px !important;
+    min-width: 62px !important;
+    max-width: 62px !important;
+  }
+  body.has-sidebar.sidebar-collapsed header.topbar .logo-group {
+    flex-basis: 62px !important;
+    width: 62px !important;
+    min-width: 62px !important;
+    max-width: 62px !important;
+    padding: 0 8px !important;
+  }
+  body.has-sidebar.sidebar-collapsed header.topbar .brand-logo-img {
+    width: 45px !important;
+    max-width: 45px !important;
+    height: 44px !important;
+  }
 }
