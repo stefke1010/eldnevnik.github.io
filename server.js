@@ -1257,9 +1257,15 @@ app.get("/api/students/:studentId/state", requireUser, async (req, res) => {
     .eq("student_id", studentId)
     .maybeSingle();
 
-  if (error) return res.status(503).json({ error: "Табела student_states није доступна: " + error.message });
-  if (!data) return res.status(404).json({ error: "Нема сачуваног стања." });
-  return res.json({ state: data.state, updated_at: data.updated_at });
+  if (error) {
+    console.error("[student-state] GET:", error);
+    return res.status(503).json({ error: "Учитавање стања ученика није успело: " + error.message });
+  }
+  // Prvi unos učenika: prazan objekat je validno početno stanje, ne greška.
+  return res.json({
+    state: data?.state && typeof data.state === "object" && !Array.isArray(data.state) ? data.state : {},
+    updated_at: data?.updated_at || null
+  });
 });
 
 app.put("/api/students/:studentId/state", requireUser, async (req, res) => {
@@ -1271,14 +1277,28 @@ app.put("/api/students/:studentId/state", requireUser, async (req, res) => {
     return res.status(400).json({ error: "Неисправно стање." });
   }
 
-  const { error } = await supabase
-    .from("student_states")
-    .upsert([{ student_id: studentId, state, updated_by: req.user.id, updated_at: new Date().toISOString() }], {
-      onConflict: "student_id"
-    });
+  try {
+    const { error } = await supabase
+      .from("student_states")
+      .upsert([{
+        student_id: String(studentId),
+        state,
+        updated_by: String(req.user.id),
+        updated_at: new Date().toISOString()
+      }], { onConflict: "student_id" })
+      .abortSignal(AbortSignal.timeout(10000));
 
-  if (error) return res.status(503).json({ error: "Чување није успело: " + error.message });
-  return res.json({ success: true });
+    if (error) {
+      console.error("[student-state] PUT:", error);
+      return res.status(503).json({ error: "Чување није успело: " + error.message });
+    }
+    return res.json({ success: true });
+  } catch (error) {
+    console.error("[student-state] PUT exception:", error);
+    return res.status(503).json({
+      error: "Сервер није успео да сачува податке: " + (error?.message || "непозната грешка")
+    });
+  }
 });
 
 // ----------------------------------------------------------------------------
