@@ -182,6 +182,55 @@
             </aside>
 
             <section class="student-main-panel">
+                <section class="behavior-inline-form" id="behavior-inline-form" hidden aria-live="polite">
+                    <div class="behavior-inline-form-header">
+                        <div><span class="behavior-inline-kicker">ВЛАДАЊЕ УЧЕНИКА</span><h2 id="behavior-form-title">Нови унос</h2></div>
+                        <button type="button" class="behavior-inline-close" id="behavior-form-close" aria-label="Затвори">&times;</button>
+                    </div>
+                    <div class="behavior-inline-grid" id="behavior-note-fields" hidden>
+                        <label class="behavior-inline-field">Датум
+                            <span class="css-date-wrapper"><input type="date" id="inline-note-date" class="css-date-input"><span class="css-date-icon" aria-hidden="true">▦</span></span>
+                        </label>
+                        <label class="behavior-inline-field">Редни број часа
+                            <select id="inline-note-lesson" class="ref-select"><option value="1">1. час</option><option value="2">2. час</option><option value="3">3. час</option><option value="4">4. час</option><option value="5">5. час</option><option value="6">6. час</option><option value="7">7. час</option><option value="8">8. час</option></select>
+                        </label>
+                        <label class="behavior-inline-field behavior-inline-wide">Белешка
+                            <textarea id="inline-note-text" class="ref-textarea" rows="4" placeholder="Упишите белешку о владању..."></textarea>
+                        </label>
+                    </div>
+                    <div class="behavior-inline-grid" id="behavior-measure-fields" hidden>
+                        <label class="behavior-inline-field">Датум
+                            <span class="css-date-wrapper"><input type="date" id="inline-measure-date" class="css-date-input"><span class="css-date-icon" aria-hidden="true">▦</span></span>
+                        </label>
+                        <label class="behavior-inline-field">Васпитна мера
+                            <select id="inline-measure-type" class="ref-select"><option value="Опомена">Опомена</option><option value="Укор одељењског старешине">Укор одељењског старешине</option><option value="Укор одељењског већа">Укор одељењског већа</option><option value="Укор директора">Укор директора</option><option value="Укор наставничког већа">Укор наставничког већа</option></select>
+                        </label>
+                        <label class="behavior-inline-field">Последица
+                            <select id="inline-measure-consequence" class="ref-select"><option value="нема последице">нема последице</option><option value="друштвено-користан рад">друштвено-користан рад</option><option value="остале последице">остале последице</option><option value="теже повреде радних обавеза">теже повреде радних обавеза</option><option value="лакше повреде радних обавеза">лакше повреде радних обавеза</option></select>
+                        </label>
+                        <label class="behavior-inline-field behavior-inline-wide">Белешка <span class="behavior-inline-optional">(опционо)</span>
+                            <textarea id="inline-measure-note" class="ref-textarea" rows="3" placeholder="Додатна белешка (није обавезна)..."></textarea>
+                        </label>
+                    </div>
+                    <div class="behavior-inline-grid" id="behavior-grade-fields" hidden>
+                        <label class="behavior-inline-field">Датум
+                            <span class="css-date-wrapper"><input type="date" id="inline-bgrade-date" class="css-date-input"><span class="css-date-icon" aria-hidden="true">▦</span></span>
+                        </label>
+                        <div class="behavior-inline-field behavior-inline-wide"><span class="behavior-inline-label">Оцена из владања</span>
+                            <div class="grade-buttons-row" id="inline-bgrade-choices"><button type="button" class="grade-choice-btn" data-inline-bgrade="1">1</button><button type="button" class="grade-choice-btn" data-inline-bgrade="2">2</button><button type="button" class="grade-choice-btn" data-inline-bgrade="3">3</button><button type="button" class="grade-choice-btn" data-inline-bgrade="4">4</button><button type="button" class="grade-choice-btn" data-inline-bgrade="5">5</button></div>
+                        </div>
+                        <label class="behavior-inline-field">Период
+                            <select id="inline-bgrade-period" class="ref-select"><option value="sem1">Прво полугодиште</option><option value="sem2">Друго полугодиште</option><option value="aug31">31. август</option></select>
+                        </label>
+                        <label class="behavior-inline-field">Разлог <span class="behavior-inline-optional">(опционо)</span>
+                            <select id="inline-bgrade-reason" class="ref-select"><option value="">Без разлога</option><option value="Примерено понашање током полугодишта">Примерено понашање током полугодишта</option><option value="Похвалан однос према раду и ученицима">Похвалан однос према раду и ученицима</option><option value="Изостанци и дисциплинске опомене">Изостанци и дисциплинске опомене</option><option value="Васпитна мера">Васпитна мера</option></select>
+                        </label>
+                        <label class="behavior-inline-field behavior-inline-wide">Белешка <span class="behavior-inline-optional">(опционо)</span>
+                            <textarea id="inline-bgrade-note" class="ref-textarea" rows="3" placeholder="Опционална белешка..."></textarea>
+                        </label>
+                    </div>
+                    <div class="behavior-inline-actions"><button type="button" class="ref-cancel-btn" id="behavior-form-cancel">Откажи</button><button type="button" class="ref-save-btn" id="behavior-form-save">Сачувај</button></div>
+                </section>
                 <div class="student-tabs-bar" id="student-tabs-bar">
                     <button type="button" class="student-tab-btn active" data-tab="grades">Оцене</button>
                     <button type="button" class="student-tab-btn" data-tab="absences">
