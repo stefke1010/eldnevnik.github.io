@@ -6006,22 +6006,22 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
   header.topbar .logo-group:hover *, header.topbar .logo-group:focus-within * {
     transform:none!important; translate:none!important; scale:none!important; filter:none!important;
   }
-  body.has-sidebar aside.sidebar { top:72px!important; height:calc(100vh - 72px)!important; }
+  body.has-sidebar aside.sidebar { top:44px!important; height:calc(100vh - 44px)!important; }
 }
 
 
 /* CLEAN DESKTOP SHELL — final geometry, no hover layout shifts */
 @media (min-width: 769px) {
-  :root { --sidebar-w: 238px !important; --sidebar-w-collapsed: 62px !important; --header-h: 72px !important; }
+  :root { --sidebar-w: 238px !important; --sidebar-w-collapsed: 62px !important; --header-h: 44px !important; }
 
   html body.has-sidebar > header.topbar,
   html body > header.topbar {
     box-sizing: border-box !important;
     display: flex !important;
     align-items: stretch !important;
-    height: 72px !important;
-    min-height: 72px !important;
-    max-height: 72px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
     padding: 0 !important;
     margin-top: 0 !important;
     margin-bottom: 0 !important;
@@ -6039,9 +6039,9 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
     width: 238px !important;
     min-width: 238px !important;
     max-width: 238px !important;
-    height: 72px !important;
-    min-height: 72px !important;
-    max-height: 72px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
     margin: 0 !important;
     padding: 0 18px !important;
     display: flex !important;
@@ -6059,9 +6059,9 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
     display: flex !important;
     align-items: center !important;
     width: 100% !important;
-    height: 72px !important;
-    min-height: 72px !important;
-    max-height: 72px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
     margin: 0 !important;
     padding: 0 !important;
     line-height: 1 !important;
@@ -6072,16 +6072,16 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
     display: block !important;
     width: 202px !important;
     max-width: 202px !important;
-    height: 52px !important;
-    max-height: 52px !important;
+    height: 38px !important;
+    max-height: 38px !important;
     object-fit: contain !important;
     object-position: left center !important;
   }
   header.topbar .filters-wrapper,
   header.topbar .filters-wrapper > .group-item {
-    height: 72px !important;
-    min-height: 72px !important;
-    max-height: 72px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
   }
   header.topbar .filters-wrapper { overflow: visible !important; }
   header.topbar .filters-wrapper > .group-item {
@@ -6100,9 +6100,9 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
     display: flex !important;
     align-items: center !important;
     align-self: stretch !important;
-    height: 72px !important;
-    min-height: 72px !important;
-    max-height: 72px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
     margin: 0 0 0 auto !important;
     padding: 0 18px 0 12px !important;
     gap: 12px !important;
@@ -6140,11 +6140,11 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
   body.has-sidebar { padding-left: 238px !important; }
   body.has-sidebar.sidebar-collapsed { padding-left: 62px !important; }
   body.has-sidebar aside.sidebar {
-    top: 72px !important;
+    top: 44px !important;
     width: 238px !important;
     min-width: 238px !important;
     max-width: 238px !important;
-    height: calc(100vh - 72px) !important;
+    height: calc(100vh - 44px) !important;
   }
   body.has-sidebar.sidebar-collapsed aside.sidebar {
     width: 62px !important;
@@ -6184,8 +6184,8 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
   body.has-sidebar aside.sidebar,
   body.has-sidebar.sidebar-collapsed aside.sidebar {
     box-sizing: border-box !important;
-    top: 72px !important; bottom: 0 !important;
-    height: calc(100vh - 72px) !important;
+    top: 44px !important; bottom: 0 !important;
+    height: calc(100vh - 44px) !important;
     background: #fff !important;
     border: 0 !important; border-right: 1px solid #e7edf0 !important;
     border-radius: 0 !important; box-shadow: none !important;
