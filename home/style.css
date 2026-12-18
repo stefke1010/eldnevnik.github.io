@@ -5298,3 +5298,27 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 input[type="date"]:not(.unstyled-date){min-height:40px;width:100%;padding:.52rem 2.35rem .52rem .75rem;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#172033;font:inherit;font-weight:500;cursor:pointer;color-scheme:light}
 input[type="date"]:not(.unstyled-date):focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
 input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78}
+
+
+/* ISPRAVKA HEADERA: profilni krug (58px) je bio veći od headera (50px) i izlazio je van trake.
+   Sada staje u header na desktopu; mobilni header ostaje nepromenjen. */
+@media (min-width: 769px) {
+  header.topbar .profile-circle,
+  header.topbar #profile-trigger {
+    box-sizing: border-box !important;
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    border: 2px solid #ffffff !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+  }
+  header.topbar .user-profile {
+    height: 50px !important;
+    align-items: center !important;
+  }
+}
