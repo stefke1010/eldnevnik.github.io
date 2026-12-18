@@ -5987,3 +5987,36 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.78
     height: 44px !important;
   }
 }
+
+/* HOTFIX: logo hover cannot affect layout; preserve avatar size, shorten bar only. */
+@media (min-width:769px) {
+  header.topbar, body.has-sidebar > header.topbar, body > header.topbar {
+    box-sizing:border-box!important; height:72px!important; min-height:72px!important; max-height:72px!important;
+    padding-top:0!important; padding-bottom:0!important; margin-top:0!important; margin-bottom:0!important;
+    align-items:stretch!important; overflow:visible!important;
+  }
+  header.topbar .logo-group, header.topbar .logo-group:hover,
+  header.topbar .logo-group:focus, header.topbar .logo-group:focus-within,
+  header.topbar .logo-group .logo, header.topbar .logo-group .logo a,
+  header.topbar .logo-group .logo a:hover, header.topbar .brand-logo-img,
+  header.topbar .brand-logo-img:hover {
+    box-sizing:border-box!important; height:72px!important; min-height:72px!important; max-height:72px!important;
+    margin-top:0!important; margin-bottom:0!important; padding-top:0!important; padding-bottom:0!important;
+    transform:none!important; translate:none!important; scale:none!important; top:auto!important; bottom:auto!important;
+    transition:none!important; animation:none!important;
+  }
+  header.topbar .logo-group, header.topbar .logo-group:hover {
+    background:transparent!important; box-shadow:none!important;
+  }
+  header.topbar .brand-logo-img { width:202px!important; max-width:202px!important; object-fit:contain!important; object-position:left center!important; }
+  /* Avatar restored to the original 64px diameter; it is NOT reduced with the header. */
+  header.topbar .profile-circle, header.topbar #profile-trigger {
+    box-sizing:border-box!important; flex:0 0 64px!important; width:64px!important; min-width:64px!important; max-width:64px!important;
+    height:64px!important; min-height:64px!important; max-height:64px!important; aspect-ratio:1/1!important;
+    margin:0!important; align-self:center!important; border-width:3px!important;
+  }
+  header.topbar .logo-group:hover *, header.topbar .logo-group:focus-within * {
+    transform:none!important; translate:none!important; scale:none!important; filter:none!important;
+  }
+  body.has-sidebar aside.sidebar { top:72px!important; height:calc(100vh - 72px)!important; }
+}
