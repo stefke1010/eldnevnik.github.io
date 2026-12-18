@@ -182,55 +182,6 @@
             </aside>
 
             <section class="student-main-panel">
-                <section class="behavior-inline-form" id="behavior-inline-form" hidden aria-live="polite">
-                    <div class="behavior-inline-form-header">
-                        <div><span class="behavior-inline-kicker">ВЛАДАЊЕ УЧЕНИКА</span><h2 id="behavior-form-title">Нови унос</h2></div>
-                        <button type="button" class="behavior-inline-close" id="behavior-form-close" aria-label="Затвори">&times;</button>
-                    </div>
-                    <div class="behavior-inline-grid" id="behavior-note-fields" hidden>
-                        <label class="behavior-inline-field">Датум
-                            <span class="css-date-wrapper"><input type="date" id="inline-note-date" class="css-date-input"><span class="css-date-icon" aria-hidden="true">▦</span></span>
-                        </label>
-                        <label class="behavior-inline-field">Редни број часа
-                            <select id="inline-note-lesson" class="ref-select"><option value="1">1. час</option><option value="2">2. час</option><option value="3">3. час</option><option value="4">4. час</option><option value="5">5. час</option><option value="6">6. час</option><option value="7">7. час</option><option value="8">8. час</option></select>
-                        </label>
-                        <label class="behavior-inline-field behavior-inline-wide">Белешка
-                            <textarea id="inline-note-text" class="ref-textarea" rows="4" placeholder="Упишите белешку о владању..."></textarea>
-                        </label>
-                    </div>
-                    <div class="behavior-inline-grid" id="behavior-measure-fields" hidden>
-                        <label class="behavior-inline-field">Датум
-                            <span class="css-date-wrapper"><input type="date" id="inline-measure-date" class="css-date-input"><span class="css-date-icon" aria-hidden="true">▦</span></span>
-                        </label>
-                        <label class="behavior-inline-field">Васпитна мера
-                            <select id="inline-measure-type" class="ref-select"><option value="Опомена">Опомена</option><option value="Укор одељењског старешине">Укор одељењског старешине</option><option value="Укор одељењског већа">Укор одељењског већа</option><option value="Укор директора">Укор директора</option><option value="Укор наставничког већа">Укор наставничког већа</option></select>
-                        </label>
-                        <label class="behavior-inline-field">Последица
-                            <select id="inline-measure-consequence" class="ref-select"><option value="нема последице">нема последице</option><option value="друштвено-користан рад">друштвено-користан рад</option><option value="остале последице">остале последице</option><option value="теже повреде радних обавеза">теже повреде радних обавеза</option><option value="лакше повреде радних обавеза">лакше повреде радних обавеза</option></select>
-                        </label>
-                        <label class="behavior-inline-field behavior-inline-wide">Белешка <span class="behavior-inline-optional">(опционо)</span>
-                            <textarea id="inline-measure-note" class="ref-textarea" rows="3" placeholder="Додатна белешка (није обавезна)..."></textarea>
-                        </label>
-                    </div>
-                    <div class="behavior-inline-grid" id="behavior-grade-fields" hidden>
-                        <label class="behavior-inline-field">Датум
-                            <span class="css-date-wrapper"><input type="date" id="inline-bgrade-date" class="css-date-input"><span class="css-date-icon" aria-hidden="true">▦</span></span>
-                        </label>
-                        <div class="behavior-inline-field behavior-inline-wide"><span class="behavior-inline-label">Оцена из владања</span>
-                            <div class="grade-buttons-row" id="inline-bgrade-choices"><button type="button" class="grade-choice-btn" data-inline-bgrade="1">1</button><button type="button" class="grade-choice-btn" data-inline-bgrade="2">2</button><button type="button" class="grade-choice-btn" data-inline-bgrade="3">3</button><button type="button" class="grade-choice-btn" data-inline-bgrade="4">4</button><button type="button" class="grade-choice-btn" data-inline-bgrade="5">5</button></div>
-                        </div>
-                        <label class="behavior-inline-field">Период
-                            <select id="inline-bgrade-period" class="ref-select"><option value="sem1">Прво полугодиште</option><option value="sem2">Друго полугодиште</option><option value="aug31">31. август</option></select>
-                        </label>
-                        <label class="behavior-inline-field">Разлог <span class="behavior-inline-optional">(опционо)</span>
-                            <select id="inline-bgrade-reason" class="ref-select"><option value="">Без разлога</option><option value="Примерено понашање током полугодишта">Примерено понашање током полугодишта</option><option value="Похвалан однос према раду и ученицима">Похвалан однос према раду и ученицима</option><option value="Изостанци и дисциплинске опомене">Изостанци и дисциплинске опомене</option><option value="Васпитна мера">Васпитна мера</option></select>
-                        </label>
-                        <label class="behavior-inline-field behavior-inline-wide">Белешка <span class="behavior-inline-optional">(опционо)</span>
-                            <textarea id="inline-bgrade-note" class="ref-textarea" rows="3" placeholder="Опционална белешка..."></textarea>
-                        </label>
-                    </div>
-                    <div class="behavior-inline-actions"><button type="button" class="ref-cancel-btn" id="behavior-form-cancel">Откажи</button><button type="button" class="ref-save-btn" id="behavior-form-save">Сачувај</button></div>
-                </section>
                 <div class="student-tabs-bar" id="student-tabs-bar">
                     <button type="button" class="student-tab-btn active" data-tab="grades">Оцене</button>
                     <button type="button" class="student-tab-btn" data-tab="absences">
@@ -1616,16 +1567,7 @@
                         const idx = Number(btn.dataset.editBgrade);
                         const bg = state.behaviorGrades[idx];
                         if (!bg) return;
-                        editingBehaviorGradeIndex = idx;
-                        selectedBehaviorGrade = Number(bg.grade);
-                        document.querySelectorAll('#bgrade-choice-buttons .grade-choice-btn').forEach(b => {
-                            b.classList.toggle('active', Number(b.dataset.bgrade) === selectedBehaviorGrade);
-                        });
-                        openBehaviorInlineForm('grade');
-                        document.getElementById('inline-bgrade-date').value = bg.date || todayIsoDate();
-                        document.getElementById('inline-bgrade-period').value = bg.period || 'sem1';
-                        document.getElementById('inline-bgrade-reason').value = bg.reason || '';
-                        document.getElementById('inline-bgrade-note').value = bg.note || '';
+                        openBehaviorPage('grades', 'edit', idx);
                     });
                 });
 
@@ -1647,12 +1589,7 @@
                         const idx = Number(btn.dataset.editMeasure);
                         const m = state.measures[idx];
                         if (!m) return;
-                        editingMeasureIndex = idx;
-                        openBehaviorInlineForm('measure');
-                        document.getElementById('inline-measure-type').value = m.measure;
-                        document.getElementById('inline-measure-consequence').value = m.consequence;
-                        document.getElementById('inline-measure-date').value = m.date || todayIsoDate();
-                        document.getElementById('inline-measure-note').value = m.note || '';
+                        openBehaviorPage('measure', 'edit', idx);
                     });
                 });
 
@@ -1673,11 +1610,7 @@
                         const idx = Number(btn.dataset.editBnote);
                         const n = state.behaviorNotes[idx];
                         if (!n) return;
-                        editingNoteIndex = idx;
-                        openBehaviorInlineForm('note');
-                        document.getElementById('inline-note-date').value = n.date || todayIsoDate();
-                        document.getElementById('inline-note-lesson').value = String(n.lastLessonNumber || '1').replace(/[^0-9]/g, '') || '1';
-                        document.getElementById('inline-note-text').value = n.text || '';
+                        openBehaviorPage('note', 'edit', idx);
                     });
                 });
 
@@ -2179,132 +2112,19 @@
             });
         });
 
-        // Inline forme za владање — приказују се испод заглавља, поред бочне траке.
-        let activeBehaviorForm = '';
-        function openBehaviorInlineForm(type) {
-            activeBehaviorForm = type;
-            const panel = document.getElementById('behavior-inline-form');
-            const configs = {
-                note: ['Напомена из владања', 'behavior-note-fields'],
-                measure: ['Васпитна мера', 'behavior-measure-fields'],
-                grade: ['Оцена из владања', 'behavior-grade-fields']
-            };
-            const config = configs[type];
-            if (!config || !panel) return;
-            document.getElementById('behavior-form-title').textContent = config[0];
-            ['behavior-note-fields','behavior-measure-fields','behavior-grade-fields'].forEach(id => {
-                document.getElementById(id).hidden = id !== config[1];
-            });
-            panel.hidden = false;
-            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            const dateId = type === 'note' ? 'inline-note-date' : type === 'measure' ? 'inline-measure-date' : 'inline-bgrade-date';
-            const dateInput = document.getElementById(dateId);
-            if (!dateInput.value) dateInput.value = todayIsoDate();
-        }
-        function closeBehaviorInlineForm() {
-            document.getElementById('behavior-inline-form').hidden = true;
-            activeBehaviorForm = '';
-            editingNoteIndex = null;
-            editingMeasureIndex = null;
-            editingBehaviorGradeIndex = null;
-            selectedBehaviorGrade = null;
-            document.querySelectorAll('#inline-bgrade-choices .grade-choice-btn').forEach(b => b.classList.remove('active'));
-        }
-        document.getElementById('behavior-form-close')?.addEventListener('click', closeBehaviorInlineForm);
-        document.getElementById('behavior-form-cancel')?.addEventListener('click', closeBehaviorInlineForm);
-
+        // Сваки унос владања има засебну страницу.
+        const openBehaviorPage = (kind, mode = 'new', recordIndex = null) => {
+            const query = new URLSearchParams({ id: studentId });
+            if (recordIndex !== null) query.set('record', String(recordIndex));
+            window.location.href = `/behavior/${kind}/${mode}?${query.toString()}`;
+        };
         document.getElementById('sidebar-add-vladanje-btn')?.addEventListener('click', () => {
-            if (!isHomeroomStaresina) return;
-            editingBehaviorGradeIndex = null;
-            selectedBehaviorGrade = null;
-            document.getElementById('inline-bgrade-date').value = todayIsoDate();
-            document.getElementById('inline-bgrade-period').value = 'sem1';
-            document.getElementById('inline-bgrade-reason').value = '';
-            document.getElementById('inline-bgrade-note').value = '';
-            document.querySelectorAll('#inline-bgrade-choices .grade-choice-btn').forEach(b => b.classList.remove('active'));
-            openBehaviorInlineForm('grade');
+            if (isHomeroomStaresina) openBehaviorPage('grades');
         });
         document.getElementById('sidebar-add-meru-btn')?.addEventListener('click', () => {
-            if (!isHomeroomStaresina) return;
-            editingMeasureIndex = null;
-            document.getElementById('inline-measure-date').value = todayIsoDate();
-            document.getElementById('inline-measure-type').selectedIndex = 0;
-            document.getElementById('inline-measure-consequence').selectedIndex = 0;
-            document.getElementById('inline-measure-note').value = '';
-            openBehaviorInlineForm('measure');
+            if (isHomeroomStaresina) openBehaviorPage('measure');
         });
-        document.getElementById('sidebar-add-napomenu-btn')?.addEventListener('click', () => {
-            editingNoteIndex = null;
-            document.getElementById('inline-note-date').value = todayIsoDate();
-            document.getElementById('inline-note-lesson').value = '1';
-            document.getElementById('inline-note-text').value = '';
-            openBehaviorInlineForm('note');
-        });
-
-        document.getElementById('inline-bgrade-choices')?.addEventListener('click', e => {
-            const btn = e.target.closest('[data-inline-bgrade]');
-            if (!btn) return;
-            selectedBehaviorGrade = Number(btn.dataset.inlineBgrade);
-            document.querySelectorAll('#inline-bgrade-choices .grade-choice-btn').forEach(b => {
-                b.classList.toggle('active', Number(b.dataset.inlineBgrade) === selectedBehaviorGrade);
-            });
-        });
-
-        document.getElementById('behavior-form-save')?.addEventListener('click', () => {
-            if (!activeBehaviorForm) return;
-            if (activeBehaviorForm === 'note') {
-                const dateVal = document.getElementById('inline-note-date').value;
-                const lessonVal = document.getElementById('inline-note-lesson').value;
-                const textVal = document.getElementById('inline-note-text').value.trim();
-                if (!dateVal) return alert('Изаберите датум.');
-                if (!textVal) return alert('Унесите белешку.');
-                const entry = { date: dateVal, subject: getSelectedSubjectLabel(), lastLessonNumber: lessonVal, enteredDate: todayIsoDate(), text: textVal };
-                const editIdx = editingNoteIndex;
-                runWithPageLoader(() => {
-                    if (editIdx !== null && state.behaviorNotes[editIdx]) state.behaviorNotes[editIdx] = entry;
-                    else state.behaviorNotes.push(entry);
-                    saveState(); closeBehaviorInlineForm(); renderSecondaryTab('behavior');
-                });
-                return;
-            }
-            if (activeBehaviorForm === 'measure') {
-                if (!isHomeroomStaresina) return;
-                const dateVal = document.getElementById('inline-measure-date').value;
-                if (!dateVal) return alert('Изаберите датум.');
-                const measureEntry = {
-                    date: dateVal,
-                    measure: document.getElementById('inline-measure-type').value,
-                    consequence: document.getElementById('inline-measure-consequence').value,
-                    note: document.getElementById('inline-measure-note').value.trim()
-                };
-                const editIdx = editingMeasureIndex;
-                runWithPageLoader(() => {
-                    if (editIdx !== null && state.measures[editIdx]) state.measures[editIdx] = measureEntry;
-                    else state.measures.push(measureEntry);
-                    saveState(); closeBehaviorInlineForm(); renderSecondaryTab('behavior');
-                });
-                return;
-            }
-            if (activeBehaviorForm === 'grade') {
-                if (!isHomeroomStaresina) return;
-                const dateVal = document.getElementById('inline-bgrade-date').value;
-                if (!dateVal) return alert('Изаберите датум.');
-                if (!selectedBehaviorGrade) return alert('Изаберите оцену из владања (1–5).');
-                const bGradeObj = {
-                    grade: selectedBehaviorGrade,
-                    date: dateVal,
-                    period: document.getElementById('inline-bgrade-period').value,
-                    reason: document.getElementById('inline-bgrade-reason').value,
-                    note: document.getElementById('inline-bgrade-note').value.trim()
-                };
-                const editIdx = editingBehaviorGradeIndex;
-                runWithPageLoader(() => {
-                    if (editIdx !== null && state.behaviorGrades[editIdx]) state.behaviorGrades[editIdx] = bGradeObj;
-                    else state.behaviorGrades.push(bGradeObj);
-                    saveState(); closeBehaviorInlineForm(); renderSecondaryTab('behavior');
-                });
-            }
-        });
+        document.getElementById('sidebar-add-napomenu-btn')?.addEventListener('click', () => openBehaviorPage('note'));
 
         document.getElementById('student-tabs-bar')?.addEventListener('click', (e) => {
             const btn = e.target.closest('.student-tab-btn[data-tab]');
