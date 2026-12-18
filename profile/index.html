@@ -398,8 +398,10 @@
             $('username-display').textContent = user.username || '—';
 
             const av = $('main-profile-avatar');
-            const gender = String(user.gender || '').toLowerCase();
-            const defaultAvatar = gender === 'female' ? '/2.jpeg' : gender === 'male' ? '/1.jpg' : '';
+            const gender = String(user.gender || '').trim().toLowerCase();
+            const isFemale = gender === 'female' || gender === 'f' || gender.includes('жен') || gender.includes('zens');
+            const isMale = gender === 'male' || gender === 'm' || gender.includes('муш') || gender.includes('mus');
+            const defaultAvatar = isFemale ? '/2.jpeg' : isMale ? '/1.jpg' : '';
             const avatarUrl = user.avatar_url || defaultAvatar;
             if (avatarUrl) {
                 av.style.backgroundImage = `url("${avatarUrl.replace(/["\\\\]/g, '')}")`;
