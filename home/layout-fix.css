@@ -1,63 +1,97 @@
-/* FIX 2026-12-19 header dropdowns + sidebar overlap */
+/* FIX 2026-12-19: sidebar overlap + header dropdowns (nuclear overrides) */
+
+/* Loader must never block UI when hidden */
 .loader-overlay.is-hidden,
 .loader-overlay.hidden,
 .loader-overlay:not(.active) {
   pointer-events: none !important;
   opacity: 0 !important;
   visibility: hidden !important;
+  z-index: -1 !important;
 }
-.loader-overlay.active { pointer-events: all !important; }
+.loader-overlay.active {
+  pointer-events: all !important;
+  z-index: 99999 !important;
+}
 
-header.topbar { overflow: visible !important; }
+/* Header dropdowns must receive clicks and show menus above everything */
+header.topbar {
+  overflow: visible !important;
+  z-index: 5000 !important;
+}
 header.topbar .filters-wrapper,
 header.topbar .group-item,
 header.topbar .custom-dropdown {
-  position: relative;
-  z-index: 20;
+  position: relative !important;
+  z-index: 5001 !important;
   pointer-events: auto !important;
+  overflow: visible !important;
 }
 header.topbar .custom-dropdown-trigger {
   pointer-events: auto !important;
   cursor: pointer !important;
-  position: relative;
-  z-index: 21;
+  position: relative !important;
+  z-index: 5002 !important;
 }
 header.topbar .custom-dropdown-menu {
-  z-index: 2000 !important;
+  z-index: 7000 !important;
   pointer-events: auto !important;
 }
-header.topbar .custom-dropdown.open { z-index: 2001 !important; }
-
-.sidebar {
-  top: var(--header-h, 64px) !important;
-  z-index: 900 !important;
+header.topbar .custom-dropdown.open {
+  z-index: 7001 !important;
 }
-header.topbar,
-body.has-sidebar > header.topbar { z-index: 1000 !important; }
+header.topbar .custom-dropdown.open .custom-dropdown-menu {
+  display: block !important;
+  pointer-events: auto !important;
+}
 
+/* Desktop: body padding so main content is not under the fixed sidebar */
 @media (min-width: 769px) {
-  body.has-sidebar {
-    padding-left: var(--sidebar-w, 238px) !important;
+  html body.has-sidebar {
+    padding-left: 210px !important;
     box-sizing: border-box !important;
   }
-  body.has-sidebar.sidebar-collapsed {
-    padding-left: var(--sidebar-w-collapsed, 62px) !important;
+  html body.has-sidebar.sidebar-collapsed {
+    padding-left: 60px !important;
   }
-  body.has-sidebar .main-container,
-  body.has-sidebar main.main-container {
-    position: relative;
-    z-index: 1;
-    max-width: none !important;
+
+  html body.has-sidebar > aside.sidebar,
+  html body.has-sidebar aside.sidebar,
+  html body.has-sidebar .sidebar {
+    position: fixed !important;
+    left: 0 !important;
+    top: var(--header-h, 64px) !important;
+    bottom: 0 !important;
+    width: 210px !important;
+    z-index: 900 !important;
+  }
+  html body.has-sidebar.sidebar-collapsed > aside.sidebar,
+  html body.has-sidebar.sidebar-collapsed aside.sidebar,
+  html body.has-sidebar.sidebar-collapsed .sidebar {
+    width: 60px !important;
+  }
+
+  /* Full-bleed header across the viewport (compensate body padding) */
+  html body.has-sidebar > header.topbar {
+    margin-left: -210px !important;
+    width: calc(100% + 210px) !important;
+    box-sizing: border-box !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 5000 !important;
+  }
+  html body.has-sidebar.sidebar-collapsed > header.topbar {
+    margin-left: -60px !important;
+    width: calc(100% + 60px) !important;
+  }
+
+  html body.has-sidebar > main.main-container,
+  html body.has-sidebar main.main-container {
+    position: relative !important;
+    z-index: 1 !important;
+    margin-left: 0 !important;
     width: auto !important;
+    max-width: none !important;
     box-sizing: border-box !important;
-  }
-  body.has-sidebar > header.topbar {
-    margin-left: calc(-1 * var(--sidebar-w, 238px)) !important;
-    width: calc(100% + var(--sidebar-w, 238px)) !important;
-    box-sizing: border-box !important;
-  }
-  body.has-sidebar.sidebar-collapsed > header.topbar {
-    margin-left: calc(-1 * var(--sidebar-w-collapsed, 62px)) !important;
-    width: calc(100% + var(--sidebar-w-collapsed, 62px)) !important;
   }
 }

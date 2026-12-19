@@ -1,2 +1,19 @@
-/* Full styles from known-good commit */
+/* Base styles from known-good commit + force sidebar offset */
 @import url("https://cdn.jsdelivr.net/gh/stefke1010/eldnevnik2@fbd20d1cf96e0e0bdeda2618906c677daaad7552/home/style.css");
+
+@media (min-width: 769px) {
+  html body.has-sidebar {
+    padding-left: 210px !important;
+  }
+  html body.has-sidebar.sidebar-collapsed {
+    padding-left: 60px !important;
+  }
+  html body.has-sidebar > header.topbar {
+    margin-left: -210px !important;
+    width: calc(100% + 210px) !important;
+  }
+  html body.has-sidebar.sidebar-collapsed > header.topbar {
+    margin-left: -60px !important;
+    width: calc(100% + 60px) !important;
+  }
+}
