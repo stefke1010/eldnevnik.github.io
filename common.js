@@ -16,9 +16,16 @@
         let value = String(rawName || '').trim();
         if (!value) return '';
 
+        // Pretvori superskript cifre u obične pa u subscript (VI³ -> VI₃)
         value = value.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, ch => SUPERSCRIPT_TO_NORMAL[ch] || ch);
+
+        // "VI-3" ili "VI - 3" -> "VI₃"
         value = value.replace(/\s*-\s*(\d+)$/, (_, digits) => toSubscriptDigits(digits));
+
+        // "VI 3" na kraju (bez crtice) -> "VI₃" samo ako je rimski razred + cifra
         value = value.replace(/([IVXivx]+)\s+(\d+)$/, (_, roman, digits) => roman + toSubscriptDigits(digits));
+
+        // Već postojeći obični oblik "VI3" (bez separatora)
         value = value.replace(/([IVXivx]+)(\d+)$/, (_, roman, digits) => roman + toSubscriptDigits(digits));
 
         return value;
@@ -46,6 +53,7 @@
         if (!loader) return;
         loader.classList.remove('active');
         loader.classList.add('is-hidden', 'hidden');
+        // Sakriveni loader nikad ne sme da hvata klikove (dropdown-ovi u headeru)
         loader.style.pointerEvents = 'none';
         loader.style.opacity = '0';
         loader.style.visibility = 'hidden';
@@ -106,12 +114,20 @@
     });
 })();
 
+// ----------------------------------------------------------------------------
+// Provera pretraživača: upozorenje ispod headera (samo posle prijave, na stranicama
+// sa headerom). Podržani: Chrome, Edge (novi, Chromium), Brave, Opera - samo novije verzije.
+// NAPOMENA: user-agent se može lažirati, pa je ovo upozorenje za korisnika, a ne zaštita.
+// Zaštita je na serveru (sesije, prava, rate limit).
+// ----------------------------------------------------------------------------
 (function () {
+    // Minimalne glavne verzije (menjaj po potrebi)
     const MIN = { Chrome: 140, Edge: 140, Brave: 140, Opera: 122 };
 
     async function detect() {
         const ua = navigator.userAgent || '';
         let m;
+        // Stari (EdgeHTML) Edge ima "Edge/18", novi Chromium Edge "Edg/", "EdgA/", "EdgiOS/"
         if ((m = ua.match(/\bEdge\/(\d+)/))) return { name: 'Edge (стари)', version: +m[1], supported: false };
         if ((m = ua.match(/\b(?:Edg|EdgA|EdgiOS)\/(\d+)/))) return build('Edge', +m[1]);
         if ((m = ua.match(/\bOPR\/(\d+)/))) return build('Opera', +m[1]);
@@ -134,6 +150,7 @@
         const wrap = document.createElement('div');
         wrap.id = 'browser-warning';
         wrap.setAttribute('role', 'alert');
+        // Siva pozadina preko cele širine, isto kao na traženom izgledu
         wrap.style.cssText = 'width:100%;box-sizing:border-box;padding:24px 16px;background:#f5f5f5;' +
             'font-family:"Segoe UI",Inter,Arial,Helvetica,sans-serif;position:relative;z-index:50;';
         const link = 'color:#8a1538;font-weight:700;text-decoration:underline;';
@@ -163,12 +180,14 @@
 
     async function show() {
         const header = document.querySelector('header.topbar');
+        // Samo posle prijave (stranice sa headerom); na loginu se ne prikazuje
         if (!header || document.getElementById('browser-warning')) return;
         const info = await detect();
         if (info.supported) return;
         const el = buildWarning(info);
         header.insertAdjacentElement('afterend', el);
 
+        // Ne može da se ukloni: ako se obriše iz stranice, odmah se vraća
         new MutationObserver(() => {
             if (!document.getElementById('browser-warning') && header.isConnected) header.insertAdjacentElement('afterend', el);
         }).observe(document.body, { childList: true, subtree: true });
