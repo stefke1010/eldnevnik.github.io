@@ -1,6 +1,5 @@
-/* FIX 2026-12-19: sidebar overlap + header dropdowns (nuclear overrides) */
+/* FIX 2026-12-19g: offset MAIN not body; kill broken body padding-top gap */
 
-/* Loader must never block UI when hidden */
 .loader-overlay.is-hidden,
 .loader-overlay.hidden,
 .loader-overlay:not(.active) {
@@ -9,16 +8,9 @@
   visibility: hidden !important;
   z-index: -1 !important;
 }
-.loader-overlay.active {
-  pointer-events: all !important;
-  z-index: 99999 !important;
-}
+.loader-overlay.active { pointer-events: all !important; z-index: 99999 !important; }
 
-/* Header dropdowns must receive clicks and show menus above everything */
-header.topbar {
-  overflow: visible !important;
-  z-index: 5000 !important;
-}
+header.topbar { overflow: visible !important; z-index: 5000 !important; }
 header.topbar .filters-wrapper,
 header.topbar .group-item,
 header.topbar .custom-dropdown {
@@ -30,31 +22,30 @@ header.topbar .custom-dropdown {
 header.topbar .custom-dropdown-trigger {
   pointer-events: auto !important;
   cursor: pointer !important;
-  position: relative !important;
   z-index: 5002 !important;
 }
 header.topbar .custom-dropdown-menu {
   z-index: 7000 !important;
   pointer-events: auto !important;
 }
-header.topbar .custom-dropdown.open {
-  z-index: 7001 !important;
-}
 header.topbar .custom-dropdown.open .custom-dropdown-menu {
   display: block !important;
-  pointer-events: auto !important;
 }
 
-/* Desktop: body padding so main content is not under the fixed sidebar */
 @media (min-width: 769px) {
+  /* Do NOT use body padding-left — it fought with header 100vw rules. Offset main instead. */
   html body.has-sidebar {
-    padding-left: 210px !important;
-    box-sizing: border-box !important;
+    padding-left: 0 !important;
+    padding-top: 0 !important;
   }
-  html body.has-sidebar.sidebar-collapsed {
-    padding-left: 60px !important;
+  html body.has-sidebar > header.topbar,
+  html body.has-sidebar header.topbar {
+    margin-left: 0 !important;
+    width: 100% !important;
+    left: 0 !important;
+    right: auto !important;
+    max-width: 100% !important;
   }
-
   html body.has-sidebar > aside.sidebar,
   html body.has-sidebar aside.sidebar,
   html body.has-sidebar .sidebar {
@@ -66,32 +57,21 @@ header.topbar .custom-dropdown.open .custom-dropdown-menu {
     z-index: 900 !important;
   }
   html body.has-sidebar.sidebar-collapsed > aside.sidebar,
-  html body.has-sidebar.sidebar-collapsed aside.sidebar,
   html body.has-sidebar.sidebar-collapsed .sidebar {
     width: 60px !important;
   }
-
-  /* Full-bleed header across the viewport (compensate body padding) */
-  html body.has-sidebar > header.topbar {
-    margin-left: -210px !important;
-    width: calc(100% + 210px) !important;
-    box-sizing: border-box !important;
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 5000 !important;
-  }
-  html body.has-sidebar.sidebar-collapsed > header.topbar {
-    margin-left: -60px !important;
-    width: calc(100% + 60px) !important;
-  }
-
   html body.has-sidebar > main.main-container,
-  html body.has-sidebar main.main-container {
-    position: relative !important;
-    z-index: 1 !important;
-    margin-left: 0 !important;
+  html body.has-sidebar main.main-container,
+  html body.has-sidebar main {
+    margin-left: 210px !important;
     width: auto !important;
     max-width: none !important;
     box-sizing: border-box !important;
+    position: relative !important;
+    z-index: 1 !important;
+  }
+  html body.has-sidebar.sidebar-collapsed > main.main-container,
+  html body.has-sidebar.sidebar-collapsed main {
+    margin-left: 60px !important;
   }
 }
