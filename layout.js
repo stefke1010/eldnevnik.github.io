@@ -1,5 +1,5 @@
 /*
- * elDnevnik layout loader — async (never blocks page/favicon).
+ * elDnevnik layout loader — async, never blocks; full init always runs.
  */
 (function () {
   'use strict';
@@ -18,7 +18,7 @@
       if (window.elDnevnikLoader && window.elDnevnikLoader.hide) window.elDnevnikLoader.hide();
     } catch (e) {}
   }
-  setTimeout(hideLoader, 5000);
+  setTimeout(hideLoader, 6000);
   window.addEventListener('load', hideLoader);
 
   function escapeHtml(str) {
@@ -43,14 +43,26 @@
   if (!document.getElementById('eldnevnik-critical-layout')) {
     var st = document.createElement('style');
     st.id = 'eldnevnik-critical-layout';
-    st.textContent = '@media (min-width:769px){html body.has-sidebar{padding-left:0!important;padding-top:0!important;}html body.has-sidebar .sidebar,html body.has-sidebar aside.sidebar{position:fixed!important;left:0!important;top:var(--header-h,64px)!important;bottom:0!important;width:210px!important;z-index:900!important;}html body.has-sidebar.sidebar-collapsed .sidebar{width:60px!important;}html body.has-sidebar main.main-container,html body.has-sidebar main{margin-left:210px!important;width:auto!important;max-width:none!important;}html body.has-sidebar.sidebar-collapsed main{margin-left:60px!important;}html body.has-sidebar header.topbar{margin-left:0!important;width:100%!important;}}.loader-overlay:not(.active),.loader-overlay.is-hidden,.loader-overlay.hidden{pointer-events:none!important;opacity:0!important;visibility:hidden!important;z-index:-1!important;}header.topbar{overflow:visible!important;}header.topbar .custom-dropdown-trigger{pointer-events:auto!important;cursor:pointer!important;}';
+    st.textContent = [
+      '.loader-overlay:not(.active),.loader-overlay.is-hidden,.loader-overlay.hidden{pointer-events:none!important;opacity:0!important;visibility:hidden!important;z-index:-1!important;}',
+      'header.topbar{overflow:visible!important;z-index:5000!important;}',
+      'header.topbar .custom-dropdown-trigger{pointer-events:auto!important;cursor:pointer!important;}',
+      '@media (min-width:769px){',
+      'html body.has-sidebar{padding-left:0!important;padding-top:0!important;}',
+      'html body.has-sidebar .sidebar,html body.has-sidebar aside.sidebar{position:fixed!important;left:0!important;top:var(--header-h,64px)!important;bottom:0!important;width:210px!important;z-index:900!important;}',
+      'html body.has-sidebar.sidebar-collapsed .sidebar{width:60px!important;}',
+      'html body.has-sidebar main.main-container,html body.has-sidebar main{margin-left:210px!important;width:auto!important;max-width:none!important;padding-top:8px!important;}',
+      'html body.has-sidebar.sidebar-collapsed main{margin-left:60px!important;}',
+      'html body.has-sidebar header.topbar{margin-left:0!important;width:100%!important;position:sticky!important;top:0!important;}',
+      '}'
+    ].join('');
     (document.head || document.documentElement).appendChild(st);
   }
 
   function applyOffset() {
     try {
       if (!window.matchMedia('(min-width:769px)').matches) return;
-      document.body.classList.add('has-sidebar');
+      if (!document.body.classList.contains('has-sidebar')) return;
       var w = document.body.classList.contains('sidebar-collapsed') ? 60 : 210;
       document.querySelectorAll('main.main-container, main').forEach(function (m) {
         m.style.setProperty('margin-left', w + 'px', 'important');
@@ -70,27 +82,31 @@
   var GOOD = 'https://cdn.jsdelivr.net/gh/stefke1010/eldnevnik2@fbd20d1cf96e0e0bdeda2618906c677daaad7552/layout.js';
 
   function runFullLayout(src) {
-    // If DOM already ready, turn DOMContentLoaded handler into immediate async IIFE
-    if (document.readyState !== 'loading') {
-      src = src.replace(
-        /document\.addEventListener\(\s*['"]DOMContentLoaded['"]\s*,\s*async\s*\(\)\s*=>\s*\{/,
-        '(async () => {'
-      );
-    }
+    // DOM is almost always already ready when this async fetch completes.
+    // Rewrite DOMContentLoaded registration into a .then() so init actually runs.
+    // Original: document.addEventListener('DOMContentLoaded', async () => { ... });
+    // Result:   Promise.resolve().then(async () => { ... });
+    src = src.replace(
+      /document\.addEventListener\(\s*['"]DOMContentLoaded['"]\s*,\s*async\s*\(\)\s*=>\s*\{/,
+      'Promise.resolve().then(async () => {'
+    );
     try {
       (0, eval)(src);
     } catch (e) {
       console.error('layout eval failed', e);
+      hideLoader();
+      return;
     }
-    applyOffset();
-    setTimeout(applyOffset, 100);
-    setTimeout(applyOffset, 400);
-    setTimeout(hideLoader, 200);
+    // After sidebar is (hopefully) injected
+    setTimeout(applyOffset, 50);
+    setTimeout(applyOffset, 300);
+    setTimeout(applyOffset, 800);
+    setTimeout(hideLoader, 300);
     if (!document.getElementById('eldnevnik-layout-fix-css')) {
       var link = document.createElement('link');
       link.id = 'eldnevnik-layout-fix-css';
       link.rel = 'stylesheet';
-      link.href = '/home/layout-fix.css?v=20261219i';
+      link.href = '/home/layout-fix.css?v=20261219j';
       document.head.appendChild(link);
     }
   }
@@ -103,7 +119,6 @@
     .then(runFullLayout)
     .catch(function (err) {
       console.error('layout fetch failed', err);
-      applyOffset();
       hideLoader();
     });
 })();
