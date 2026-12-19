@@ -1,2 +1,2 @@
-/* temporary - will restore full file */
-body { margin: 0; }
+/* Load full styles from known-good commit; layout-fix.css is loaded by layout.js */
+@import url("https://cdn.jsdelivr.net/gh/stefke1010/eldnevnik2@fbd20d1cf96e0e0bdeda2618906c677daaad7552/home/style.css");
