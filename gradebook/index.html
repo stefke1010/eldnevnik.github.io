@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Именик - elDnevnik</title>
     <link rel="icon" href="/login/favicon.ico">
-    <link rel="stylesheet" href="/home/style.css?v=sidebar172-contentflow-20261218">
+    <link rel="stylesheet" href="/home/style.css?v=uifix-20261219m">
     <script src="../api.js"></script>
     <script src="../common.js"></script>
     <script src="../layout.js"></script>
+    <script src="/ui-fix.js?v=20261219m"></script>
     <script src="../gradebook/student-indicators.js"></script>
 </head>
 <body>
@@ -66,14 +67,14 @@
         <div class="user-profile">
             <div class="user-info">
                 <span class="user-role" id="user-role">НАСТАВНИК</span>
-                <span class="user-name" id="user-fullname">Име Презиме</span>
+                <span class="user-name" id="user-name">Име Презиме</span>
             </div>
             <div class="profile-circle" id="profile-trigger" title="Профил"></div>
             <div class="profile-dropdown" id="profile-menu">
                 <div class="dropdown-header">
                     <div class="dropdown-avatar" id="dropdown-avatar"></div>
                     <div class="dropdown-user-details">
-                        <span class="dropdown-name" id="dropdown-fullname">Име Презиме</span>
+                        <span class="dropdown-name" id="dropdown-name">Име Презиме</span>
                         <span class="dropdown-role" id="dropdown-role">Наставник</span>
                     </div>
                 </div>
@@ -172,7 +173,7 @@
             if (!silent) gradebookGrid.innerHTML = '<div class="gradebook-empty">Учитавање ученика...</div>';
             try {
                 const students = await window.fetchStudentsList();
-                if (myToken !== loadToken) return; // стигао је новији захтев
+                if (myToken !== loadToken) return;
                 renderGradebookStudents(students);
             } catch (err) {
                 if (myToken !== loadToken) return;
@@ -182,7 +183,6 @@
         }
 
         const addStudentBtn = document.getElementById('open-add-student-roster-btn');
-        // Додавање ученика иде искључиво преко Подешавања (форма са ЈМБГ-ом и подацима о родитељима)
         addStudentBtn?.addEventListener('click', () => {
             const classId = window.getSelectedClassId();
             if (!classId) return alert('Прво изаберите одељење.');
@@ -190,11 +190,9 @@
             window.location.href = `/settings?section=student&classId=${encodeURIComponent(classId)}&schoolId=${encodeURIComponent(f.schoolId || '')}`;
         });
 
-        // Дугме "Додај ученика": администратор или одељенски старешина изабраног одељења (без мрежног позива).
         function updateAddStudentPermission() {
             addStudentBtn.style.display = ELDNEVNIK_API.canAddStudents(window.getSelectedClassId()) ? 'inline-flex' : 'none';
         }
-        // Brisanje učenika — samo administrator
         gradebookGrid.addEventListener('click', async (e) => {
             const btn = e.target.closest('[data-delete-student]');
             if (!btn) return;
@@ -217,7 +215,6 @@
 
         document.addEventListener('eldnevnik:studentsUpdated', () => loadGradebookData(true));
         document.addEventListener('eldnevnik:filtersChanged', (e) => {
-            // Promena predmeta takođe menja listu (izuzeti učenici se ne vide, dodati se vide)
             loadGradebookData();
             if (e.detail.changed !== 'subject') updateAddStudentPermission();
         });
