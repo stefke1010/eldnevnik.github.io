@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Почетна - elDnevnik</title>
     <link rel="icon" href="/login/favicon.ico">
-    <link rel="stylesheet" href="/home/style.css?v=uifix-20261219m">
+    <link rel="stylesheet" href="/home/style.css?v=sidebar172-contentflow-20261218">
     <script src="../api.js"></script>
     <script src="../common.js"></script>
     <script src="../layout.js"></script>
-    <script src="/ui-fix.js?v=20261219m"></script>
+    <script src="/ui-fix.js?v=20261219n"></script>
 </head>
 <body>
     <div class="loader-overlay active" id="page-loader"><span class="loader" role="status" aria-label="Учитавање"></span></div>
@@ -66,14 +66,14 @@
         <div class="user-profile">
             <div class="user-info">
                 <span class="user-role" id="user-role">НАСТАВНИК</span>
-                <span class="user-name" id="user-name">Име Презиме</span>
+                <span class="user-name" id="user-fullname">Име Презиме</span>
             </div>
             <div class="profile-circle" id="profile-trigger" title="Профил"></div>
             <div class="profile-dropdown" id="profile-menu">
                 <div class="dropdown-header">
                     <div class="dropdown-avatar" id="dropdown-avatar"></div>
                     <div class="dropdown-user-details">
-                        <span class="dropdown-name" id="dropdown-name">Име Презиме</span>
+                        <span class="dropdown-name" id="dropdown-fullname">Име Презиме</span>
                         <span class="dropdown-role" id="dropdown-role">Наставник</span>
                     </div>
                 </div>
@@ -84,16 +84,40 @@
         </div>
     </header>
 
-    <main class="main-container">
-        <div class="home-hero">
-            <h1>Добро дошли у elDnevnik</h1>
-            <p>Одаберите школу, годину, одељење и предмет у горњем менију за брз преглед дневника и именика.</p>
-            <div class="home-actions">
-                <a class="btn-primary" href="/dnevnik">Отвори Дневник</a>
-                <a class="btn-secondary" href="/gradebook">Отвори Именик</a>
-            </div>
+    <nav class="subnav" aria-label="Главна навигација">
+        <div class="subnav-inner">
+            <a href="/home" class="subnav-link active">Почетна</a>
+            <a href="/dnevnik" class="subnav-link">Дневник</a>
+            <a href="/gradebook" class="subnav-link">Именик</a>
+            <a href="/assesments/view" class="subnav-link">Провере знања</a>
+            <a href="/reports" class="subnav-link">Извештаји</a>
+            <a href="/settings" class="subnav-link">Подешавања</a>
         </div>
-        <footer class="system-footer"><span>Школска 2026/2027. година • I полугодиште</span></footer>
+    </nav>
+
+    <main class="main-container">
+        <section class="home-welcome-card">
+            <h1 id="welcome-title">Добродошли у elDnevnik</h1>
+            <p id="welcome-subtitle">Одаберите школу, годину, одељење и предмет у горњем менију за брз преглед дневника и именика.</p>
+            <div class="home-quick-links">
+                <a href="/dnevnik" class="action-btn primary">Отвори Дневник</a>
+                <a href="/gradebook" class="action-btn">Отвори Именик</a>
+            </div>
+        </section>
+
+        <footer class="system-footer">
+            <span>Школска 2026/2027. година • I полугодиште</span>
+        </footer>
     </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const user = ELDNEVNIK_API.getSession().user;
+            if (!user) return;
+            const prefs = ELDNEVNIK_LAYOUT.getPrefs();
+            const name = ELDNEVNIK_LAYOUT.formatNameByOrder(user.full_name || user.username || '', prefs.selfNameOrder || 'first_last') || 'Корисник';
+            document.getElementById('welcome-title').textContent = `Добродошли, ${name}`;
+        });
+    </script>
 </body>
 </html>
