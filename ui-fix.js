@@ -1,13 +1,10 @@
 /**
  * Safety net only. Does not rewrite page HTML.
- * 1) Keeps the page from sliding off the left (negative header margins / 100vw).
- * 2) If a sidebar exists, shifts <main> by its real width.
- * 3) Opens header dropdowns from the underlying <select>.
  */
 (function () {
   'use strict';
-  if (window.__eldnevnikUiFixV2) return;
-  window.__eldnevnikUiFixV2 = true;
+  if (window.__eldnevnikUiFixV3) return;
+  window.__eldnevnikUiFixV3 = true;
 
   function hideLoader() {
     var l = document.getElementById('page-loader');
@@ -38,6 +35,7 @@
     document.documentElement.style.setProperty('overflow-x', 'hidden', 'important');
     document.body.style.setProperty('overflow-x', 'hidden', 'important');
     document.body.style.setProperty('margin-left', '0', 'important');
+    document.body.style.setProperty('padding-left', '0', 'important');
     document.body.style.setProperty('transform', 'none', 'important');
 
     var sb = document.querySelector('aside.sidebar, .sidebar');
@@ -81,6 +79,7 @@
       btn.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         selectEl.value = opt.value;
         if (label) label.textContent = opt.textContent;
         selectEl.dispatchEvent(new Event('change', { bubbles: true }));
@@ -92,8 +91,10 @@
 
   function bindDropdowns() {
     document.querySelectorAll('header.topbar .custom-dropdown').forEach(function (wrapper) {
-      if (wrapper.dataset.uiFixBound === '2') return;
-      wrapper.dataset.uiFixBound = '2';
+      if (wrapper.dataset.uiFixBound === '3') return;
+      wrapper.dataset.uiFixBound = '3';
+      wrapper.style.setProperty('position', 'relative', 'important');
+      wrapper.style.setProperty('overflow', 'visible', 'important');
       var trigger = wrapper.querySelector('.custom-dropdown-trigger');
       if (!trigger) return;
       trigger.style.setProperty('pointer-events', 'auto', 'important');
@@ -101,23 +102,24 @@
       trigger.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         hideLoader();
         var open = !wrapper.classList.contains('open');
         closeAll(wrapper);
         if (!open) { wrapper.classList.remove('open'); return; }
         fillMenu(wrapper);
         wrapper.classList.add('open');
-      });
+      }, true);
     });
   }
 
   function injectCss() {
-    if (document.getElementById('eld-ui-fix-v2')) return;
+    if (document.getElementById('eld-ui-fix-v3')) return;
     var st = document.createElement('style');
-    st.id = 'eld-ui-fix-v2';
+    st.id = 'eld-ui-fix-v3';
     st.textContent = [
       '.loader-overlay:not(.active),.loader-overlay.is-hidden,.loader-overlay.hidden{pointer-events:none!important;opacity:0!important;visibility:hidden!important;display:none!important;}',
-      'html body header.topbar .custom-dropdown-menu{display:none;position:absolute!important;z-index:10050!important;background:#fff!important;color:#0f172a!important;min-width:180px!important;max-height:280px!important;overflow:auto!important;border:1px solid #cbd5e1!important;border-radius:8px!important;box-shadow:0 8px 24px rgba(0,0,0,.18)!important;}',
+      'html body header.topbar .custom-dropdown-menu{display:none;position:absolute!important;top:100%!important;left:0!important;z-index:10050!important;background:#fff!important;color:#0f172a!important;min-width:180px!important;max-height:280px!important;overflow:auto!important;border:1px solid #cbd5e1!important;border-radius:8px!important;box-shadow:0 8px 24px rgba(0,0,0,.18)!important;}',
       'html body header.topbar .custom-dropdown.open .custom-dropdown-menu{display:block!important;}',
       'html body header.topbar .custom-dropdown-option{display:block!important;width:100%!important;text-align:left!important;padding:8px 12px!important;border:0!important;background:#fff!important;cursor:pointer!important;color:#0f172a!important;}',
       'html body header.topbar .custom-dropdown-option:hover{background:#eef2ff!important;}'

@@ -6,7 +6,7 @@
   'use strict';
   if (!document.querySelector('script[src*="ui-fix.js"]')) {
     var s = document.createElement('script');
-    s.src = '/ui-fix.js?v=20261219n';
+    s.src = '/ui-fix.js?v=20261219p';
     document.head.appendChild(s);
   }
 

@@ -9,22 +9,17 @@
     <script src="../api.js"></script>
     <script src="../common.js"></script>
     <script src="../layout.js"></script>
-    <script src="/ui-fix.js?v=20261219n"></script>
+    <script src="/ui-fix.js?v=20261219p"></script>
 </head>
 <body>
     <div class="loader-overlay active" id="page-loader"><span class="loader" role="status" aria-label="Учитавање"></span></div>
-
     <header class="topbar">
         <div class="group-item logo-group">
             <h3 class="logo"><a href="/home">elDnevnik</a></h3>
         </div>
-
         <div class="mobile-controls">
-            <button type="button" class="mobile-filters-btn" id="mobile-filters-toggle" aria-expanded="false" aria-controls="filters-panel">
-                Избор података
-            </button>
+            <button type="button" class="mobile-filters-btn" id="mobile-filters-toggle" aria-expanded="false" aria-controls="filters-panel">Избор података</button>
         </div>
-
         <div class="filters-wrapper" id="filters-panel">
             <div class="group-item">
                 <label for="school">Школа</label>
@@ -34,7 +29,6 @@
                 </div>
                 <select id="school" class="sr-only-select"><option value="">Одаберите</option></select>
             </div>
-
             <div class="group-item">
                 <label for="year">Година</label>
                 <div class="custom-dropdown" data-for="year">
@@ -43,7 +37,6 @@
                 </div>
                 <select id="year" class="sr-only-select"><option value="">Одаберите</option></select>
             </div>
-
             <div class="group-item">
                 <label for="class">Одељење</label>
                 <div class="custom-dropdown" data-for="class">
@@ -52,7 +45,6 @@
                 </div>
                 <select id="class" class="sr-only-select"><option value="">Одаберите</option></select>
             </div>
-
             <div class="group-item">
                 <label for="subject">Предмет</label>
                 <div class="custom-dropdown" data-for="subject">
@@ -62,7 +54,6 @@
                 <select id="subject" class="sr-only-select"><option value="">Одаберите</option></select>
             </div>
         </div>
-
         <div class="user-profile">
             <div class="user-info">
                 <span class="user-role" id="user-role">НАСТАВНИК</span>
@@ -83,7 +74,6 @@
             </div>
         </div>
     </header>
-
     <nav class="subnav" aria-label="Главна навигација">
         <div class="subnav-inner">
             <a href="/home" class="subnav-link active">Почетна</a>
@@ -94,7 +84,6 @@
             <a href="/settings" class="subnav-link">Подешавања</a>
         </div>
     </nav>
-
     <main class="main-container">
         <section class="home-welcome-card">
             <h1 id="welcome-title">Добродошли у elDnevnik</h1>
@@ -104,12 +93,10 @@
                 <a href="/gradebook" class="action-btn">Отвори Именик</a>
             </div>
         </section>
-
         <footer class="system-footer">
             <span>Школска 2026/2027. година • I полугодиште</span>
         </footer>
     </main>
-
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const user = ELDNEVNIK_API.getSession().user;
